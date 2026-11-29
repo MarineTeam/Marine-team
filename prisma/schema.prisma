@@ -1363,6 +1363,9 @@ enum HomeRowType {
   RECENTLY_ADDED
   CATEGORY
   TAG
+  /// The latest news posts. Added by an admin rather than seeded: a church that
+  /// doesn't write news shouldn't find an empty row waiting to be switched off.
+  NEWS
 }
 
 // Admin-configurable ordering/visibility of the homepage's rows. The four
@@ -1628,6 +1631,7 @@ model SermonNote {
 enum SlugAliasType {
   SERIES
   VIDEO
+  NEWS_POST
 }
 
 // Remembers a series/video's previous slug after an admin renames it, so an
@@ -4129,4 +4133,49 @@ model Holding {
   /// One figure per item per year end: a second would double the building.
   @@unique([name, asAt])
   @@index([asAt])
+}
+
+/// A news post: what the church has to tell people this week.
+///
+/// Distinct from an Announcement, which is one line on a banner that goes when
+/// it is dismissed, and from a Broadcast, which is delivered to inboxes once
+/// and then exists only there. A post is kept: it has an address, it can be
+/// found again next month, and a link to it in the newsletter keeps working.
+model NewsPost {
+  id    String @id @default(cuid())
+  slug  String @unique
+  title String
+
+  /// A sentence or two for the list, the feed and a link preview. When empty,
+  /// the opening of the body stands in — see lib/news.ts.
+  summary String?
+
+  /// The post, in the small formatting language lib/news-markup.ts reads.
+  /// Never HTML: nothing in this app renders stored text as markup.
+  body String @default("")
+
+  /// https:// or a path on this site. Pasted, like a series cover.
+  coverImageUrl String?
+
+  /// The name printed under the title. Free text rather than an account,
+  /// because the person typing a post up is often not the person it is from.
+  byline String?
+
+  published   Boolean   @default(false)
+  /// The date on the post, and the moment it goes up. Filled in with the time
+  /// of publishing when left empty; a time still to come schedules it.
+  publishedAt DateTime?
+  /// Signed-in members only — and so kept out of the feed, the sitemap and
+  /// search engines as well as the list.
+  memberOnly  Boolean   @default(false)
+  /// Listed above everything else until somebody unpins it.
+  pinned      Boolean   @default(false)
+  /// When members were told it was up. Set once, so publishing a second time
+  /// — after taking it down to fix something — never tells everybody twice.
+  notifiedAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, publishedAt])
 }

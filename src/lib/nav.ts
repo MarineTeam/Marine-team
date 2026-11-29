@@ -39,6 +39,7 @@ export type NavIcon =
   | "ticket"
   | "card"
   | "hands"
+  | "news"
   | "people"
   | "tv"
   | "shield";
@@ -103,6 +104,9 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
     { href: "/", label: t.home, icon: "home", exact: true },
     { href: "/search", label: t.search, icon: "search" },
   ];
+  // Next to home rather than among the church-life pages: it is what a
+  // visitor opens to find out what's happening, before anything else.
+  if (plugins.news) browse.push({ href: "/news", label: t.news, icon: "news" });
   if (plugins["live-streaming"]) browse.push({ href: "/live", label: t.live, icon: "live" });
   // The running order for a service — what somebody opens on the way in.
   if (plugins["service-plans"]) browse.push({ href: "/services", label: t.services, icon: "calendar" });

@@ -8,7 +8,7 @@ import { logAudit } from "@/lib/audit";
 import { ensureHomeRowsSeeded } from "@/lib/content";
 
 const createSchema = z.object({
-  type: z.enum(["CATEGORY", "TAG"]),
+  type: z.enum(["CATEGORY", "TAG", "NEWS"]),
   title: z.string().optional().nullable(),
   categoryId: z.string().optional().nullable(),
   tag: z.string().optional().nullable(),
@@ -28,7 +28,13 @@ export async function GET() {
   }
 }
 
-/** Only CATEGORY/TAG rows are creatable — the four built-in types are seeded once and only reordered/toggled, never duplicated. */
+/**
+ * Only CATEGORY/TAG/NEWS rows are creatable — the four built-in types are
+ * seeded once and only reordered/toggled, never duplicated. NEWS is added
+ * rather than seeded (a church that writes no news shouldn't find a row
+ * waiting to be switched off), and at most once: two rows of the same latest
+ * posts is one row shown twice.
+ */
 export async function POST(request: NextRequest) {
   try {
     const user = await ensureStaff();
@@ -39,6 +45,12 @@ export async function POST(request: NextRequest) {
     }
     if (body.type === "TAG" && !body.tag?.trim()) {
       return NextResponse.json({ error: "tag is required for a TAG row" }, { status: 400 });
+    }
+    if (body.type === "NEWS" && (await prisma.homeRow.count({ where: { type: "NEWS" } })) > 0) {
+      return NextResponse.json(
+        { error: "The homepage already has a news row — show it or move it instead." },
+        { status: 409 },
+      );
     }
     const count = await prisma.homeRow.count();
     const row = await prisma.homeRow.create({

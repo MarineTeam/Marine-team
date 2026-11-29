@@ -13,7 +13,15 @@ import {
   useBulkSelect,
 } from "@/components/bulk-select";
 
-type HomeRowType = "CONTINUE_WATCHING" | "RECOMMENDATIONS" | "TRENDING" | "RECENTLY_ADDED" | "CATEGORY" | "TAG";
+type HomeRowType =
+  | "CONTINUE_WATCHING"
+  | "RECOMMENDATIONS"
+  | "TRENDING"
+  | "RECENTLY_ADDED"
+  | "CATEGORY"
+  | "TAG"
+  | "NEWS";
+type AddableType = "CATEGORY" | "TAG" | "NEWS";
 type HomeRow = {
   id: string;
   type: HomeRowType;
@@ -32,12 +40,13 @@ const DEFAULT_LABEL: Record<HomeRowType, string> = {
   RECENTLY_ADDED: "Recently added",
   CATEGORY: "Category row",
   TAG: "Tag row",
+  NEWS: "Latest news",
 };
 
 export default function HomeRowsAdminPage() {
   const [rows, setRows] = useState<HomeRow[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [newType, setNewType] = useState<"CATEGORY" | "TAG">("CATEGORY");
+  const [newType, setNewType] = useState<AddableType>("CATEGORY");
   const [newCategoryId, setNewCategoryId] = useState("");
   const [newTag, setNewTag] = useState("");
   const [newTitle, setNewTitle] = useState("");
@@ -135,6 +144,8 @@ export default function HomeRowsAdminPage() {
         }),
       });
       if (!res.ok) throw new Error((await res.json()).error ?? "Failed to add row");
+      // The news option goes once its row exists, so don't leave it selected.
+      if (newType === "NEWS") setNewType("CATEGORY");
       setNewCategoryId("");
       setNewTag("");
       setNewTitle("");
@@ -161,13 +172,15 @@ export default function HomeRowsAdminPage() {
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={newType}
-            onChange={(e) => setNewType(e.target.value as "CATEGORY" | "TAG")}
+            onChange={(e) => setNewType(e.target.value as AddableType)}
             className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
           >
             <option value="CATEGORY">Category row</option>
             <option value="TAG">Tag row</option>
+            {/* Offered once: the API refuses a second. */}
+            {!rows.some((r) => r.type === "NEWS") && <option value="NEWS">Latest news</option>}
           </select>
-          {newType === "CATEGORY" ? (
+          {newType === "NEWS" ? null : newType === "CATEGORY" ? (
             <select
               value={newCategoryId}
               onChange={(e) => setNewCategoryId(e.target.value)}
@@ -243,7 +256,9 @@ export default function HomeRowsAdminPage() {
                   ? `Category: ${row.category?.name ?? "(deleted)"}`
                   : row.type === "TAG"
                     ? `Tag: ${row.tag}`
-                    : "Built-in"}
+                    : row.type === "NEWS"
+                      ? "The three newest posts, pinned first — shown while the News plugin is on"
+                      : "Built-in"}
               </p>
             </div>
             <button
@@ -252,7 +267,7 @@ export default function HomeRowsAdminPage() {
             >
               {row.enabled ? "Shown" : "Hidden"}
             </button>
-            {(row.type === "CATEGORY" || row.type === "TAG") && (
+            {(row.type === "CATEGORY" || row.type === "TAG" || row.type === "NEWS") && (
               <button onClick={() => remove(row.id)} className="text-sm text-red-600 hover:underline">
                 Remove
               </button>

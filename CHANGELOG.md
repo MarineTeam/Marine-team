@@ -44,6 +44,25 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **News** at `/news`: dated posts with a byline, a cover picture and a little
+  formatting, written and scheduled at `/admin/news` under a new `manage_news`
+  grant. Posts can be pinned, scheduled or kept to members (who alone can find
+  them — they stay out of the feed, the sitemap and search engines), and come
+  with an RSS feed at `/news/feed.xml` and an optional homepage row. A post's
+  date doesn't move when it is edited; renaming one keeps its old address
+  working. Members can be notified once, from the save that publishes it — a
+  scheduled post goes up quietly, because the daily-only scheduled jobs would
+  deliver its notification hours late, and the editor says so.
+- A post is **never HTML**, keeping the app's rule that nothing typed is
+  rendered as markup: the body is a small formatting language parsed into data
+  that React renders. Links and pictures are checked against the URL *as
+  parsed*, so `java\tscript:` is refused along with `javascript:` and
+  `data:`.
+- **The News plugin starts switched off** — the first plugin to — so deploying
+  this doesn't put a link to an empty page in every congregation's menu. A
+  plugin can now declare `defaultEnabled: false`, which also governs a missing
+  row; every other plugin still fails open as before.
+
 - **Assets and liabilities** on the same page at `/admin/giving/accounts`: the
   second statement a receipts-and-payments charity files, which an examiner asks
   for alongside the first. The cash figure is *taken* from the receipts and

@@ -41,18 +41,39 @@ export const PLUGIN_META = [
   { slug: "safeguarding", name: "Safeguarding", description: "Records that somebody saw a volunteer's clearance and until when — never the certificate itself — and refuses to put an uncleared person on a team that requires one." },
   { slug: "attendance", name: "Attendance", description: "A headcount per gathering, taken by a steward rather than inferred from sign-ins, and the church-life dashboard built on it — the denominator every other number needs." },
   { slug: "membership", name: "Membership roll", description: "Who is on the roll and who was on it on any past date, kept as a log of joinings and leavings rather than a flag — because what a return asks is who was a member on 31 December." },
+  // Off until somebody switches it on: see `defaultEnabled` below.
+  {
+    slug: "news",
+    name: "News",
+    description: "Posts at /news with a date, a byline and a picture — scheduled if you like, members-only if they need to be, with a feed for anyone who reads by RSS.",
+    defaultEnabled: false,
+  },
   { slug: "expenses", name: "Money out", description: "What the church spends, against a budget — with reimbursements nobody can approve for themselves, and approved kept separate from paid." },
 ] as const;
 
 export type PluginSlug = (typeof PLUGIN_META)[number]["slug"];
 
-/** Creates any missing known plugin rows (default enabled), so admin pages always have something to show. */
+/**
+ * Whether a plugin is on before anybody has said either way.
+ *
+ * On, for nearly all of them — the original behaviour, and right for a feature
+ * that changes nothing until it is used. Off for one whose switch-on shows a
+ * visitor something before any content exists: News puts a link in everyone's
+ * menu, and a link to an empty page is worse than no link. Its row is also
+ * inserted disabled by the migration that adds it; this covers a database
+ * built some other way, and a row somebody deleted.
+ */
+export function defaultEnabledOf(meta: (typeof PLUGIN_META)[number]): boolean {
+  return "defaultEnabled" in meta ? meta.defaultEnabled : true;
+}
+
+/** Creates any missing known plugin rows (at their default), so admin pages always have something to show. */
 export async function ensurePluginsSeeded(): Promise<void> {
   await Promise.all(
     PLUGIN_META.map((meta) =>
       prisma.plugin.upsert({
         where: { slug: meta.slug },
-        create: { slug: meta.slug, name: meta.name, description: meta.description, enabled: true },
+        create: { slug: meta.slug, name: meta.name, description: meta.description, enabled: defaultEnabledOf(meta) },
         update: {},
       }),
     ),
@@ -99,7 +120,9 @@ export async function getPluginStates(categoryId?: string | null): Promise<Recor
   for (const meta of PLUGIN_META) {
     const plugin = pluginBySlug.get(meta.slug);
     if (!plugin) {
-      result[meta.slug] = true; // fails open, matching pre-plugin-system behavior
+      // Fails open, matching pre-plugin-system behaviour — except for a plugin
+      // that is meant to start switched off.
+      result[meta.slug] = defaultEnabledOf(meta);
       continue;
     }
     let enabled = plugin.enabled;

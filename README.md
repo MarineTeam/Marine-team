@@ -5,7 +5,7 @@ Auth0 login, an admin CMS over series, categories, videos and files, video on
 Bunny Stream — and that is still the middle of it. Around that now: hymnals you
 can search by number even when they are scans, a service's running order with
 the rota beside it, two kinds of volunteer schedule, events people sign up for,
-forms, a prayer wall, small groups, announcements by email and text, Spanish,
+forms, a prayer wall, small groups, news, announcements by email and text, Spanish,
 and a screen for the television.
 
 Almost all of it is optional. Every feature past the library is a plugin an
@@ -365,6 +365,13 @@ quietly.
     deliberately never gated — turning this plugin off must not trap a member
     with links they can no longer switch off.
   - **Downloads**: offline viewing (see below).
+  - **News** (`/news`, written at `/admin/news`, needs `manage_news`): dated
+    posts with a byline, an optional cover picture and a little formatting —
+    pinned, scheduled or members-only as needed, with an RSS feed at
+    `/news/feed.xml` and an optional homepage row. **Starts switched off**,
+    unlike the others: switched on, it puts a link in everyone's menu, and a
+    link to an empty page is worse than none. Posts can be written and
+    scheduled first. See FEATURES.md → News.
 - **Sequential unlock**: a per-series "Require watching in order" toggle
   (`Series.requireSequential`, set on the series edit page — not a plugin,
   since it's a property of one series rather than a site feature). When on,
@@ -654,6 +661,30 @@ quietly.
   - The narrowing `where` in `listPrayers` exists for the query planner;
     `visibleTo` is still what decides, so widening it cannot widen who sees
     what.
+- **A news post is never HTML** (`lib/news-markup.ts`). The app's rule is that
+  nothing a person typed is rendered as markup — there is no
+  `dangerouslySetInnerHTML` over stored text — and a post is the first thing
+  that needed more than a paragraph. So the body is a small formatting
+  language parsed into plain data, which `<NewsBody>` renders as React
+  elements; a `<script>` typed into a post is printed as those characters.
+  Links and pictures are the two places text becomes something a browser acts
+  on, so those are what is checked: the protocol is read from the URL *as
+  parsed*, not as typed, so `java\tscript:` (which a browser strips and runs)
+  is refused along with `javascript:`, `data:` and `//elsewhere`. The feed
+  carries the excerpt rather than the body for the same reason — rendering
+  the post to HTML for a feed reader would be the one place the rule broke.
+  - Whether a post is up is answered twice — `postState` for one row in
+    memory, `visibleWhere` for a query — and `news.test.ts` runs both over
+    every combination so the list and the post page can't disagree.
+  - A notification goes out once, from the save that puts a post up, claimed
+    with a conditional update so two saves at once send one. A *scheduled*
+    post goes up quietly: the crons here run daily (a hard limit, see
+    Scheduled jobs), so its notification could land hours after the post did.
+    The editor says so rather than offering a box that would do that.
+  - `defaultEnabled` in the plugin registry (`lib/plugins.ts`) is new with
+    this: a missing plugin row used to mean "on" for every plugin. It still
+    does, except for one declared to start off — the migration also inserts
+    News's row disabled, and this covers a database built any other way.
 - **A small group's address is structurally hard to leak** (`lib/groups.ts`).
   `area` and `address` are separate columns; `presentGroup` is the only thing
   that decides whether the second travels, and `VisibleGroup` declares

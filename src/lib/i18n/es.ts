@@ -25,6 +25,7 @@ export const es: Messages = {
   nav: {
     home: "Inicio",
     search: "Buscar",
+    news: "Noticias",
     live: "En directo",
     services: "Cultos",
     events: "Eventos",
@@ -45,6 +46,20 @@ export const es: Messages = {
     new: "Novedades",
     library: "Biblioteca",
     yourLibrary: "Tu biblioteca",
+  },
+
+  news: {
+    title: "Noticias",
+    subtitle: "Lo que está pasando y lo que viene.",
+    nothingYet: "Todavía no hay noticias.",
+    pinned: "Fijada",
+    membersOnly: "Miembros",
+    by: "Por {name}",
+    newer: "Más recientes",
+    older: "Más antiguas",
+    allNews: "Todas las noticias",
+    moreNews: "Más noticias",
+    followByRss: "Seguir por RSS",
   },
 
   events: {

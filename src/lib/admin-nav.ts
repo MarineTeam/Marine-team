@@ -33,6 +33,8 @@ export type AdminAccess = {
   canManageEvents: boolean;
   /** Pastoral rather than administrative, so deliberately its own grant. */
   canModeratePrayer: boolean;
+  /** Speaking for the church in public — its own decision, see capabilities.ts. */
+  canManageNews: boolean;
   /** Anyone who can manage something that lands in the trash can empty it. */
   canSeeTrash: boolean;
   /** The family records — households, birthdays, and the follow-up list. */
@@ -96,6 +98,10 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   {
     label: "Church life",
     links: [
+      // First in the group because it is what a visitor sees first: the news
+      // is the church talking, and the rest of this group is the church
+      // organising itself. Its own grant — whoever writes the newsletter.
+      { href: "/admin/news", label: "News", visible: (a) => a.canManageNews },
       // A different job from the media library, and a different gate: a
       // registration list carries names and phone numbers that /admin/videos
       // never does.
