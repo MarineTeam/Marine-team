@@ -107,12 +107,32 @@ export function safeImageSrc(raw: string): string | null {
 }
 
 // ----------------------------------------------------------------- inline --
+//
+// Linear in the length of what was typed, whatever was typed. That is a
+// property somebody has to design for here: this runs on every view of a
+// post, and in the editor on every keystroke. The obvious way — each `*`,
+// `**` or `[` searching forward for its closer — is quadratic when nothing
+// closes, and 20,000 unclosed asterisks took six seconds a view. So each run
+// of text is scanned once (`scanInline`), noting for every position where the
+// next possible closer of each kind is, and an opener looks its closer up
+// rather than searching. No regular expression here can backtrack either:
+// the ones left are anchored, or sticky with nothing after a single greedy run.
 
 /** What a backslash may stand in front of to mean "this character, literally". */
 const ESCAPABLE = new Set(["\\", "*", "_", "[", "]", "(", ")", "#", "-", "+", ".", "!", ">", "`"]);
 
 /** Characters that end a bare link when they are its last, since they are almost always the sentence's. */
-const TRAILING_PUNCTUATION = /[.,;:!?'"’”]+$/;
+const TRAILING_PUNCTUATION = new Set([".", ",", ";", ":", "!", "?", "'", '"', "’", "”"]);
+
+/** A bare address, read from a given position (`y`, sticky) — one greedy run, nothing after it to backtrack into. */
+const BARE_URL = /https?:\/\/[^\s<>]+/iy;
+
+/**
+ * How deep formatting may nest before the rest is shown as typed. The closer
+ * rules already keep real nesting to a handful of levels (bold, italic, a
+ * link); this is the backstop that keeps it so if those rules ever change.
+ */
+const MAX_INLINE_DEPTH = 8;
 
 const isWordChar = (char: string | undefined) => char !== undefined && /[\p{L}\p{N}]/u.test(char);
 const isSpace = (char: string | undefined) => char === undefined || /\s/.test(char);
@@ -126,42 +146,64 @@ function pushText(out: Inline[], text: string) {
   else out.push({ kind: "text", text });
 }
 
-/** The index of the next unescaped `marker` at or after `from`, or -1. */
-function findUnescaped(source: string, marker: string, from: number): number {
-  for (let i = from; i <= source.length - marker.length; i++) {
-    if (source[i] === "\\") {
-      i++;
-      continue;
-    }
-    if (source.startsWith(marker, i)) return i;
-  }
-  return -1;
-}
-
 /**
- * Where an emphasis run opened at `open` closes, or -1.
+ * For each position, the nearest position at or after it where each kind of
+ * closer could be, or -1. Built in one pass from the right, so finding a
+ * closer is a lookup rather than a search.
  *
- * The rules that keep `snake_case_names`, `2*3*4` and a lone asterisk from
- * turning half a sentence italic: the opener must be followed by something
- * other than a space, the closer preceded by something other than a space,
- * and an underscore only counts at the edge of a word.
+ * Whether a character can close depends only on its neighbours, never on
+ * where its opener was — which is what makes one table serve every opener:
+ *
+ *  - `**` closes bold wherever it isn't escaped;
+ *  - `*` closes italic when it isn't half of a `**` and doesn't follow a
+ *    space, so "2 * 3 * 4" and a lone asterisk stay asterisks;
+ *  - `_` closes italic at the end of a word only, so snake_case_names stay
+ *    whole;
+ *  - `]` ends a link's words; `)` or a space ends its address.
  */
-function findEmphasisClose(source: string, open: number, marker: "*" | "_"): number {
-  if (isSpace(source[open + 1])) return -1;
-  if (marker === "_" && isWordChar(source[open - 1])) return -1;
-  for (let i = open + 1; i < source.length; i++) {
-    if (source[i] === "\\") {
+type InlineScan = {
+  strong: Int32Array;
+  starClose: Int32Array;
+  underscoreClose: Int32Array;
+  bracket: Int32Array;
+  addressEnd: Int32Array;
+};
+
+function scanInline(source: string): InlineScan {
+  const n = source.length;
+  // Escapes read left to right, the way parseInline reads them, so "\\*" is
+  // a backslash and then a live asterisk.
+  const escaped = new Uint8Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    if (source[i] === "\\" && ESCAPABLE.has(source[i + 1] ?? "")) {
+      escaped[i + 1] = 1;
       i++;
-      continue;
     }
-    if (source[i] !== marker) continue;
-    // `**` inside an `*` run belongs to a bold run, not to this one.
-    if (marker === "*" && (source[i + 1] === "*" || source[i - 1] === "*")) continue;
-    if (isSpace(source[i - 1])) continue;
-    if (marker === "_" && isWordChar(source[i + 1])) continue;
-    return i;
   }
-  return -1;
+
+  const table = () => new Int32Array(n + 2).fill(-1);
+  const scan: InlineScan = {
+    strong: table(),
+    starClose: table(),
+    underscoreClose: table(),
+    bracket: table(),
+    addressEnd: table(),
+  };
+
+  for (let j = n - 1; j >= 0; j--) {
+    const char = source[j];
+    const live = escaped[j] === 0;
+    const before = source[j - 1];
+    const after = source[j + 1];
+    scan.strong[j] = live && char === "*" && after === "*" ? j : scan.strong[j + 1];
+    scan.starClose[j] =
+      live && char === "*" && after !== "*" && before !== "*" && !isSpace(before) ? j : scan.starClose[j + 1];
+    scan.underscoreClose[j] =
+      live && char === "_" && !isSpace(before) && !isWordChar(after) ? j : scan.underscoreClose[j + 1];
+    scan.bracket[j] = live && char === "]" ? j : scan.bracket[j + 1];
+    scan.addressEnd[j] = char === ")" || isSpace(char) ? j : scan.addressEnd[j + 1];
+  }
+  return scan;
 }
 
 /**
@@ -171,26 +213,45 @@ function findEmphasisClose(source: string, open: number, marker: "*" | "_"): num
  * supported — nobody writing a church notice adds one. Brackets in the words
  * need a backslash.
  */
-function matchLink(source: string, start: number): { text: string; target: string; end: number } | null {
-  const close = findUnescaped(source, "]", start + 1);
+function matchLink(
+  source: string,
+  scan: InlineScan,
+  start: number,
+): { text: string; target: string; end: number } | null {
+  const close = scan.bracket[start + 1];
   if (close === -1 || source[close + 1] !== "(") return null;
-  let end = close + 2;
-  while (end < source.length && source[end] !== ")" && !/\s/.test(source[end])) end++;
-  if (source[end] !== ")") return null;
+  const end = scan.addressEnd[close + 2];
+  if (end === -1 || source[end] !== ")") return null;
   return { text: source.slice(start + 1, close), target: source.slice(close + 2, end), end: end + 1 };
 }
 
-/** A bare `http(s)://…` at `start`, trimmed of the sentence's own punctuation, or null. */
-function matchBareUrl(source: string, start: number): { url: string; end: number } | null {
-  const match = /^https?:\/\/[^\s<>]+/i.exec(source.slice(start));
-  if (!match) return null;
-  let url = match[0].replace(TRAILING_PUNCTUATION, "");
-  // "(see https://example.org)" — the bracket is the sentence's, unless the
-  // address opened one of its own.
-  while (url.endsWith(")") && (url.match(/\(/g)?.length ?? 0) < (url.match(/\)/g)?.length ?? 0)) {
-    url = url.slice(0, -1).replace(TRAILING_PUNCTUATION, "");
+/**
+ * A bare address with the sentence's own punctuation taken off the end —
+ * "see https://example.org/carols." links without the full stop, and
+ * "(see https://example.org)" without the bracket, unless the address opened
+ * one of its own, as Wikipedia's do.
+ *
+ * Counted rather than re-matched: the brackets are tallied once and the end
+ * walked back, so a thousand closing brackets cost a thousand steps.
+ */
+function trimBareUrl(raw: string): string {
+  let end = raw.length;
+  const dropPunctuation = () => {
+    while (end > 0 && TRAILING_PUNCTUATION.has(raw[end - 1])) end--;
+  };
+  dropPunctuation();
+  let opens = 0;
+  let closes = 0;
+  for (let k = 0; k < end; k++) {
+    if (raw[k] === "(") opens++;
+    else if (raw[k] === ")") closes++;
   }
-  return url.length > "https://".length ? { url, end: start + url.length } : null;
+  while (end > 0 && raw[end - 1] === ")" && closes > opens) {
+    end--;
+    closes--;
+    dropPunctuation();
+  }
+  return raw.slice(0, end);
 }
 
 /**
@@ -199,7 +260,9 @@ function matchBareUrl(source: string, start: number): { url: string; end: number
  * `inLink` turns off the things that would put a link inside a link, which a
  * browser untangles in ways nobody intended.
  */
-export function parseInline(source: string, inLink = false): Inline[] {
+export function parseInline(source: string, inLink = false, depth = 0): Inline[] {
+  if (depth >= MAX_INLINE_DEPTH) return source ? [text(source)] : [];
+  const scan = scanInline(source);
   const out: Inline[] = [];
   let i = 0;
 
@@ -213,10 +276,10 @@ export function parseInline(source: string, inLink = false): Inline[] {
     }
 
     if (char === "[" && !inLink) {
-      const link = matchLink(source, i);
+      const link = matchLink(source, scan, i);
       if (link) {
         const href = safeHref(link.target);
-        const children = parseInline(link.text, true);
+        const children = parseInline(link.text, true, depth + 1);
         if (href && children.length > 0) {
           out.push({ kind: "link", href, children });
         } else {
@@ -233,29 +296,41 @@ export function parseInline(source: string, inLink = false): Inline[] {
     }
 
     if (char === "*" && source[i + 1] === "*" && !isSpace(source[i + 2])) {
-      const close = findUnescaped(source, "**", i + 2);
+      const close = scan.strong[i + 2];
       if (close > i + 2 && !isSpace(source[close - 1])) {
-        out.push({ kind: "strong", children: parseInline(source.slice(i + 2, close), inLink) });
+        out.push({ kind: "strong", children: parseInline(source.slice(i + 2, close), inLink, depth + 1) });
         i = close + 2;
         continue;
       }
     }
 
-    if (char === "*" || char === "_") {
-      const close = findEmphasisClose(source, i, char);
+    // An opener must be followed by something other than a space, and an
+    // underscore only opens at the start of a word.
+    if ((char === "*" || char === "_") && !isSpace(source[i + 1]) && !(char === "_" && isWordChar(source[i - 1]))) {
+      const close = (char === "*" ? scan.starClose : scan.underscoreClose)[i + 1];
       if (close !== -1) {
-        out.push({ kind: "em", children: parseInline(source.slice(i + 1, close), inLink) });
+        out.push({ kind: "em", children: parseInline(source.slice(i + 1, close), inLink, depth + 1) });
         i = close + 1;
         continue;
       }
     }
 
     if ((char === "h" || char === "H") && !inLink && !isWordChar(source[i - 1])) {
-      const bare = matchBareUrl(source, i);
-      const href = bare ? safeHref(bare.url) : null;
-      if (bare && href) {
-        out.push({ kind: "link", href, children: [{ kind: "text", text: bare.url }] });
-        i = bare.end;
+      BARE_URL.lastIndex = i;
+      const raw = BARE_URL.exec(source)?.[0];
+      if (raw) {
+        const url = trimBareUrl(raw);
+        const href = url.length > "https://".length ? safeHref(url) : null;
+        if (href) {
+          out.push({ kind: "link", href, children: [text(url)] });
+          i += url.length;
+        } else {
+          // Not an address that may be linked: the whole of it goes down as
+          // words, once, rather than being re-read from its next character —
+          // which for "(https://[…" repeated is how this used to be quadratic.
+          pushText(out, raw);
+          i += raw.length;
+        }
         continue;
       }
     }
@@ -282,12 +357,30 @@ function linesInline(lines: string[]): Inline[] {
 
 // ----------------------------------------------------------------- blocks --
 
-const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
+/** Just the opening hashes and the space after them. The rest of a heading is read by `headingText`, not by a pattern. */
+const HEADING_START = /^(#{1,6})\s+/;
 const RULE = /^(?:-{3,}|\*{3,}|_{3,})\s*$/;
 const IMAGE = /^!\[([^\]]*)\]\((\S+)\)\s*$/;
 const BULLET = /^[-*•]\s+(.*)$/;
 const NUMBERED = /^(\d{1,9})[.)]\s+(.*)$/;
 const QUOTE = /^>\s?(.*)$/;
+
+/**
+ * A heading's words, without the closing hashes some people add ("## Title ##").
+ *
+ * A loop rather than the obvious `(.+?)\s*#*\s*$`, which backtracks between
+ * its two `\s*` for every character the lazy group takes — cubic, and a
+ * heading followed by 8,000 spaces took a minute. Only hashes set off by a
+ * space count as closing, so "## Learn C#" keeps its hash.
+ */
+function headingText(rest: string): string {
+  let end = rest.length;
+  while (end > 0 && rest[end - 1] === "#") end--;
+  // No closing hashes; nothing but hashes; or hashes that are part of a word.
+  if (end === rest.length || end === 0 || !isSpace(rest[end - 1])) return rest;
+  while (end > 0 && isSpace(rest[end - 1])) end--;
+  return rest.slice(0, end);
+}
 
 /**
  * A whole post into blocks.
@@ -335,12 +428,16 @@ export function parseNewsBody(source: string): Block[] {
       continue;
     }
 
-    const heading = HEADING.exec(trimmed);
+    const heading = HEADING_START.exec(trimmed);
     if (heading) {
       flush();
       // The post's title is the page's one h1, so a single # is the largest
       // heading the body gets.
-      blocks.push({ kind: "heading", level: heading[1].length <= 2 ? 2 : 3, content: parseInline(heading[2]) });
+      blocks.push({
+        kind: "heading",
+        level: heading[1].length <= 2 ? 2 : 3,
+        content: parseInline(headingText(trimmed.slice(heading[0].length))),
+      });
       continue;
     }
 

@@ -673,6 +673,14 @@ quietly.
   is refused along with `javascript:`, `data:` and `//elsewhere`. The feed
   carries the excerpt rather than the body for the same reason — rendering
   the post to HTML for a feed reader would be the one place the rule broke.
+  - **The parser is linear in what was typed, whatever was typed** — it runs
+    on every view of a post and every keystroke in the editor, so a body that
+    makes it slow makes the server slow. Each run of text is scanned once for
+    where every kind of closer is (`scanInline`), so an unclosed `*` or `[`
+    looks its closer up instead of searching for it; the patterns that remain
+    are anchored or sticky. The tests feed it 50,000-character inputs built to
+    make a naive parser backtrack, which an earlier version took a minute
+    over.
   - Whether a post is up is answered twice — `postState` for one row in
     memory, `visibleWhere` for a query — and `news.test.ts` runs both over
     every combination so the list and the post page can't disagree.

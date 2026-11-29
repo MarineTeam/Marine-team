@@ -32,6 +32,11 @@ All notable changes to this project are documented here. Format follows
   These went in the existing `overrides` block, which is already how this
   project pins a transitive dependency past an advisory without waiting for
   whatever pulls it in to catch up.
+- **`slugify` trims hyphens with a loop rather than `/^-+|-+$/`**, which
+  CodeQL flagged as polynomial on uncontrolled input (`js/polynomial-redos`).
+  It was never slow in practice — the line before it collapses runs of
+  hyphens to one — but that made its safety depend on a neighbouring line the
+  analyser can't see, and a later edit could remove without noticing.
 - `next` stays *exactly* pinned, and `eslint-config-next` pinned to match it. A
   caret would let a later install walk to the next minor on its own, which is
   what the exact pin is there to prevent.

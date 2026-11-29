@@ -18,6 +18,21 @@ describe("slugify", () => {
     expect(long.length).toBeLessThanOrEqual(80);
   });
 
+  it("trims hyphens from both ends however many there are", () => {
+    expect(slugify("--- Harvest ---")).toBe("harvest");
+    expect(slugify("-".repeat(50_000))).toBe("");
+  });
+
+  it("stays fast on a title built to make a hyphen-trimming regex backtrack", () => {
+    // A long run of separators that doesn't reach the end is the shape that
+    // makes /-+$/ quadratic. Linear code does this in well under a millisecond;
+    // the bound is generous so a slow CI machine can't make it flaky.
+    const hostile = "a" + "-!".repeat(100_000) + "a";
+    const started = performance.now();
+    expect(slugify(hostile)).toBe("a-a");
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it("gives nothing back for a title with nothing in it", () => {
     expect(slugify("!!!")).toBe("");
     expect(slugify("")).toBe("");

@@ -292,3 +292,63 @@ describe("pictures with brackets in the address", () => {
     ]);
   });
 });
+
+describe("headings' closing hashes", () => {
+  it("takes off closing hashes set off by a space", () => {
+    expect(parseNewsBody("## Christmas ##")).toEqual([{ kind: "heading", level: 2, content: [text("Christmas")] }]);
+  });
+
+  it("keeps a hash that is part of a word", () => {
+    expect(parseNewsBody("## Learn C#")).toEqual([{ kind: "heading", level: 2, content: [text("Learn C#")] }]);
+  });
+
+  it("keeps a heading that is nothing but hashes as typed", () => {
+    expect(parseNewsBody("## ###")).toEqual([{ kind: "heading", level: 2, content: [text("###")] }]);
+  });
+});
+
+describe("a bare address that may not be linked", () => {
+  it("goes down as the words typed, and the rest of the line is still read", () => {
+    const blocks = parseNewsBody("see http://[oops and *this*");
+    expect(hrefsIn(blocks)).toEqual([]);
+    expect(blocks).toEqual([
+      {
+        kind: "paragraph",
+        content: [text("see http://[oops and "), { kind: "em", children: [text("this")] }],
+      },
+    ]);
+  });
+});
+
+/**
+ * Linear in what was typed, whatever was typed.
+ *
+ * The parser runs on every view of a post and on every keystroke in the
+ * editor, so a body that makes it slow is a page that makes the server slow.
+ * Each input here is built to make a naive parser backtrack or re-scan, at the
+ * API's 50,000-character cap. An earlier version took a minute on the first
+ * one at a sixth of this size, and seconds on several others; this one takes
+ * milliseconds. The bound is a generous second so a slow CI machine can't
+ * make it flaky, while anything quadratic still blows straight through it.
+ */
+describe("hostile input", () => {
+  const N = 50_000;
+  it.each([
+    ["a heading followed by spaces", "# a" + " ".repeat(N) + "b"],
+    ["a heading followed by spaced hashes", "# a" + " #".repeat(N / 2) + "b"],
+    ["a bare address trailing full stops", "https://a" + ".".repeat(N) + "x"],
+    ["a bare address trailing closing brackets", "https://a" + ")".repeat(N)],
+    ["rejected addresses, repeated", "(https://[".repeat(N / 10)],
+    ["asterisks that never close", "*a ".repeat(N / 3)],
+    ["double asterisks that never close", "**a ".repeat(N / 4)],
+    ["underscores that never close", "_a ".repeat(N / 3)],
+    ["brackets that never close", "[".repeat(N)],
+    ["link openings with no closing bracket", "[](".repeat(N / 3)],
+    ["formatting nested as deep as it will go", "**_*[".repeat(N / 5)],
+    ["a picture's address of closing brackets", "![a](" + ")".repeat(N) + "x"],
+  ])("parses %s quickly", (_name, input) => {
+    const started = performance.now();
+    parseNewsBody(input);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+});
