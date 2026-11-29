@@ -3,10 +3,14 @@ import { HeroBanner } from "@/components/hero-banner";
 import { CategoryTile } from "@/components/category-tile";
 import { SeriesTile } from "@/components/series-tile";
 import { MenuTile } from "@/components/menu-tile";
+import { NewsList } from "@/components/news-list";
 import { getBranding } from "@/lib/branding";
 import { getCurrentUser } from "@/lib/current-user";
 import { getPluginStates } from "@/lib/plugins";
 import { videoThumbnailUrl } from "@/lib/video-source";
+import { currentMessages } from "@/lib/i18n/locale";
+import { dateLocaleFor } from "@/lib/news";
+import { latestNews } from "@/lib/news-query";
 import {
   getFeaturedSeries,
   getPublishedCategoriesWithSeries,
@@ -52,12 +56,17 @@ export default async function Home() {
   const wantsRecommendations = otherRows.some((r) => r.type === "RECOMMENDATIONS");
   const wantsTrending = otherRows.some((r) => r.type === "TRENDING");
   const wantsRecentlyAdded = otherRows.some((r) => r.type === "RECENTLY_ADDED");
+  // Only asked for when an admin has put the row on the homepage and the
+  // section is switched on — otherwise the row would link to a 404.
+  const wantsNews = plugins.news && otherRows.some((r) => r.type === "NEWS");
 
-  const [continueWatching, recommended, trending, recentlyAdded] = await Promise.all([
+  const [continueWatching, recommended, trending, recentlyAdded, news, messages] = await Promise.all([
     continueWatchingEnabled && user ? getContinueWatching(user.id) : Promise.resolve([]),
     wantsRecommendations && user && recommendationsOn ? getRecommendedSeries(user.id) : Promise.resolve(null),
     wantsTrending && viewCountsOn ? getTrendingSeries() : Promise.resolve([]),
     wantsRecentlyAdded ? getRecentlyAdded(isLoggedIn) : Promise.resolve([]),
+    wantsNews ? latestNews(isLoggedIn) : Promise.resolve([]),
+    currentMessages(),
   ]);
 
   const categoryRows = otherRows.filter(
@@ -215,6 +224,24 @@ export default async function Home() {
                 </section>
               ) : null;
             }
+
+            case "NEWS":
+              return news.length > 0 ? (
+                <section key={row.id} className="space-y-2">
+                  <RowHeading>{row.title || messages.t.news.title}</RowHeading>
+                  <NewsList
+                    posts={news}
+                    labels={messages.t.news}
+                    dateLocale={dateLocaleFor(messages.locale)}
+                    compact
+                  />
+                  <p className="px-1 text-sm">
+                    <Link href="/news" className="text-accent hover:underline">
+                      {messages.t.news.allNews} →
+                    </Link>
+                  </p>
+                </section>
+              ) : null;
 
             default:
               return null;

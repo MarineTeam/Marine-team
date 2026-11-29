@@ -30,14 +30,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 }
 
-/** Only CATEGORY/TAG rows can be deleted — the four built-in row types can only be disabled, since the homepage's built-in sections are hardcoded to them. */
+/** Only added rows (CATEGORY/TAG/NEWS) can be deleted — the four built-in row types can only be disabled, since the homepage's built-in sections are hardcoded to them. */
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await ensureStaff();
     await ensureCapability(user, "manage_plugins");
     const { id } = await params;
     const row = await prisma.homeRow.findUniqueOrThrow({ where: { id } });
-    if (row.type !== "CATEGORY" && row.type !== "TAG") {
+    if (row.type !== "CATEGORY" && row.type !== "TAG" && row.type !== "NEWS") {
       return NextResponse.json({ error: "Built-in rows can only be disabled, not deleted" }, { status: 400 });
     }
     await prisma.homeRow.delete({ where: { id } });

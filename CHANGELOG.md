@@ -32,6 +32,11 @@ All notable changes to this project are documented here. Format follows
   These went in the existing `overrides` block, which is already how this
   project pins a transitive dependency past an advisory without waiting for
   whatever pulls it in to catch up.
+- **`slugify` trims hyphens with a loop rather than `/^-+|-+$/`**, which
+  CodeQL flagged as polynomial on uncontrolled input (`js/polynomial-redos`).
+  It was never slow in practice — the line before it collapses runs of
+  hyphens to one — but that made its safety depend on a neighbouring line the
+  analyser can't see, and a later edit could remove without noticing.
 - `next` stays *exactly* pinned, and `eslint-config-next` pinned to match it. A
   caret would let a later install walk to the next minor on its own, which is
   what the exact pin is there to prevent.
@@ -43,6 +48,25 @@ All notable changes to this project are documented here. Format follows
   not bundled into a patch release.
 
 ### Added
+
+- **News** at `/news`: dated posts with a byline, a cover picture and a little
+  formatting, written and scheduled at `/admin/news` under a new `manage_news`
+  grant. Posts can be pinned, scheduled or kept to members (who alone can find
+  them — they stay out of the feed, the sitemap and search engines), and come
+  with an RSS feed at `/news/feed.xml` and an optional homepage row. A post's
+  date doesn't move when it is edited; renaming one keeps its old address
+  working. Members can be notified once, from the save that publishes it — a
+  scheduled post goes up quietly, because the daily-only scheduled jobs would
+  deliver its notification hours late, and the editor says so.
+- A post is **never HTML**, keeping the app's rule that nothing typed is
+  rendered as markup: the body is a small formatting language parsed into data
+  that React renders. Links and pictures are checked against the URL *as
+  parsed*, so `java\tscript:` is refused along with `javascript:` and
+  `data:`.
+- **The News plugin starts switched off** — the first plugin to — so deploying
+  this doesn't put a link to an empty page in every congregation's menu. A
+  plugin can now declare `defaultEnabled: false`, which also governs a missing
+  row; every other plugin still fails open as before.
 
 - **Assets and liabilities** on the same page at `/admin/giving/accounts`: the
   second statement a receipts-and-payments charity files, which an examiner asks

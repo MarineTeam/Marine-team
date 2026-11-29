@@ -29,6 +29,7 @@ export const en = {
   nav: {
     home: "Home",
     search: "Search",
+    news: "News",
     live: "Live",
     services: "Services",
     events: "Events",
@@ -49,6 +50,20 @@ export const en = {
     new: "New",
     library: "Library",
     yourLibrary: "Your library",
+  },
+
+  news: {
+    title: "News",
+    subtitle: "What's happening, and what's coming up.",
+    nothingYet: "No news yet.",
+    pinned: "Pinned",
+    membersOnly: "Members",
+    by: "By {name}",
+    newer: "Newer posts",
+    older: "Older posts",
+    allNews: "All news",
+    moreNews: "More news",
+    followByRss: "Follow by RSS",
   },
 
   events: {

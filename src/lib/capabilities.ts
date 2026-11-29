@@ -16,6 +16,11 @@ export const CAPABILITIES = [
   // and often not the person who books the hall.
   { key: "manage_events", label: "Manage events, forms and groups", hint: "Publish events and see who signed up, build forms, and keep the small-group list" },
   { key: "moderate_prayer", label: "Moderate the prayer wall", hint: "Approve, hide and mark answered the requests members post" },
+  // Its own grant rather than riding on events or on publishing content: a
+  // news post speaks for the church in public, under its name, and the person
+  // trusted to do that — often whoever writes the newsletter — is a different
+  // decision from whoever books the hall or uploads the sermon.
+  { key: "manage_news", label: "Write news", hint: "Write, schedule and publish posts at /news, and notify members when one goes up" },
   { key: "view_audit_log", label: "View audit log", hint: "See the history of admin/editor actions" },
   // Its own capability rather than folded into managing users or plugins: a
   // key is standing machine access to the catalogue and, if the scope is
@@ -52,6 +57,7 @@ export const SITE_WIDE_ONLY_CAPABILITIES: CapabilityKey[] = [
   "manage_categories",
   "manage_events",
   "moderate_prayer",
+  "manage_news",
   "manage_people",
   "run_checkin",
   "manage_giving",

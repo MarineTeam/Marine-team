@@ -7,19 +7,37 @@
  * newsletter.
  */
 export function slugify(value: string): string {
-  return (
-    value
-      .normalize("NFKD")
-      // Strip the marks NFKD just separated out, so "Café" becomes "cafe"
-      // rather than losing the letter entirely.
-      .replace(/[̀-ͯ]/g, "")
-      .toLowerCase()
-      .replace(/['’]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 80)
-      .replace(/-+$/g, "")
+  return trimHyphens(
+    trimHyphens(
+      value
+        .normalize("NFKD")
+        // Strip the marks NFKD just separated out, so "Café" becomes "cafe"
+        // rather than losing the letter entirely.
+        .replace(/[̀-ͯ]/g, "")
+        .toLowerCase()
+        .replace(/['’]/g, "")
+        .replace(/[^a-z0-9]+/g, "-"),
+    ).slice(0, 80),
   );
+}
+
+/**
+ * Hyphens off both ends, by walking in from each.
+ *
+ * Deliberately not `replace(/^-+|-+$/g, "")`. That pattern is quadratic on a
+ * long run of hyphens that doesn't reach the end — it retries `-+$` from every
+ * hyphen in the run — and this function is handed whatever somebody typed as
+ * a title. The line above happens to collapse runs to one hyphen first, so it
+ * was never slow in practice; but a guarantee that rests on the line next to
+ * it is one a later edit removes without noticing. A loop is linear by
+ * construction.
+ */
+function trimHyphens(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === "-") start++;
+  while (end > start && value[end - 1] === "-") end--;
+  return value.slice(start, end);
 }
 
 /**

@@ -161,6 +161,16 @@ export function TvIcon({ className }: IconProps) {
   );
 }
 
+export function NewsIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M3.5 6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V18a1.5 1.5 0 0 0 1.5 1.5H5.5a2 2 0 0 1-2-2z" />
+      <path d="M17.5 9h2a1 1 0 0 1 1 1v8a1.5 1.5 0 0 1-3 0" />
+      <path d="M7 8.5h7M7 12h7M7 15.5h4" />
+    </Icon>
+  );
+}
+
 export function BookIcon({ className }: IconProps) {
   return (
     <Icon className={className}>

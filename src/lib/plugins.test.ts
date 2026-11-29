@@ -34,6 +34,19 @@ describe("getPluginStates", () => {
     expect(states.comments).toBe(true);
   });
 
+  it("keeps a plugin that starts switched off switched off when its row is missing", async () => {
+    // News would otherwise put a link to an empty page in everybody's menu.
+    pluginFindManyMock.mockResolvedValue([]);
+    const states = await getPluginStates();
+    expect(states.news).toBe(false);
+  });
+
+  it("still lets a plugin that starts off be switched on", async () => {
+    pluginFindManyMock.mockResolvedValue([{ id: "p9", slug: "news", enabled: true }]);
+    const states = await getPluginStates();
+    expect(states.news).toBe(true);
+  });
+
   it("applies a direct override on the given category", async () => {
     pluginFindManyMock.mockResolvedValue([{ id: "p1", slug: "comments", enabled: true }]);
     overrideFindManyMock.mockResolvedValue([{ pluginId: "p1", categoryId: "cat1", enabled: false }]);

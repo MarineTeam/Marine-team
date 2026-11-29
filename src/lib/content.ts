@@ -2,6 +2,7 @@ import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { unstable_cache } from "next/cache";
 import { Prisma } from "@prisma/client";
+import type { SlugAliasType } from "@prisma/client";
 import { isPluginEnabled } from "@/lib/plugins";
 import { getShareGrants } from "@/lib/share-access";
 import { fileHref, hymnReadingOrder } from "@/lib/hymnal";
@@ -1818,7 +1819,7 @@ export async function getTrashedItems() {
 // --- Slug aliases ------------------------------------------------------------
 
 /** Records a series/video's previous slug so an old link can redirect to its current one — a no-op if oldSlug === newSlug. */
-export async function recordSlugAlias(type: "SERIES" | "VIDEO", oldSlug: string, newSlug: string, targetId: string) {
+export async function recordSlugAlias(type: SlugAliasType, oldSlug: string, newSlug: string, targetId: string) {
   if (oldSlug === newSlug) return;
   await prisma.slugAlias.upsert({
     where: { type_oldSlug: { type, oldSlug } },

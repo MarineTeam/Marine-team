@@ -15,6 +15,7 @@ wall it never asked for.
 | `/search` | one search across titles, descriptions, transcripts and hymn text |
 | `/services` | the running order for a service, and the hymns in it |
 | `/calendar` | the rota, for people with no account |
+| `/news` | what's happening — dated posts, with a feed at `/news/feed.xml` |
 | `/events` | what's on, and signing up (including things that repeat) |
 | `/forms` | connect cards and sign-up forms |
 | `/prayer` | the prayer wall |
@@ -30,6 +31,7 @@ wall it never asked for.
 | `/admin/series` `/admin/videos` `/admin/files` | the library |
 | `/admin/services` `/admin/teams` | a service and who is serving at it |
 | `/admin/schedules` `/admin/people` | rotas from a spreadsheet |
+| `/admin/news` | writing, scheduling and publishing news |
 | `/admin/events` `/admin/forms` `/admin/groups` `/admin/prayer` | church life |
 | `/admin/broadcasts` | one message to everybody |
 | `/admin/video-feeds` | importing from YouTube or Vimeo |
@@ -1032,6 +1034,53 @@ account gets no reminder.** The calendar app reached them through anonymous
 per-device subscriptions; this app's push is keyed to an account. Linking a
 name to a member's account is what turns reminders on for them, and everyone
 else still has the calendar, which is the source of truth.
+
+## News
+
+Posts at `/news`: what's happening this week, kept at an address rather than
+sent once. Not an announcement banner, which goes when it is dismissed, and not
+a broadcast, which exists only in people's inboxes afterwards — a post can be
+found again next month, and a link to it in the newsletter keeps working.
+
+- **A date, a byline, a picture.** The date is the moment it was first
+  published unless somebody chose another, and **it doesn't move when a typo
+  is fixed** — editing a post must not bring it back to the top as though it
+  were news again. The byline is free text, because the person typing a post
+  up is often not the person it is from.
+- **A little formatting, and no HTML.** Headings, bold and italic, links (and
+  bare addresses, which link themselves), lists, quotations, pictures on their
+  own line, a dividing line. A single line break is kept, unlike Markdown —
+  somebody typing an address one line at a time should see it that way. Links
+  go to http(s), email, phone or this site; anything a browser would *run* is
+  printed as its words with no link. The editor previews with the same
+  component the page uses, so there is no second opinion about what it does.
+- **Pinned** posts lead the list until somebody unpins them. **Scheduled**
+  posts go up by themselves when their time comes. **Members-only** posts are
+  absent for visitors — a 404, not a 403, since the title is often the
+  sensitive part — and are kept out of the feed, the sitemap and search
+  engines.
+- **Members can be told** when a post goes up: a push, an email for those who
+  asked for them, and a copy in the inbox. Once per post, from the save that
+  publishes it, never again — taking a post down and putting it back is
+  quiet. A scheduled post goes up quietly too, and the editor says why: the
+  scheduled jobs here run once a day, so the notification could arrive hours
+  after the post. If the notification can't be sent (the Notifications plugin
+  is off, or News itself is), the editor says which.
+- **Renaming a post keeps the old address working**, and a renamed
+  members-only post's old address doesn't tell a visitor what it is now
+  called.
+- **An RSS feed** at `/news/feed.xml`, public posts only, carrying each post's
+  summary — for feed readers, newsletter tools, and the diocese's aggregator.
+- **A homepage row** of the newest three, added at `/admin/home-rows` rather
+  than appearing by itself.
+- **Starts switched off.** Switched on, News puts a link in everyone's menu; a
+  link to an empty page is worse than none. `/admin/news` works either way, so
+  the first few posts can be written and scheduled before anyone is shown the
+  section.
+- Writing news is its own grant, `manage_news`: a post speaks for the church
+  in public, and the person trusted with that — often whoever writes the
+  newsletter — is a different decision from whoever books the hall. Creates,
+  edits and deletes are audited by title; a post's body never goes in the log.
 
 ## Events
 
