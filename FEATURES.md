@@ -20,6 +20,7 @@ wall it never asked for.
 | `/forms` | connect cards and sign-up forms |
 | `/prayer` | the prayer wall |
 | `/groups` | small groups |
+| `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
 | `/tv` | the same library, for a remote control |
 | `/link` | signing a television in |
@@ -34,6 +35,7 @@ wall it never asked for.
 | `/admin/news` | writing, scheduling and publishing news |
 | `/admin/events` `/admin/forms` `/admin/groups` `/admin/prayer` | church life |
 | `/admin/broadcasts` | one message to everybody |
+| `/admin/feedback` | problems and ideas people have sent, and answering them |
 | `/admin/video-feeds` | importing from YouTube or Vimeo |
 | `/admin/plugins` `/admin/branding` `/admin/permissions` | how the site behaves |
 | `/admin/api-keys` | keys another system uses to read this one |
@@ -1667,6 +1669,53 @@ One message to everybody, or to one group, from `/admin/broadcasts`.
   segments is shown as you type — a single curly apostrophe pasted from a word
   processor halves what fits in one text, which is worth knowing before it is
   multiplied by three hundred.
+
+## Tell us
+
+A way for anybody to say that something is broken, or that they wish the app
+did something, at `/feedback` — and to hear what became of it.
+
+- **When a page breaks, it says so in the app's own words** rather than Next's
+  generic message: what happened, *Try again*, and a way home. There was no
+  error page at all before this, so a crash was a dead end and the only record
+  of it was a server log nobody was reading.
+- **That screen offers a report, and never sends one by itself.** It carries
+  what the person can't describe: the error's id (the same id is on the line
+  in the server's logs), the page, the browser in words — "Safari on iPhone" —
+  whether they were in the installed app, whether they were offline, and
+  which build the page came from. When that build is older than the one
+  running, the report says so: a phone that kept a tab open across an update
+  is the usual answer to "it's fixed, but they still see it".
+- **What is never sent.** Page content — the page might be a prayer request or
+  a safeguarding record — and the secret part of an address: a share link is
+  `/s/<token>` and a calendar feed carries a token too, so those are replaced
+  before anything is kept, on the server, whatever the browser sent. A test
+  walks every route in the app and fails if a new one with a token isn't
+  covered. An idea carries only its words.
+- **Two kinds, and no voting.** "Something's not working" and "I wish it
+  could…". Reports that say the same thing are merged under the first, which
+  counts *how many people* said it; votes would measure who uses the app most,
+  not what matters.
+- **Everybody who said it hears what happened.** Marking a report fixed, done
+  or turned down — with a line of reply, or without — tells its sender and
+  everyone merged into it, once, through the usual notifications and their
+  inbox. Their `/feedback` page lists what they've told us and where each
+  stands; a merged report shows its original's progress rather than
+  "duplicate", which would read as being brushed off. Visitors can report too,
+  and are told that signing in is how they'd hear back.
+- **The queue** is at `/admin/feedback`, behind `manage_plugins`: whoever
+  decides what the site does is who hears what's wrong with it. Unread first
+  and oldest first, then the acknowledged ones most-asked first. A private
+  note per report; deleting is for spam, and sends anything merged into it
+  back to the queue. Whoever looks after the queue is notified when a report
+  lands in an *empty* one — one notification per pile, not twenty for twenty
+  people hitting the same crash — and the notification never says what the
+  report says.
+- **Ten reports a minute site-wide, five in ten minutes from one member.**
+  Members' own reports and replies are in *Download my data*; the private note
+  isn't, and nothing anybody wrote goes in the audit log.
+- **On from the start**, unlike News: it shows nobody an empty page. "Tell us"
+  is in the footer and, since the installed app has no footer, in Settings.
 
 ## Languages
 
