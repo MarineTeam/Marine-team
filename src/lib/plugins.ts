@@ -48,6 +48,9 @@ export const PLUGIN_META = [
     description: "Posts at /news with a date, a byline and a picture — scheduled if you like, members-only if they need to be, with a feed for anyone who reads by RSS.",
     defaultEnabled: false,
   },
+  // On from the start, unlike News: it shows nobody an empty page, and its
+  // queue surfaces on the admin overview where somebody already looks.
+  { slug: "feedback", name: "Tell us", description: "Lets anyone report a problem or suggest an idea at /feedback — with the error's details attached when something breaks — and tells them what happened once it's dealt with." },
   { slug: "expenses", name: "Money out", description: "What the church spends, against a budget — with reimbursements nobody can approve for themselves, and approved kept separate from paid." },
 ] as const;
 

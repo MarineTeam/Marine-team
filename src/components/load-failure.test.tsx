@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { ApiKeysManager } from "./api-keys-manager";
 import { EventsManager } from "./events-manager";
+import { FeedbackQueue } from "./feedback-queue";
+import { NewsManager } from "./news-manager";
 import { GivingFunds } from "./giving-funds";
 import { PlaylistsManager } from "./playlists-manager";
 import { PrayerModeration } from "./prayer-moderation";
@@ -30,9 +32,15 @@ function failEverything() {
 
 afterEach(() => vi.unstubAllGlobals());
 
+// The news list navigates to a post once one is created; it needs a router
+// to render at all, though these tests never navigate.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+
 const screens = [
   { name: "API keys", render: () => <ApiKeysManager /> },
   { name: "events", render: () => <EventsManager /> },
+  { name: "the Tell us queue", render: () => <FeedbackQueue /> },
+  { name: "news", render: () => <NewsManager /> },
   { name: "giving funds", render: () => <GivingFunds /> },
   { name: "playlists", render: () => <PlaylistsManager /> },
   { name: "prayer moderation", render: () => <PrayerModeration /> },

@@ -177,6 +177,7 @@ export async function buildExport(user: User, at = new Date()) {
     submissions,
     prayerRequests,
     intercessions,
+    feedback,
     groupMemberships,
     groupMessages,
     notifications,
@@ -263,6 +264,14 @@ export async function buildExport(user: User, at = new Date()) {
       orderBy: { createdAt: "asc" },
     }),
     prisma.prayerIntercession.findMany({ ...where, select: { requestId: true, createdAt: true } }),
+    prisma.feedback.findMany({
+      ...where,
+      // What they said and what they were told — not the triager's private
+      // note, which is somebody else's working, nor the technical details,
+      // which describe their browser rather than anything they wrote.
+      select: { kind: true, status: true, body: true, reply: true, repliedAt: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    }),
     prisma.smallGroupMember.findMany({
       ...where,
       select: {
@@ -582,6 +591,16 @@ export async function buildExport(user: User, at = new Date()) {
        */
       prayedFor: intercessions.map((row) => ({ requestId: row.requestId, prayedAt: iso(row.createdAt) })),
     },
+
+    /** Problems and ideas they sent through "Tell us", and the answers they were given. */
+    feedback: feedback.map((row) => ({
+      kind: row.kind,
+      status: row.status,
+      said: row.body,
+      reply: row.reply,
+      repliedAt: iso(row.repliedAt),
+      sentAt: iso(row.createdAt),
+    })),
 
     smallGroups: groupMemberships.map((row) => {
       const standing = standingIn([{ userId, role: row.role, status: row.status }], { userId, manages: false });

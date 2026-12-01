@@ -365,6 +365,11 @@ quietly.
     deliberately never gated — turning this plugin off must not trap a member
     with links they can no longer switch off.
   - **Downloads**: offline viewing (see below).
+  - **Tell us** (`/feedback`, answered at `/admin/feedback` under
+    `manage_plugins`): report a problem or suggest something, and hear what
+    happened. Comes with the app's first error page, which offers a report
+    carrying the error's id and the page — never their content, and never a
+    token from the address. See FEATURES.md → Tell us.
   - **News** (`/news`, written at `/admin/news`, needs `manage_news`): dated
     posts with a byline, an optional cover picture and a little formatting —
     pinned, scheduled or members-only as needed, with an RSS feed at
@@ -693,6 +698,24 @@ quietly.
     this: a missing plugin row used to mean "on" for every plugin. It still
     does, except for one declared to start off — the migration also inserts
     News's row disabled, and this covers a database built any other way.
+- **A problem report can't carry a secret address** (`lib/feedback.ts`). Some
+  paths here are credentials — `/s/<token>`, `/share/unlock/<token>`,
+  `/api/calendar/<token>/…` — and a report is read by people the token was
+  never given to. `redactPath` reduces whatever the browser sent to its
+  pathname and replaces those segments, on the server; `redactText` does the
+  same inside an error message; the footer's link redacts before the path
+  ever goes into an address. `feedback.test.ts` walks `src/app` for `[token]`
+  directories and fails on any that `SECRET_ROUTES` doesn't cover.
+  - **The error screen is told whether "Tell us" is on by a promise, not a
+    value** (`feedback-context.tsx`). The root layout starts the read and
+    streams on, so no page waits for it; only an error screen does. It never
+    rejects, because an error screen that throws hands the problem up to
+    `global-error`, which is deliberately plain: when the root layout itself
+    has failed there are no settings, no language and usually no database to
+    report into.
+  - **The build is named in both bundles** (`env.BUILD_VERSION` in
+    next.config.ts, from `VERCEL_GIT_COMMIT_SHA`), so a report says which
+    code the page ran as well as which received it.
 - **A small group's address is structurally hard to leak** (`lib/groups.ts`).
   `area` and `address` are separate columns; `presentGroup` is the only thing
   that decides whether the second travels, and `VisibleGroup` declares

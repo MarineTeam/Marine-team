@@ -213,6 +213,7 @@ model User {
   eventRegistrations    EventRegistration[]
   formSubmissions       FormSubmission[]
   prayerRequests        PrayerRequest[]
+  feedback              Feedback[]
   prayers               PrayerIntercession[]
   smallGroups           SmallGroupMember[]
   groupAttendance       GroupAttendance[]
@@ -4178,4 +4179,103 @@ model NewsPost {
   updatedAt DateTime @updatedAt
 
   @@index([published, publishedAt])
+}
+
+/// Which of the two things somebody is telling us.
+enum FeedbackKind {
+  /// Something isn't working.
+  PROBLEM
+  /// Something they wish it did.
+  IDEA
+}
+
+/// Where a report is in being dealt with. Worded per kind on screen — a
+/// confirmed problem and a planned idea are the same step — see lib/feedback.ts.
+enum FeedbackStatus {
+  /// Nobody has read it yet.
+  NEW
+  /// Read and agreed: a problem confirmed, an idea on the list.
+  ACCEPTED
+  /// Fixed, or built.
+  DONE
+  /// Won't be fixed or built — ideally with a reply saying why.
+  DECLINED
+  /// The same as another report, whose answer this one's reporter is given.
+  DUPLICATE
+}
+
+/// Where a report was sent from.
+enum FeedbackSource {
+  /// The "something went wrong" screen, with the error attached.
+  ERROR_PAGE
+  /// The "Tell us" page.
+  FORM
+}
+
+/// Something a member or visitor told us about the app itself: a problem, or
+/// an idea.
+///
+/// What makes this more than a contact form is the two ends. At the start, a
+/// report from the error screen carries what the reporter can't describe —
+/// the error's id, the page, the build — and leaves out what they shouldn't
+/// have to give away: never page content, and never the secret part of an
+/// address (see redactPath). At the end, the person who said it is told what
+/// happened, which is what makes them say the next thing.
+///
+/// Duplicates point at one report rather than being voted up: in a
+/// congregation, a vote count measures who uses the app most, not what
+/// matters. Counting who asked, and answering all of them, does both jobs.
+model Feedback {
+  id     String         @id @default(cuid())
+  kind   FeedbackKind
+  status FeedbackStatus @default(NEW)
+  source FeedbackSource
+
+  /// What they said. May be empty from the error screen, where the attached
+  /// details are the report.
+  body String @default("")
+
+  /// Null for a visitor, who can't be answered — and for a member whose
+  /// account has since been deleted, which keeps the report and loses the name.
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId String?
+
+  // Attached automatically. See lib/feedback.ts for what is left out and why.
+  /// The page, without its query string and with any secret segment replaced.
+  path          String?
+  /// Next's hash of a server error, matching the line in the server's logs.
+  errorDigest   String?
+  /// A browser-side error's own message, redacted and cut short.
+  errorMessage  String?
+  /// The browser's user-agent string, cut short.
+  userAgent     String?
+  /// Whether they were in the installed app rather than a browser tab.
+  installed     Boolean?
+  online        Boolean?
+  locale        String?
+  /// The build the page in front of them came from — which, on a phone that
+  /// kept a tab open across a deploy, is not the build that received this.
+  pageVersion   String?
+  serverVersion String?
+
+  /// The report this one is the same as. Always the first of its kind: marking
+  /// one a duplicate of a duplicate points it at the original instead.
+  duplicateOf   Feedback?  @relation("FeedbackDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicateOfId String?
+  duplicates    Feedback[] @relation("FeedbackDuplicates")
+
+  /// What the reporter is told. They are notified whenever it changes.
+  reply     String?
+  repliedAt DateTime?
+  /// For whoever deals with it, and never shown to the reporter.
+  note      String?
+
+  handledByEmail String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([duplicateOfId])
 }

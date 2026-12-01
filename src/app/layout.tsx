@@ -9,6 +9,8 @@ import { PwaRegister } from "@/components/pwa-register";
 import { ThemeSync } from "@/components/theme-sync";
 import { AnnouncementBannerServer } from "@/components/announcement-banner-server";
 import { QueryMonitorPanel } from "@/components/query-monitor-panel";
+import { FeedbackProvider } from "@/components/feedback-context";
+import { feedbackChrome } from "@/lib/feedback-chrome";
 import { brandingCss, getBranding } from "@/lib/branding";
 import { THEME_INIT_SCRIPT } from "@/lib/device-settings";
 import { STANDALONE_INIT_SCRIPT } from "@/lib/standalone";
@@ -72,6 +74,8 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const branding = await getBranding();
+  // Started, not awaited: only an error screen reads it. See feedback-context.tsx.
+  const feedback = feedbackChrome();
 
   return (
     <html
@@ -113,7 +117,9 @@ export default async function RootLayout({
               <AnnouncementBannerServer />
             </Suspense>
             <AppHeader />
-            <main className="app-main flex-1 pb-16 sm:pb-0">{children}</main>
+            <main className="app-main flex-1 pb-16 sm:pb-0">
+              <FeedbackProvider value={feedback}>{children}</FeedbackProvider>
+            </main>
             <Suspense fallback={null}>
               <Footer />
             </Suspense>

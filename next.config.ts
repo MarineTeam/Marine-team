@@ -15,6 +15,16 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
 
   /**
+   * Which build this is, written into the server and the browser bundle alike
+   * at build time. A problem report carries both: the build that served the
+   * page and the build that received the report. On a phone that has kept a
+   * tab open across a deploy they differ — which is the whole answer to "it's
+   * fixed, but they still see it". Empty outside Vercel, where there is no
+   * commit to name.
+   */
+  env: { BUILD_VERSION: process.env.VERCEL_GIT_COMMIT_SHA ?? "" },
+
+  /**
    * Headers every response carries.
    *
    * Transport security comes from the platform (Vercel adds HSTS itself); the
