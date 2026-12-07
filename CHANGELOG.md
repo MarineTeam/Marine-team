@@ -49,6 +49,13 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **The weekly email**: "This week at …", sent by itself on the chosen day
+  with the week's news, what's coming up, new sermons and each member's own
+  rota at the top of theirs. A week with nothing in it sends nothing; a week
+  with only rotas goes only to the people on them. One-click unsubscribe that
+  works without signing in, and leaves urgent announcements on. A preview
+  and a send-yourself-a-test on the admin screen. Starts switched off.
+
 - **Tell us** at `/feedback`: anybody can report a problem or suggest
   something, and members hear what happened — once, when it's fixed, done or
   turned down, with the reply — on that page and in their inbox. Reports that
@@ -125,6 +132,14 @@ All notable changes to this project are documented here. Format follows
   the read log, never shown in a listing. A revision gives the four figures a
   return wants, with the counts worked out independently of the movements and a
   warning when they disagree.
+
+### Fixed
+
+- **Announcement emails reported every refusal as sent.** They went through
+  a fire-and-forget sender that swallowed the provider's answer, so a bad
+  address was marked delivered and the failures list never showed an email.
+  They now record the provider's reason. They also keep their paragraphs —
+  a message with two paragraphs used to arrive as one line.
 
 ## [2.2.0] - 2026-10-13
 

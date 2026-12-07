@@ -37,6 +37,10 @@
     {
       "path": "/api/cron/follow-up-sweep",
       "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/weekly-email",
+      "schedule": "30 6 * * *"
     }
   ]
 }

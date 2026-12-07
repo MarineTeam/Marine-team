@@ -37,6 +37,9 @@ export const SECRET_ROUTES: readonly (readonly string[])[] = [
   ["s", "[token]"],
   ["share", "unlock", "[token]"],
   ["api", "calendar", "[token]"],
+  // The weekly email's unsubscribe link, which works without signing in.
+  ["email", "unsubscribe", "[token]"],
+  ["api", "email", "unsubscribe", "[token]"],
 ];
 
 export const REDACTED = "[token]";

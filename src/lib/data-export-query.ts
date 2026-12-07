@@ -392,6 +392,7 @@ export async function buildExport(user: User, at = new Date()) {
       smsOptIn: user.smsOptIn,
       emailNotifications: user.emailNotifications,
       broadcastEmails: user.broadcastEmails,
+      weeklyEmail: user.weeklyEmail,
       notificationFrequency: user.notificationFrequency,
       joinedAt: iso(user.createdAt),
       updatedAt: iso(user.updatedAt),

@@ -365,6 +365,12 @@ quietly.
     deliberately never gated — turning this plugin off must not trap a member
     with links they can no longer switch off.
   - **Downloads**: offline viewing (see below).
+  - **Weekly email** (`/admin/weekly-email`, under `manage_users` like
+    announcements): "This week at …", sent by itself on the chosen day —
+    the week's news, what's coming up, new sermons, and each member's own
+    rota at the top of theirs. **Starts switched off**: it writes to every
+    member, and that should be somebody's decision rather than a deploy's.
+    See FEATURES.md → The weekly email.
   - **Tell us** (`/feedback`, answered at `/admin/feedback` under
     `manage_plugins`): report a problem or suggest something, and hear what
     happened. Comes with the app's first error page, which offers a report
@@ -698,6 +704,28 @@ quietly.
     this: a missing plugin row used to mean "on" for every plugin. It still
     does, except for one declared to start off — the migration also inserts
     News's row disabled, and this covers a database built any other way.
+- **The weekly email is a kind of broadcast** (`Broadcast.kind = WEEKLY`,
+  `lib/weekly-email.ts` for the rules, `lib/weekly-email-query.ts` for the
+  rest), so it inherits the frozen recipient list, the resumable send and the
+  overnight backstop rather than growing a second mailer. What everybody's
+  copy shares is frozen in `Broadcast.digest` when the week's is put
+  together; each copy adds that person's rota when it is sent, and consent is
+  checked again at that moment, since the list can be a day old by the time
+  the backstop finishes it. Every string anybody typed is escaped through
+  `lib/email-html.ts` on its way into the HTML.
+  - Unsubscribing works without signing in, on a per-member token
+    (`User.emailToken`): a one-click POST for mail apps (RFC 8058's
+    `List-Unsubscribe-Post`) and a page that *asks* for people, because link
+    scanners open every link in an email and a GET that unsubscribed would
+    turn people off without their knowing. Both addresses are in
+    `SECRET_ROUTES`, so a problem report never carries the token.
+  - **Announcement emails now report failures and keep paragraphs.** They
+    went through the fire-and-forget `sendEmail`, which swallowed a
+    provider's refusal and marked the recipient sent — so the failures list
+    the broadcast screen promises could never show an email — and wrapped the
+    whole message in one `<p>`, collapsing it to a line. They use
+    `sendEmailMessage` now, which throws with the provider's reason, and
+    `paragraphsHtml`.
 - **A problem report can't carry a secret address** (`lib/feedback.ts`). Some
   paths here are credentials — `/s/<token>`, `/share/unlock/<token>`,
   `/api/calendar/<token>/…` — and a report is read by people the token was
@@ -1076,9 +1104,9 @@ runs too often, it is a site that doesn't go live. `cron.test.ts` asserts it,
 because nothing else in the build does. On a paid plan, tighten these and
 delete that test deliberately.
 
-`vercel.json` declares five crons, all guarded by the same `CRON_SECRET`
-bearer-token check (Vercel Cron attaches it automatically), and all at
-different minutes so two never share a run:
+Every cron in `vercel.json` is guarded by the same `CRON_SECRET`
+bearer-token check (Vercel Cron attaches it automatically), and each runs at
+a different minute so two never share a run. Among them:
 
 - `/api/cron/sync-schedules`, 05:30 UTC. Imports every Google Sheets schedule
   whose own interval has elapsed; a schedule set to sync more often than daily
@@ -1092,6 +1120,13 @@ different minutes so two never share a run:
   `PendingNotification` per user into a single push and clears the queue —
   the only delivery path for members who chose the "Daily digest" frequency;
   if this cron isn't running, their notifications pile up and never arrive.
+- `/api/cron/weekly-email`, 06:30 UTC. Does nothing unless the Weekly email
+  plugin is on, email is configured and today is the chosen day; then puts
+  the week's email together, freezes who it goes to and sends for as long as
+  the function may run. Whatever is left is finished by
+  `/api/cron/broadcasts` overnight, since a weekly email is a kind of
+  broadcast. Safe to run twice: `@@unique([kind, weekOf])` on `Broadcast`
+  means a second run carries on with this week's instead of starting another.
 - `/api/cron/schedule-reminders`, 18:00 UTC. Tells people what they are on for
   tomorrow, one message however many rotas they are on.
 - `/api/cron/transcribe`, 02:00 UTC. Works through the transcription queue.

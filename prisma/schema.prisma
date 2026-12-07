@@ -149,6 +149,13 @@ model User {
   /// turned off "a new sermon is up" has not asked to miss "no service
   /// tomorrow, the road is closed".
   broadcastEmails       Boolean               @default(true)
+  /// Whether the weekly email comes to them. On by default like announcements
+  /// — and needs those on too, since turning off church-wide email is turning
+  /// off all of it — with a one-click way out in every copy.
+  weeklyEmail           Boolean               @default(true)
+  /// The token in an email's unsubscribe link, which works without signing in.
+  /// Made the first time one is needed; a credential, so never shown or logged.
+  emailToken            String?               @unique
   /// Whether this member appears in the members' directory.
   ///
   /// Off, and off by default, and that default is the whole feature: a
@@ -2822,6 +2829,14 @@ enum BroadcastAudience {
   TEAM
 }
 
+/// What kind of message a broadcast is.
+enum BroadcastKind {
+  /// Written by somebody and sent by them.
+  MANUAL
+  /// "This week at …", assembled and sent by itself on the chosen day.
+  WEEKLY
+}
+
 enum BroadcastStatus {
   DRAFT
   /// Recipients resolved and being worked through.
@@ -2870,6 +2885,16 @@ model Broadcast {
 
   status BroadcastStatus @default(DRAFT)
 
+  kind   BroadcastKind @default(MANUAL)
+  /// For a weekly email: the day it went out, which is the week it covers.
+  /// Unique with `kind`, so a retried job finds this week's and carries on
+  /// with it rather than sending a second one.
+  weekOf DateTime?     @db.Date
+  /// For a weekly email: what everybody's copy shares — news, events, new
+  /// sermons — frozen when it was put together, so a send that runs over two
+  /// days tells everybody the same thing. Each person's rota is added per copy.
+  digest Json?
+
   /// Who sent it, for the list and the audit trail.
   createdBy String
   createdAt DateTime  @default(now())
@@ -2877,6 +2902,7 @@ model Broadcast {
 
   recipients BroadcastRecipient[]
 
+  @@unique([kind, weekOf])
   @@index([status, createdAt])
 }
 
@@ -4278,4 +4304,15 @@ model Feedback {
   @@index([status, createdAt])
   @@index([userId])
   @@index([duplicateOfId])
+}
+
+/// How the weekly email is sent. One row.
+model WeeklyEmailSettings {
+  id      String  @id @default("singleton")
+  /// The day it goes out, early in the morning: 0 is Sunday, 5 is Friday.
+  weekday Int     @default(5)
+  /// A line at the top, from whoever looks after it. Optional.
+  intro   String?
+
+  updatedAt DateTime @updatedAt
 }

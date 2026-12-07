@@ -139,6 +139,8 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // list than to booking the hall, so it sits with the list and shares
       // its grant.
       { href: "/admin/broadcasts", label: "Announcements", visible: (a) => a.canManageUsers },
+      // Its weekly cousin: the same audience and the same grant, sent by itself.
+      { href: "/admin/weekly-email", label: "Weekly email", visible: (a) => a.canManageUsers },
       { href: "/admin/authorized-emails", label: "Who can sign in", visible: (a) => a.canManageUsers },
       { href: "/admin/permissions", label: "Permissions", visible: (a) => a.canManagePermissions },
       { href: "/admin/access-attempts", label: "Access attempts", visible: (a) => a.canViewAuditLog },

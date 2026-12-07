@@ -35,6 +35,7 @@ wall it never asked for.
 | `/admin/news` | writing, scheduling and publishing news |
 | `/admin/events` `/admin/forms` `/admin/groups` `/admin/prayer` | church life |
 | `/admin/broadcasts` | one message to everybody |
+| `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/feedback` | problems and ideas people have sent, and answering them |
 | `/admin/video-feeds` | importing from YouTube or Vimeo |
 | `/admin/plugins` `/admin/branding` `/admin/permissions` | how the site behaves |
@@ -1669,6 +1670,32 @@ One message to everybody, or to one group, from `/admin/broadcasts`.
   segments is shown as you type — a single curly apostrophe pasted from a word
   processor halves what fits in one text, which is worth knowing before it is
   multiplied by three hundred.
+
+## The weekly email
+
+"This week at …", emailed by itself on the day the church chooses, to the
+people who never open the app — in most congregations, most of them.
+
+- **What's in it**: news from the last seven days, events in the next seven,
+  new sermons, and — at the top of each person's own copy — what they are
+  down to do: their service rota (with "please say whether you can" when they
+  haven't) and their name on any schedule. An optional line at the top from
+  whoever looks after it.
+- **A week with nothing in it sends nothing.** An email that is sometimes
+  empty teaches people to stop opening it. In a week with no church news,
+  only the people on a rota hear — for them there's still something to say.
+- **Who gets it**: members who haven't turned it off, and haven't turned off
+  church email altogether. Every copy has a one-click way out that works
+  without signing in — and urgent announcements stay on, since stopping a
+  newsletter isn't asking to miss "no service tomorrow".
+- **Read it before anybody else does**: the admin screen shows this week's
+  exactly as it would arrive, with the reader's own rota, and sends a test to
+  the person looking.
+- **Sent once a week, whatever happens.** It goes early in the morning; a
+  send interrupted part way is finished overnight; running the job twice
+  never sends twice. Each copy is marked as it goes, and a refused address
+  is listed with the provider's reason.
+- **Starts switched off.** Set it up, read the preview, then switch it on.
 
 ## Tell us
 

@@ -51,6 +51,14 @@ export const PLUGIN_META = [
   // On from the start, unlike News: it shows nobody an empty page, and its
   // queue surfaces on the admin overview where somebody already looks.
   { slug: "feedback", name: "Tell us", description: "Lets anyone report a problem or suggest an idea at /feedback — with the error's details attached when something breaks — and tells them what happened once it's dealt with." },
+  // Off until somebody switches it on: it writes to every member, every week,
+  // and that should be somebody's decision rather than a deploy's.
+  {
+    slug: "weekly-email",
+    name: "Weekly email",
+    description: "\"This week at …\" — the week's news, what's coming up, new sermons and each member's own rota, emailed on the day you choose.",
+    defaultEnabled: false,
+  },
   { slug: "expenses", name: "Money out", description: "What the church spends, against a budget — with reimbursements nobody can approve for themselves, and approved kept separate from paid." },
 ] as const;
 
