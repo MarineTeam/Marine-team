@@ -49,6 +49,13 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Data retention** at `/admin/retention`: how long each of ten kinds of
+  personal record is kept — prayer requests, form responses, event sign-ups,
+  messages, texts, inboxes and more — deleted overnight once past it. Every
+  kind starts at "keep", so nothing goes until somebody decides; only finished
+  records are deleted; and what isn't deletable by age (giving and Gift Aid,
+  children's check-in, safeguarding, the roll) is named with the reason.
+  Every deletion is logged. Admins only.
 - **The weekly email**: "This week at …", sent by itself on the chosen day
   with the week's news, what's coming up, new sermons and each member's own
   rota at the top of theirs. A week with nothing in it sends nothing; a week

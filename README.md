@@ -704,6 +704,18 @@ quietly.
     this: a missing plugin row used to mean "on" for every plugin. It still
     does, except for one declared to start off — the migration also inserts
     News's row disabled, and this covers a database built any other way.
+- **Data retention deletes with the query it counts with** (`lib/retention.ts`
+  for the kinds and periods, `lib/retention-query.ts` for the rest). Each
+  kind has one `olderThan` filter, used by both the screen's "N go tonight"
+  and the nightly delete, so the number shown is the number that goes. Only
+  finished records qualify — an open follow-up, an unanswered report, a
+  sign-up for an event still to come, a send still in progress are in use
+  however old — and a dealt-with Tell us report never goes while something
+  merged into it is newer. `NOT_COVERED` lists what is deliberately not
+  deletable by age (giving and Gift Aid, children's check-in, safeguarding,
+  the roll, people, the audit log) and the screen shows why. Every deletion
+  is a `RetentionRun` row and an audit entry. A test holds the kinds to the
+  `RetentionKind` enum.
 - **The weekly email is a kind of broadcast** (`Broadcast.kind = WEEKLY`,
   `lib/weekly-email.ts` for the rules, `lib/weekly-email-query.ts` for the
   rest), so it inherits the frozen recipient list, the resumable send and the
@@ -1127,6 +1139,9 @@ a different minute so two never share a run. Among them:
   `/api/cron/broadcasts` overnight, since a weekly email is a kind of
   broadcast. Safe to run twice: `@@unique([kind, weekOf])` on `Broadcast`
   means a second run carries on with this week's instead of starting another.
+- `/api/cron/retention`, 04:45 UTC. Deletes what is past the period chosen
+  for it at `/admin/retention`. With no periods chosen — how every site
+  starts — it deletes nothing.
 - `/api/cron/schedule-reminders`, 18:00 UTC. Tells people what they are on for
   tomorrow, one message however many rotas they are on.
 - `/api/cron/transcribe`, 02:00 UTC. Works through the transcription queue.

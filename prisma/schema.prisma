@@ -4316,3 +4316,44 @@ model WeeklyEmailSettings {
 
   updatedAt DateTime @updatedAt
 }
+
+/// The kinds of record that can be deleted by age. See lib/retention.ts for
+/// what each one covers — and for what is deliberately not on this list.
+enum RetentionKind {
+  PRAYER_REQUESTS
+  FORM_SUBMISSIONS
+  EVENT_REGISTRATIONS
+  GROUP_MESSAGES
+  LIVE_CHAT
+  TEXT_MESSAGES
+  ANNOUNCEMENT_DELIVERIES
+  INBOX
+  FEEDBACK
+  FOLLOW_UPS
+}
+
+/// How long one kind of record is kept. No row, or no months, is "keep":
+/// nothing is ever deleted until somebody has decided it should be.
+model RetentionRule {
+  kind   RetentionKind @id
+  /// Delete once older than this many months.
+  months Int?
+
+  updatedByEmail String?
+  updatedAt      DateTime @updatedAt
+}
+
+/// One deletion pass for one kind: when, up to what date, and how many went.
+/// Kept so "what happened to the 2024 prayer requests" has an answer.
+model RetentionRun {
+  id      String        @id @default(cuid())
+  kind    RetentionKind
+  /// Everything older than this was deleted.
+  cutoff  DateTime
+  deleted Int
+  /// Who pressed "Delete now", or null for the nightly run.
+  byEmail String?
+  ranAt   DateTime      @default(now())
+
+  @@index([ranAt])
+}

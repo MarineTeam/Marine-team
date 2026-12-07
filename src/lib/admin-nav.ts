@@ -192,6 +192,9 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // a key is how another system reads this one, which is the same shelf
       // webhooks sit on.
       { href: "/admin/api-keys", label: "API keys", visible: (a) => a.canManageApiKeys },
+      // When the church deletes people's data is a trustees' decision, so
+      // admins only — not a grant to hand out with the diary.
+      { href: "/admin/retention", label: "Data retention", visible: adminOnly },
     ],
   },
   {

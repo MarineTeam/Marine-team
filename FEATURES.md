@@ -36,6 +36,7 @@ wall it never asked for.
 | `/admin/events` `/admin/forms` `/admin/groups` `/admin/prayer` | church life |
 | `/admin/broadcasts` | one message to everybody |
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
+| `/admin/retention` | how long each kind of personal record is kept |
 | `/admin/feedback` | problems and ideas people have sent, and answering them |
 | `/admin/video-feeds` | importing from YouTube or Vimeo |
 | `/admin/plugins` `/admin/branding` `/admin/permissions` | how the site behaves |
@@ -1696,6 +1697,32 @@ people who never open the app — in most congregations, most of them.
   never sends twice. Each copy is marked as it goes, and a refused address
   is listed with the provider's reason.
 - **Starts switched off.** Set it up, read the preview, then switch it on.
+
+## Data retention (`/admin/retention`)
+
+How long each kind of personal record is kept — because data protection law
+expects personal data not to be kept longer than it's needed, and until now
+the app kept everything for ever.
+
+- **Ten kinds**: prayer requests, form responses, event sign-ups, small group
+  messages, live chat, text messages, who announcements went to, members'
+  inboxes, dealt-with Tell us reports, and finished follow-ups. Each says in a
+  sentence exactly what it deletes and from when it counts.
+- **Nothing goes until somebody decides.** Every kind starts at "keep". While
+  it is, the screen says what the suggested period would delete, so the
+  decision is made knowing its size; once a period is chosen it says what
+  goes tonight and over the next thirty days.
+- **Only what is finished.** An open follow-up, an unanswered report, a
+  sign-up for an event still to come, an announcement still sending: those
+  are in use, however old. Deleting a sign-up keeps the event; deleting who an
+  announcement went to keeps the announcement.
+- **Some things are not on the list, on purpose**, and the screen says why:
+  gifts and Gift Aid, children's check-in records, safeguarding clearances,
+  the membership roll, people and households, and the audit log.
+- Deleted overnight, or by **Delete now** on one kind at a time after being
+  told how many. Every deletion is recorded — kind, cutoff, how many, and who
+  — and is in the audit log. Admins only: when the church deletes people's
+  data is a trustees' decision.
 
 ## Tell us
 
