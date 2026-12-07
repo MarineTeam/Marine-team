@@ -2066,6 +2066,10 @@ model Person {
   pledges             Pledge[]
   membership          MembershipEvent[]
 
+  /// The import that created this, so undoing the import removes exactly
+  /// what it added. Null for anything typed in. See lib/csv-import.ts.
+  importBatchId String?
+
   deletedAt DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -2073,6 +2077,7 @@ model Person {
   @@index([active, displayName])
   @@index([updatedAt])
   @@index([householdId])
+  @@index([importBatchId])
 }
 
 /// Whether somebody is an adult or a child *of this household*.
@@ -2121,11 +2126,16 @@ model Household {
   followUps FollowUp[]
   pledges   Pledge[]
 
+  /// The import that created this, so undoing the import removes exactly
+  /// what it added. Null for anything typed in. See lib/csv-import.ts.
+  importBatchId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([name])
   @@index([primaryContactId])
+  @@index([importBatchId])
 }
 
 /// Extra spellings that resolve to the same person, so renaming somebody in a
@@ -3298,6 +3308,10 @@ model Gift {
   giftAidClaim   GiftAidClaim? @relation(fields: [giftAidClaimId], references: [id], onDelete: SetNull)
   giftAidClaimId String?
 
+  /// The import that created this, so undoing the import removes exactly
+  /// what it added. Null for anything typed in. See lib/csv-import.ts.
+  importBatchId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -3308,6 +3322,7 @@ model Gift {
   @@index([householdId, givenAt])
   @@index([giverId, givenAt])
   @@index([status, givenAt])
+  @@index([importBatchId])
 }
 
 /// Where a follow-up came from, which is most of what tells somebody how to
@@ -4105,11 +4120,16 @@ model MembershipEvent {
 
   recordedByEmail String
 
+  /// The import that created this, so undoing the import removes exactly
+  /// what it added. Null for anything typed in. See lib/csv-import.ts.
+  importBatchId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([personId, on])
   @@index([on])
+  @@index([importBatchId])
 }
 
 enum HoldingKind {
@@ -4356,4 +4376,34 @@ model RetentionRun {
   ranAt   DateTime      @default(now())
 
   @@index([ranAt])
+}
+
+/// What a CSV import brings in.
+enum ImportKind {
+  /// People and the households they live in.
+  PEOPLE
+  GIFTS
+  MEMBERSHIP
+}
+
+/// One CSV import: what it was, who did it, and what it created — which is
+/// everything its undo removes. An import never changes a record that was
+/// already here; it only adds.
+model ImportBatch {
+  id       String     @id @default(cuid())
+  kind     ImportKind
+  filename String?
+  /// Rows in the file, and how many became new records.
+  rows     Int
+  created  Int
+  /// Rows that matched something already here and were left alone.
+  skipped  Int
+
+  byEmail   String
+  createdAt DateTime @default(now())
+
+  undoneAt      DateTime?
+  undoneByEmail String?
+
+  @@index([createdAt])
 }

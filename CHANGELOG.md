@@ -49,6 +49,13 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Importing from a spreadsheet** at `/admin/import`: people and households,
+  gifts, and the membership roll, from a CSV. Every row is previewed — new,
+  already here, or a problem with the reason — before anything happens; a
+  file with any problem imports nothing; an import only ever adds; and each
+  import can be undone until what it added has been used. Ambiguous values
+  (month-first dates, "joined" without saying how, an unknown fund) are
+  refused rather than guessed.
 - **Data retention** at `/admin/retention`: how long each of ten kinds of
   personal record is kept — prayer requests, form responses, event sign-ups,
   messages, texts, inboxes and more — deleted overnight once past it. Every

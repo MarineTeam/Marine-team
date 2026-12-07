@@ -704,6 +704,27 @@ quietly.
     this: a missing plugin row used to mean "on" for every plugin. It still
     does, except for one declared to start off — the migration also inserts
     News's row disabled, and this covers a database built any other way.
+- **A CSV import only adds, and can be undone exactly** (`lib/csv-import.ts`
+  for parsing, matching and planning; `lib/csv-import-query.ts` for the
+  rest). A row matching something already here is reported and left alone —
+  never updated — so an import can't quietly change a record kept by hand.
+  The server plans the file again on import rather than trusting the preview,
+  a file with any problem imports nothing, and the writes are one
+  transaction. Everything created carries `importBatchId`, which is what undo
+  deletes; undo is refused once anything it would delete has been used (a
+  gift given, a check-in, a household somebody has since joined, a gift in a
+  Gift Aid claim).
+  - The parser is a one-pass state machine (quotes, doubled quotes, line
+    breaks in quotes, BOM, CRLF, `;` and tab files), not a regex, after the
+    news parser's lesson.
+  - Ambiguity is refused rather than guessed: month-first dates, two-digit
+    years, a decimal comma, "joined" without saying how, a fund or giver not
+    on file. A test holds the offered template to the column names the import
+    reads back — which caught one that it didn't.
+  - "Not from this import" is written `OR: [{ importBatchId: null }, { not }]`
+    rather than `NOT: { importBatchId }`: in SQL the latter is unknown for a
+    hand-typed record (batch null), so exactly those would be missed — checked
+    against Postgres, where the naive form finds 0 of 1.
 - **Data retention deletes with the query it counts with** (`lib/retention.ts`
   for the kinds and periods, `lib/retention-query.ts` for the rest). Each
   kind has one `olderThan` filter, used by both the screen's "N go tonight"

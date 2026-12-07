@@ -149,6 +149,9 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // The roll is the same sort of list as the household records and is kept
       // by the same person, so it shares their grant.
       { href: "/admin/membership", label: "Membership roll", visible: (a) => a.canManagePeople },
+      // Bringing those records in from elsewhere: people and the roll for
+      // whoever keeps them, gifts for whoever keeps the money.
+      { href: "/admin/import", label: "Import", visible: (a) => a.canManagePeople || a.canManageGiving },
       { href: "/admin/follow-ups", label: "Follow-ups", visible: (a) => a.canManagePeople },
       // Same gate as the family records: who has been checked is kept by the
       // same person who keeps the household list, and by nobody else. In

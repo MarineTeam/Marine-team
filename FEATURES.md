@@ -37,6 +37,7 @@ wall it never asked for.
 | `/admin/broadcasts` | one message to everybody |
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/retention` | how long each kind of personal record is kept |
+| `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
 | `/admin/feedback` | problems and ideas people have sent, and answering them |
 | `/admin/video-feeds` | importing from YouTube or Vimeo |
 | `/admin/plugins` `/admin/branding` `/admin/permissions` | how the site behaves |
@@ -1697,6 +1698,35 @@ people who never open the app — in most congregations, most of them.
   never sends twice. Each copy is marked as it goes, and a refused address
   is listed with the provider's reason.
 - **Starts switched off.** Set it up, read the preview, then switch it on.
+
+## Importing from a spreadsheet (`/admin/import`)
+
+People and households, gifts, and the membership roll, from a CSV — because
+Gift Aid, statements and the roll are only worth anything with history, and
+nobody will retype years of it.
+
+- **See what every row will do first.** Choosing a file shows each row as
+  new, already here, or a problem with the reason and its line — problems
+  first — and which column fed which field. A file with any problem imports
+  nothing: fix those rows and choose it again.
+- **It only adds.** Somebody already on file is left exactly as they are; a
+  gift with a reference already imported is skipped; a membership change
+  already on the roll is skipped.
+- **Nothing ambiguous is guessed.** Dates are day first (03/04/2025 is 3
+  April); month-first, two-digit years and impossible dates are refused.
+  Amounts in pounds and pence; a decimal comma is refused. "Joined" or "left"
+  without saying how is refused, because the roll records a baptism and a
+  transfer differently. A fund or giver not on file is a problem, not
+  something invented — import people first, then gifts and the roll.
+- **Reads what other systems write**: "Surname", "Forename", "DOB", "Donor",
+  "Transaction ID", "Standing order"; comma, semicolon or tab separated;
+  quoted cells with commas and line breaks in them. A template for each kind
+  is offered.
+- **Every import can be undone** — exactly what it added — until any of it
+  has been used: a person since given a gift, checked in or put on a rota, a
+  household somebody has since joined, a gift already in a Gift Aid claim.
+- People and the roll behind `manage_people`; gifts behind `manage_giving`.
+  Imports and undos are in the audit log.
 
 ## Data retention (`/admin/retention`)
 
