@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getCurrentUser, getSessionIdentity } from "@/lib/current-user";
 import { prisma } from "@/lib/db";
 import { isPluginEnabled } from "@/lib/plugins";
@@ -92,6 +93,23 @@ export default async function ProfileSettingsPage() {
           }))}
         />
       </section>
+
+      {/* Here as well as in the footer, because the installed app has no
+          footer — and the installed app is where most people would hit a
+          problem worth telling us about. */}
+      {nav.plugins.feedback && (
+        <section className="space-y-3 border-t border-sep pt-6">
+          <div>
+            <h2 className="text-lg font-semibold text-ink">Something not working?</h2>
+            <p className="mt-1 text-sm text-sec">
+              Report a problem or suggest something — and see what became of what you&apos;ve told us.
+            </p>
+          </div>
+          <Link href="/feedback" className="inline-block text-sm text-accent hover:underline">
+            Tell us →
+          </Link>
+        </section>
+      )}
 
       <section className="space-y-3 border-t border-sep pt-6">
         <div>

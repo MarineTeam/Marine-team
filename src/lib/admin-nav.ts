@@ -199,6 +199,9 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // First in the group because it is the one somebody opens on a Monday.
       { href: "/admin/dashboard", label: "Church life", visible: (a) => a.canViewAnalytics },
       { href: "/admin/analytics", label: "Analytics", visible: (a) => a.canViewAnalytics },
+      // What people say is wrong with the site, or wish it did. Whoever
+      // decides what the site does is who hears it.
+      { href: "/admin/feedback", label: "Tell us", visible: (a) => a.canManagePlugins },
       { href: "/admin/audit", label: "Audit log", visible: (a) => a.canViewAuditLog },
       { href: "/admin/query-monitor", label: "Query Monitor", visible: (a) => a.canManagePlugins },
     ],

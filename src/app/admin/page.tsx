@@ -17,7 +17,7 @@ export default async function AdminOverview() {
   const user = await getCurrentUser();
   if (user?.role !== "ADMIN") redirect("/admin/series");
 
-  const [categories, series, videos, files, reportedComments, recentAttempts, drafts] =
+  const [categories, series, videos, files, reportedComments, recentAttempts, drafts, unreadFeedback] =
     await Promise.all([
       prisma.category.count({ where: { deletedAt: null } }),
       prisma.series.count({ where: { deletedAt: null } }),
@@ -26,6 +26,7 @@ export default async function AdminOverview() {
       prisma.commentReport.count(),
       countRecentAccessAttempts(7),
       prisma.series.count({ where: { deletedAt: null, published: false } }),
+      prisma.feedback.count({ where: { status: "NEW" } }),
     ]);
 
   const stats = [
@@ -43,6 +44,12 @@ export default async function AdminOverview() {
       label: reportedComments === 1 ? "1 reported comment" : `${reportedComments} reported comments`,
       detail: "Waiting in the moderation queue.",
       count: reportedComments,
+    },
+    {
+      href: "/admin/feedback",
+      label: unreadFeedback === 1 ? "1 unread report" : `${unreadFeedback} unread reports`,
+      detail: "Problems and ideas people have sent through Tell us.",
+      count: unreadFeedback,
     },
     {
       href: "/admin/access-attempts",

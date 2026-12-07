@@ -49,6 +49,23 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Tell us** at `/feedback`: anybody can report a problem or suggest
+  something, and members hear what happened — once, when it's fixed, done or
+  turned down, with the reply — on that page and in their inbox. Reports that
+  say the same thing are merged under the first, counting how many people
+  asked rather than collecting votes; everybody merged hears the answer.
+  Answered at `/admin/feedback` under `manage_plugins`.
+- **An error page**, the app's first. A page that throws now shows what
+  happened, *Try again* and a way home, in the reader's language, instead of
+  Next's generic message — and offers a report that carries the error's id
+  (matching the server log), the page, the device, and which build the page
+  came from. It is never sent without being asked, never carries page
+  content, and never carries the secret part of an address: share-link and
+  calendar tokens are replaced on the server, and a test fails if a new
+  token route isn't covered.
+- The admin overview counts unread reports, and *Download my data* includes a
+  member's own reports and the replies.
+
 - **News** at `/news`: dated posts with a byline, a cover picture and a little
   formatting, written and scheduled at `/admin/news` under a new `manage_news`
   grant. Posts can be pinned, scheduled or kept to members (who alone can find
