@@ -94,9 +94,8 @@ export default async function ProfileSettingsPage() {
         />
       </section>
 
-      {/* Here as well as in the footer, because the installed app has no
-          footer — and the installed app is where most people would hit a
-          problem worth telling us about. */}
+      {/* Also in the footer and the menu; here because Settings is where
+          people look for "report a problem" in most apps. */}
       {nav.plugins.feedback && (
         <section className="space-y-3 border-t border-sep pt-6">
           <div>

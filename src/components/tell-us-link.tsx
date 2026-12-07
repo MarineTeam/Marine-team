@@ -13,15 +13,26 @@ import { redactPath } from "@/lib/feedback";
  * been written into the next address — into history, and the server's access
  * logs. Taking it out before the link is built means it never travels at all.
  */
-export function TellUsLink({ label, className }: { label: string; className?: string }) {
+export function TellUsLink({
+  label,
+  className,
+  onClick,
+  children,
+}: {
+  label: string;
+  className?: string;
+  onClick?: () => void;
+  /** What to show instead of the bare label — the menu adds an icon and a hint. */
+  children?: React.ReactNode;
+}) {
   const pathname = usePathname();
   const from = redactPath(pathname);
   const href = from && from !== "/feedback" ? `/feedback?from=${encodeURIComponent(from)}` : "/feedback";
   return (
     // No prefetch: it's in the footer of every page, and fetching a rarely
     // pressed page ahead of time on every view is a server round trip each.
-    <Link href={href} prefetch={false} className={className}>
-      {label}
+    <Link href={href} prefetch={false} className={className} onClick={onClick} aria-label={children ? label : undefined}>
+      {children ?? label}
     </Link>
   );
 }

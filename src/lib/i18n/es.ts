@@ -64,6 +64,7 @@ export const es: Messages = {
 
   feedback: {
     title: "Cuéntanos",
+    menuHint: "¿Algo no funciona, o tienes una idea?",
     subtitle: "¿Algo no funciona, o te gustaría que hiciera algo? Quien cuida este sitio lee cada mensaje.",
     kindProblem: "Algo no funciona",
     kindIdea: "Me gustaría que…",
