@@ -172,9 +172,9 @@ model User {
   /// they ask for one. A calendar app cannot log in, so the URL is the
   /// credential — which is why it is generated on request, shown once in the
   /// place that generates it, and replaced rather than repaired if it leaks.
-  calendarToken         String?               @unique
-  createdAt             DateTime              @default(now())
-  updatedAt             DateTime              @updatedAt
+  calendarToken         String?                @unique
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
   pendingNotifications  PendingNotification[]
   categoryEditors       CategoryEditor[]
   seriesEditors         SeriesEditor[]
@@ -188,16 +188,16 @@ model User {
   outlineAnswers        SermonOutlineAnswer[]
   serviceTeams          ServiceTeamMember[]
   serviceAssignments    ServiceAssignment[]
-  coveredForAssignments ServiceAssignment[]   @relation("AssignmentCoveredFor")
+  coveredForAssignments ServiceAssignment[]    @relation("AssignmentCoveredFor")
   clearances            VolunteerClearance[]
-  clearancesVerified    VolunteerClearance[]  @relation("ClearanceVerifiedBy")
-  expenseClaims         Expense[]             @relation("ExpenseClaimant")
-  expensesApproved      Expense[]             @relation("ExpenseApprover")
+  clearancesVerified    VolunteerClearance[]   @relation("ClearanceVerifiedBy")
+  expenseClaims         Expense[]              @relation("ExpenseClaimant")
+  expensesApproved      Expense[]              @relation("ExpenseApprover")
   serviceBlockouts      ServiceBlockout[]
   /// The name this account appears under on a rota, when they are the same
   /// person — see Person.
   person                Person?
-  followUps             FollowUp[]            @relation("FollowUpAssignee")
+  followUps             FollowUp[]             @relation("FollowUpAssignee")
   smsMessages           SmsMessage[]
   groupAssignments      GroupAssignment[]
   ratings               Rating[]
@@ -216,8 +216,9 @@ model User {
   readingProgress       ReadingProgress[]
   readingMarks          ReadingMark[]
   identities            UserIdentity[]
-  authorizedEmailsAdded AuthorizedEmail[]     @relation("AuthorizedEmailAddedBy")
+  authorizedEmailsAdded AuthorizedEmail[]      @relation("AuthorizedEmailAddedBy")
   eventRegistrations    EventRegistration[]
+  readingPlans          ReadingPlanEnrolment[]
   formSubmissions       FormSubmission[]
   prayerRequests        PrayerRequest[]
   feedback              Feedback[]
@@ -399,6 +400,7 @@ model Series {
   requireSequential Boolean             @default(false)
   subscriptions     Subscription[]
   reactions         Reaction[]
+  readingPlans      ReadingPlan[]
   viewEvents        ViewEvent[]
   viewerGroups      SeriesViewerGroup[]
   viewers           SeriesViewer[]
@@ -4474,4 +4476,89 @@ model ImportBatch {
   undoneByEmail String?
 
   @@index([createdAt])
+}
+
+/// A daily Bible reading plan: numbered days, each with passages to read.
+///
+/// See lib/reading-plans.ts for the rules. Built by whoever holds
+/// `manage_reading_plans`; read by members who enrol, each from their own
+/// day one — or everybody from the same one, when the plan has `startsOn`.
+model ReadingPlan {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  title       String
+  description String?
+  /// Members see it once it's published; until then it's a draft.
+  published   Boolean @default(false)
+
+  /// When set, everybody's day one is this date — a church reading through
+  /// Advent together. Null lets each person start when they enrol.
+  startsOn DateTime? @db.Date
+
+  /// The translation passages open in, as a Bible Gateway version code.
+  /// Null means passages are shown but not linked anywhere.
+  version String? @default("NIVUK")
+
+  /// The sermon series this reads alongside, if any. `SetNull`: deleting a
+  /// series must not delete a plan people are halfway through.
+  series   Series? @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  seriesId String?
+
+  createdAt  DateTime               @default(now())
+  updatedAt  DateTime               @updatedAt
+  days       ReadingPlanDay[]
+  enrolments ReadingPlanEnrolment[]
+
+  @@index([published])
+  @@index([seriesId])
+}
+
+/// One day of a plan.
+model ReadingPlanDay {
+  id       String      @id @default(cuid())
+  plan     ReadingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  planId   String
+  /// 1-based.
+  day      Int
+  /// As typed: "Genesis 1–2; Psalm 1". Empty for a catch-up day, which has
+  /// nothing to read and nothing to tick.
+  passages String
+  /// A line to read alongside — a question, a thought.
+  note     String?
+
+  @@unique([planId, day])
+}
+
+/// Somebody reading a plan.
+model ReadingPlanEnrolment {
+  id         String            @id @default(cuid())
+  plan       ReadingPlan       @relation(fields: [planId], references: [id], onDelete: Cascade)
+  planId     String
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  /// Their day one, as a calendar day.
+  startedOn  DateTime          @db.Date
+  /// Whether they want the morning nudge.
+  reminders  Boolean           @default(true)
+  /// The day the last nudge went, so the job running twice sends once.
+  remindedOn DateTime?         @db.Date
+  /// When every day with something to read was ticked. Cleared if one is
+  /// unticked.
+  finishedAt DateTime?
+  createdAt  DateTime          @default(now())
+  done       ReadingPlanDone[]
+
+  @@unique([planId, userId])
+  @@index([userId])
+}
+
+/// A day somebody has read. A row per day rather than an array on the
+/// enrolment, so ticking two days in quick succession can't lose one.
+model ReadingPlanDone {
+  enrolment   ReadingPlanEnrolment @relation(fields: [enrolmentId], references: [id], onDelete: Cascade)
+  enrolmentId String
+  day         Int
+  doneAt      DateTime             @default(now())
+
+  @@id([enrolmentId, day])
 }

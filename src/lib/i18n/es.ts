@@ -26,6 +26,7 @@ export const es: Messages = {
     home: "Inicio",
     search: "Buscar",
     news: "Noticias",
+    readingPlans: "Planes de lectura",
     live: "En directo",
     services: "Cultos",
     events: "Eventos",

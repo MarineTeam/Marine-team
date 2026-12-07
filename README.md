@@ -371,6 +371,10 @@ quietly.
     rota at the top of theirs. **Starts switched off**: it writes to every
     member, and that should be somebody's decision rather than a deploy's.
     See FEATURES.md → The weekly email.
+  - **Reading plans** (`/plans`, written at `/admin/reading-plans` under
+    `manage_reading_plans`): a passage or two a day, ticked off in any
+    order, with one nudge each morning. Starts switched off, since it adds a
+    menu link and a daily notification. See FEATURES.md → Reading plans.
   - **Tell us** (`/feedback`, answered at `/admin/feedback` under
     `manage_plugins`): report a problem or suggest something, and hear what
     happened. Comes with the app's first error page, which offers a report
@@ -739,6 +743,19 @@ quietly.
   never become a gift. Holds are let go by the checkout closing, the next
   sign-up, anybody opening the event or pay page, and a nightly backstop at
   `/api/cron/ticket-holds`.
+- **A reading plan is days, not dates** (`lib/reading-plans.ts` for the
+  rules, `lib/reading-plans-query.ts` for the database). `ReadingPlanDay` is
+  keyed by `[planId, day]` and a tick (`ReadingPlanDone`) by
+  `[enrolmentId, day]`, so editing a passage keeps everybody's ticks and a
+  tick is idempotent (`createMany` with `skipDuplicates`). Where somebody is
+  is worked out, never stored: `dayNumber(startedOn, today)` and
+  `progressOf(days, done, today)`, with the enrolment's `startedOn` forced to
+  the plan's `startsOn` when it has one. A catch-up day is a day with no
+  passages, so it can't be ticked and doesn't count. The morning nudge claims
+  each enrolment for the day with a conditional update on `remindedOn` —
+  written as `remindedOn IS NULL OR remindedOn < today`, since the second
+  half alone is unknown in SQL for somebody never reminded — before sending
+  one notification per person.
 - **Data retention deletes with the query it counts with** (`lib/retention.ts`
   for the kinds and periods, `lib/retention-query.ts` for the rest). Each
   kind has one `olderThan` filter, used by both the screen's "N go tonight"
@@ -1174,6 +1191,9 @@ a different minute so two never share a run. Among them:
   `/api/cron/broadcasts` overnight, since a weekly email is a kind of
   broadcast. Safe to run twice: `@@unique([kind, weekOf])` on `Broadcast`
   means a second run carries on with this week's instead of starting another.
+- `/api/cron/reading-reminders`, 06:40 UTC. Nudges everybody on a reading
+  plan who hasn't read today's yet, one notification however many plans they
+  are on. Does nothing with the plugin off; safe to run twice.
 - `/api/cron/ticket-holds`, 03:15 UTC. Lets go of held places on paid events
   that nobody paid for and moves the waiting lists into them. A backstop:
   holds are normally let go within minutes, by the checkout closing or by

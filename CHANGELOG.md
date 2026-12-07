@@ -49,6 +49,18 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Reading plans** at `/plans`: a passage or two a day, written by whoever
+  has the new "Build reading plans" permission as one line a day in a text
+  box, with a note for the day after `|` and `-` for a catch-up day. Members
+  tick off what they've read in any order — real reading isn't a streak, so
+  the page says how many days there are to catch up on rather than counting a
+  broken run — and get one nudge each morning naming today's reading in every
+  plan they're on, which they can turn off. A plan can have a date everybody
+  starts on, so a church reads together, or none, so people start when they
+  choose. Passages open at Bible Gateway in the plan's translation, and a
+  passage in a book the church has preached on links to those sermons; a plan
+  can read alongside a sermon series, whose page then links back. Off until
+  it is switched on.
 - **Paid events.** An event can have a price per place, guests included.
   Signing up holds the place for 35 minutes and goes straight to the payment
   processor's own page; paying turns the hold into a place, and not paying

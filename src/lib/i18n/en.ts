@@ -30,6 +30,7 @@ export const en = {
     home: "Home",
     search: "Search",
     news: "News",
+    readingPlans: "Reading plans",
     live: "Live",
     services: "Services",
     events: "Events",

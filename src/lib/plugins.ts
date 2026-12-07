@@ -59,6 +59,14 @@ export const PLUGIN_META = [
     description: "\"This week at …\" — the week's news, what's coming up, new sermons and each member's own rota, emailed on the day you choose.",
     defaultEnabled: false,
   },
+  // Off until somebody switches it on, like News: it puts a link in the menu,
+  // and a link to a page with no plans on it is worse than no link.
+  {
+    slug: "reading-plans",
+    name: "Reading plans",
+    description: "Daily Bible reading plans at /plans — alongside a sermon series if you like — that members start, tick off at their own pace and get a morning nudge for.",
+    defaultEnabled: false,
+  },
   // Off until somebody switches it on: it takes people's money, and needs a
   // payment account set up before it can do that.
   {

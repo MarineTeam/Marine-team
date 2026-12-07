@@ -58,6 +58,7 @@ async function resolveAdminAccess(user: User): Promise<AdminAccess> {
       canManageEvents: true,
       canModeratePrayer: true,
       canManageNews: true,
+      canManageReadingPlans: true,
       canSeeTrash: true,
       canManagePeople: true,
       canRunCheckin: true,
@@ -80,6 +81,7 @@ async function resolveAdminAccess(user: User): Promise<AdminAccess> {
     canManageEvents,
     canModeratePrayer,
     canManageNews,
+    canManageReadingPlans,
     canManagePeople,
     canRunCheckin,
     canManageGiving,
@@ -99,6 +101,7 @@ async function resolveAdminAccess(user: User): Promise<AdminAccess> {
     hasCapability(user, "manage_events"),
     hasCapability(user, "moderate_prayer"),
     hasCapability(user, "manage_news"),
+    hasCapability(user, "manage_reading_plans"),
     hasCapability(user, "manage_people"),
     hasCapability(user, "run_checkin"),
     hasCapability(user, "manage_giving"),
@@ -119,6 +122,7 @@ async function resolveAdminAccess(user: User): Promise<AdminAccess> {
     canManageEvents,
     canModeratePrayer,
     canManageNews,
+    canManageReadingPlans,
     // Scoped rather than site-wide: moderating one category's comments is
     // enough to need the queue.
     canModerateComments:

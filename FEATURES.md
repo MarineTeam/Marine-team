@@ -20,6 +20,7 @@ wall it never asked for.
 | `/forms` | connect cards and sign-up forms |
 | `/prayer` | the prayer wall |
 | `/groups` | small groups |
+| `/plans` | Bible reading plans: a passage a day, ticked off as you go |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
 | `/tv` | the same library, for a remote control |
@@ -35,6 +36,7 @@ wall it never asked for.
 | `/admin/news` | writing, scheduling and publishing news |
 | `/admin/events` `/admin/forms` `/admin/groups` `/admin/prayer` | church life |
 | `/admin/broadcasts` | one message to everybody |
+| `/admin/reading-plans` | writing reading plans, one line a day |
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/retention` | how long each kind of personal record is kept |
 | `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
@@ -1273,6 +1275,45 @@ term, and "add a box for dietary requirements" shouldn't need a release.
   reach different people, and the person who knows which is the one editing it.
 - **Responses are marked dealt with, by name.** The way follow-up fails is two
   people each assuming the other rang.
+
+## Reading plans (`/plans`)
+
+A little of the Bible each day, in plans the church writes — through Advent,
+alongside a sermon series, or a gospel in a month (the **Reading plans**
+plugin, off until switched on).
+
+- **Written as one line a day.** Whoever has "Build reading plans" types the
+  days into a text box: passages separated by `;`, a thought or question for
+  the day after `|`, and a line with just `-` for a catch-up day. Blank lines
+  are ignored, so a plan can be spaced out into weeks. The editor counts as
+  you type and names any line it can't take; nothing is saved until every
+  line is right, and a plan with no days can't be published.
+- **Read at your own pace.** Days can be ticked in any order and unticked.
+  The page says "Day 6 of 12 · 2 days to catch up on" — today's reading isn't
+  counted as missed until tomorrow, and nothing counts a streak, because
+  people miss a Tuesday and catch up on Saturday, and a broken streak is a
+  reason to stop. Reading every day finishes the plan, however late.
+- **Together or alone.** A plan with a start date gives everybody the same
+  day 1, so a church reads together and somebody joining late starts behind
+  rather than out of step. Without one, each person picks a start — today,
+  or back-dated to begin with everybody else.
+- **One nudge a morning**, naming today's reading in each plan somebody is on
+  and hasn't yet read: "Today's reading: Isaiah 9:1-7" for one plan, both
+  passages for two. Nothing on a catch-up day, after the plan has ended, or
+  for somebody who has turned reminders off for that plan. Running the job
+  twice never nudges twice.
+- **Into the Bible, and into the sermons.** Each passage opens at Bible
+  Gateway in the plan's translation (NIV UK unless the plan chooses another).
+  A passage in a book the church has preached on has a "sermons" link to
+  them; a plan can read alongside a sermon series, and the series page then
+  links to the plan.
+- **Anybody can read a plan**; following one needs an account, since the
+  ticks and the nudge belong to somebody. A member's plans and ticks are in
+  their data download, and stopping a plan deletes their ticks.
+- **Changing a plan keeps people's place.** Days are kept by number, so
+  correcting a passage keeps everybody's ticks; removing days from the end
+  drops the ticks on those days. Deleting a plan deletes everybody's
+  progress, so the editor says how many are reading it and asks first.
 
 ## Prayer wall
 
@@ -2533,7 +2574,7 @@ link.
 
 ## Scheduled jobs
 
-All nine share one `CRON_SECRET` bearer-token guard, and in production an
+All thirteen share one `CRON_SECRET` bearer-token guard, and in production an
 unset secret makes them answer 503 rather than run unguarded. Times are the
 ones in `vercel.json`.
 
@@ -2541,6 +2582,10 @@ ones in `vercel.json`.
   Transcribing an hour of audio takes minutes — longer than a request is
   allowed to live on most hosting, and far longer than anybody should watch a
   spinner. Pressing the button queues; this picks it up.
+- `/api/cron/ticket-holds` (03:15): lets go of held places on paid events
+  that nobody paid for, and moves the waiting list into them. Holds are
+  normally let go within minutes, by the checkout closing or somebody opening
+  the event; this catches the events nothing touched.
 - `/api/cron/broadcasts` (03:45): finishes anything left half-sent, for the run
   that stopped because somebody closed the tab. A half-delivered "no service
   tomorrow" is worse than none, because the people who got it assume everyone
@@ -2549,6 +2594,9 @@ ones in `vercel.json`.
   forward a day. Without it a weekly Bible study quietly stops appearing six
   months after somebody set it up, and the first anyone knows is a member
   asking where it went.
+- `/api/cron/retention` (04:45): deletes what is past the period chosen for
+  it at `/admin/retention`. With no periods chosen — how every site starts —
+  it deletes nothing.
 - `/api/cron/follow-up-sweep` (05:00): turns yesterday into jobs — connect
   cards, first-time registrations, people quietly missing from their group.
   Idempotent by source and reference, so running it twice raises nothing twice
@@ -2561,6 +2609,12 @@ ones in `vercel.json`.
   the admin's manual "Sync from Bunny" button does, so a video that finished
   encoding doesn't sit unprocessed until someone clicks refresh. Never touches
   `published` — an admin still decides when to publish.
+- `/api/cron/weekly-email` (06:30): sends the weekly email on the chosen day,
+  when it is switched on. A second run carries on with this week's rather
+  than starting another.
+- `/api/cron/reading-reminders` (06:40): the morning nudge for reading plans.
+  Each person's place on each plan is marked as nudged for the day before
+  anything is sent, so a second run, or two at once, sends nothing more.
 - `/api/cron/sync-video-feeds` (07:15): imports whatever is new on every
   switched-on feed. A feed whose payload hasn't changed does no writes and no
   second API call.

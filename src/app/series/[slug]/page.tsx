@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { prisma } from "@/lib/db";
 import { notFound, permanentRedirect } from "next/navigation";
 import { truncateDescription, siteUrl } from "@/lib/seo";
 import { jsonLdScriptProps, breadcrumbListJsonLd, type BreadcrumbItem } from "@/lib/json-ld";
@@ -139,6 +140,12 @@ export default async function SeriesPage({
     canViewSeries(user, series).then((allowed) => !allowed),
     getViewableVideoIds(user, series.videos),
   ]);
+  // A reading plan that goes with this series, if anybody wrote one.
+  const readAlong = await prisma.readingPlan.findMany({
+    where: { seriesId: series.id, published: true },
+    orderBy: { title: "asc" },
+    select: { slug: true, title: true },
+  });
   const {
     favorites: favoritesOn,
     comments: commentsOn,
@@ -214,6 +221,19 @@ export default async function SeriesPage({
           )}
         </div>
         {series.description && <p className="mt-2 text-sec">{series.description}</p>}
+        {!seriesLocked && plugins["reading-plans"] && readAlong.length > 0 && (
+          <p className="mt-2 text-sm text-sec">
+            Read along:{" "}
+            {readAlong.map((plan, index) => (
+              <span key={plan.slug}>
+                {index > 0 && ", "}
+                <Link href={`/plans/${plan.slug}`} className="text-accent hover:underline">
+                  {plan.title}
+                </Link>
+              </span>
+            ))}
+          </p>
+        )}
         {!seriesLocked && (ratingsOn || viewCountsOn || likesOn) && (
           <div className="mt-3 flex flex-wrap items-center gap-4">
             {ratingsOn && (
