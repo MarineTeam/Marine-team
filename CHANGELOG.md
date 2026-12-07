@@ -65,6 +65,13 @@ All notable changes to this project are documented here. Format follows
   token route isn't covered.
 - The admin overview counts unread reports, and *Download my data* includes a
   member's own reports and the replies.
+- **"Tell us" is in the menu**, so the installed app can reach it. It was only
+  in the footer and Settings, and the installed app has no footer — so a
+  visitor using the app had no way to it at all short of a page breaking, and
+  a member had to know to look in Settings. Its own row at the bottom of the
+  menu rather than a navigation item, which would also have put it in the
+  desktop rail beside Home; like the footer link, it carries the page it was
+  opened on, with any token in that address taken out first.
 
 - **News** at `/news`: dated posts with a byline, a cover picture and a little
   formatting, written and scheduled at `/admin/news` under a new `manage_news`

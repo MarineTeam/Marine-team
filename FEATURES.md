@@ -1715,7 +1715,9 @@ did something, at `/feedback` — and to hear what became of it.
   Members' own reports and replies are in *Download my data*; the private note
   isn't, and nothing anybody wrote goes in the audit log.
 - **On from the start**, unlike News: it shows nobody an empty page. "Tell us"
-  is in the footer and, since the installed app has no footer, in Settings.
+  is in the footer, in Settings, and in the menu — which in the installed app,
+  where there is no footer, is the only way to it short of a page breaking.
+  From the footer or the menu it carries the page it was opened on.
 
 ## Languages
 

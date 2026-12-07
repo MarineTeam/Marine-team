@@ -69,6 +69,7 @@ export const en = {
   feedback: {
     title: "Tell us",
     subtitle: "Something not working, or something you wish it did? Whoever looks after this site reads every one.",
+    menuHint: "Something not working, or an idea?",
     kindProblem: "Something's not working",
     kindIdea: "I wish it could…",
     problemPrompt: "What happened, and what were you trying to do?",

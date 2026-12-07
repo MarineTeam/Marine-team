@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
 import { NavSheet } from "@/components/nav-sheet";
 import { BellIcon, PersonIcon, SearchIcon } from "@/components/icons";
+import { currentMessages } from "@/lib/i18n/locale";
 import { getShellNav } from "@/lib/nav";
 
 /**
@@ -17,7 +18,7 @@ import { getShellNav } from "@/lib/nav";
  * and guessing would flash the wrong chrome on every load.
  */
 export async function AppHeader() {
-  const nav = await getShellNav();
+  const [nav, { t }] = await Promise.all([getShellNav(), currentMessages()]);
   const { branding, sections, account, unauthorized, unreadCount, plugins } = nav;
 
   const menu = (
@@ -27,6 +28,7 @@ export async function AppHeader() {
       unauthorized={unauthorized}
       unreadCount={unreadCount}
       showPushToggle={Boolean(account) && plugins.notifications}
+      tellUs={plugins.feedback ? { label: t.feedback.title, hint: t.feedback.menuHint } : null}
     />
   );
 

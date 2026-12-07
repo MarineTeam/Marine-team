@@ -3,8 +3,10 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { NAV_ICONS } from "@/components/app-sidebar";
+import { MessageIcon } from "@/components/icons";
 import { PushNotificationToggle } from "@/components/push-notification-toggle";
 import { MenuIcon, Sheet } from "@/components/sheet";
+import { TellUsLink } from "@/components/tell-us-link";
 import type { NavSection } from "@/lib/nav";
 
 /**
@@ -27,12 +29,15 @@ export function NavSheet({
   unauthorized,
   unreadCount,
   showPushToggle,
+  tellUs = null,
 }: {
   sections: NavSection[];
   account: { name: string; email: string; picture: string | null; href: string } | null;
   unauthorized: boolean;
   unreadCount: number;
   showPushToggle: boolean;
+  /** "Tell us" and its hint, in the reader's language — or null when the plugin is off. */
+  tellUs?: { label: string; hint: string } | null;
 }) {
   const [open, setOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement>(null);
@@ -119,6 +124,30 @@ export function NavSheet({
             </div>
           ))}
         </nav>
+
+        {/*
+          "Tell us" lives in the website's footer, and the installed app has
+          no footer — so for anybody using the app, this menu is the only way
+          to it short of a page breaking. Its own row rather than an item in
+          `sections`, which the desktop rail is built from too: there it would
+          sit beside Home and News, which is more than a feedback link earns.
+          Like the footer's, it carries the page it was opened on.
+        */}
+        {tellUs && (
+          <div className="mt-4 border-t border-sep pt-4">
+            <TellUsLink
+              label={tellUs.label}
+              onClick={close}
+              className="flex items-center gap-3 rounded-lg px-2 py-2.5 text-ink hover:bg-hover"
+            >
+              <MessageIcon className="h-5 w-5 shrink-0 text-accent" />
+              <span className="min-w-0">
+                <span className="block truncate">{tellUs.label}</span>
+                <span className="block truncate text-xs text-sec">{tellUs.hint}</span>
+              </span>
+            </TellUsLink>
+          </div>
+        )}
 
         {showPushToggle && (
           <div className="mt-4 flex items-center justify-between border-t border-sep pt-4 text-ink">
