@@ -114,6 +114,10 @@ export const NOT_COVERED: readonly { label: string; why: string }[] = [
     why: "HMRC expects these to be kept for years after the claim, and statements and the annual accounts are built from them.",
   },
   {
+    label: "Ticket payments",
+    why: "They are the church's accounts, kept like gifts. Deleting old sign-ups leaves the record of what was paid, and by whom, in place.",
+  },
+  {
     label: "Children's check-in records",
     why: "Safeguarding guidance commonly asks for records of children's activities to be kept for many years. Agree a period with your safeguarding lead rather than letting a setting decide.",
   },

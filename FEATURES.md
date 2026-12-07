@@ -1117,6 +1117,45 @@ What's on, at `/events`, and who is coming.
   mail-merge or a spreadsheet — with a column saying who is a member, which is
   the one thing the sign-up form didn't ask.
 
+### Paid events
+
+A price per place, for a weekend away, a supper or a concert (the **Paid
+events** plugin, off until switched on).
+
+- **Card details never reach the app.** Signing up opens a checkout on the
+  payment processor's own page, and its webhook — the same endpoint giving
+  uses — says what happened. The checkout carries the sign-up's id and the
+  email they typed, and nothing else about them.
+- **A place is held while they pay**, counted against the capacity so nobody
+  else can take it, for 35 minutes. Paying turns it into a place; not paying
+  lets it go, and the waiting list moves into it exactly as it does when
+  somebody cancels. The count is right even before anything has tidied the
+  lapsed hold away, because a lapsed hold simply doesn't count.
+- **The waiting list is held a place too**, for up to two days (never past
+  the start), because they didn't choose the moment it appeared. Members get
+  a notification; somebody without an account gets an email with a link to
+  pay — the waiting-list form tells them it will.
+- **The price is frozen when the place is held**, so an organiser changing it
+  doesn't change what somebody halfway through paying is asked for.
+- **Money is kept as facts, not a status**: what the place costs, and what has
+  arrived and gone back. "Paid", "still to pay" and "refund due" are worked out
+  from those, so a payment that arrives after the place has gone, or twice
+  from two tabs, or for a place the person then cancelled, simply shows as due
+  back. The Refund button refunds that and no more — a place somebody still
+  has can't be refunded by mistake.
+- **A late payment still gets the place if there's room.** They paid for it;
+  refusing a free place to make a point would be perverse. If there isn't, it
+  is due back.
+- **Tickets aren't gifts.** They are kept in their own table — no Gift Aid, no
+  statements — and kept when the event or the sign-up is deleted, with the
+  event's title copied in. An event people have paid for can't be deleted
+  until they're refunded.
+- **Switched off, a priced event pauses booking** rather than quietly going
+  free. Payments that arrive while it's off are still recorded.
+- **The pay link works without an account**, like an unsubscribe link: it can
+  pay for the place and do nothing else, is kept out of search engines, and is
+  redacted from error reports.
+
 ### Something that repeats
 
 A weekly Bible study used to be twelve events typed twelve times. Now it is a
@@ -1409,7 +1448,8 @@ Recording what came in, at `/admin/giving`.
   are excluded from the total *and* reported as a figure, because somebody
   comparing this to their bank statement needs the difference to be explicable.
 - **A refund is kept, not deleted**, and counted in no total: the accounts have
-  to show that money arrived and went back.
+  to show that money arrived and went back. It is matched by the payment's own
+  reference, which is what the processor's refund names.
 - The tax year start is configurable and defaults to 6 April. With no webhook
   secret set the endpoint answers 503 rather than trusting whatever posts to it.
 

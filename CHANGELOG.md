@@ -49,6 +49,20 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Paid events.** An event can have a price per place, guests included.
+  Signing up holds the place for 35 minutes and goes straight to the payment
+  processor's own page; paying turns the hold into a place, and not paying
+  lets it go to the waiting list. A place that opens up on a paid event is
+  held for whoever is next for up to two days, and they're told with a link to
+  pay — by email, if they have no account, as the waiting-list form says they
+  will be. Organisers see who has paid, who is still paying, and what is due
+  back, with a Refund button that refunds only what is due. A payment that
+  arrives after its place has gone, or twice, shows as due back rather than as
+  a special case. Ticket payments are kept apart from giving (no Gift Aid, no
+  statements) and kept when the event or the sign-up is deleted. Off until it
+  is switched on, and needs `STRIPE_SECRET_KEY` as well as the existing
+  webhook secret; with either missing, a priced event pauses booking rather
+  than going free.
 - **Importing from a spreadsheet** at `/admin/import`: people and households,
   gifts, and the membership roll, from a CSV. Every row is previewed — new,
   already here, or a problem with the reason — before anything happens; a
@@ -149,6 +163,13 @@ All notable changes to this project are documented here. Format follows
 
 ### Fixed
 
+- **Refunded gifts were never marked refunded.** The processor's refund names
+  the payment, but a gift was filed only under its checkout, so every refund
+  was acknowledged and none was matched — and refunded gifts went on counting
+  in the totals and statements. Gifts now keep the payment reference too, and
+  a refund is matched by either. Gifts recorded before this fix are matched
+  by the charge where the processor reports it; any refunded before it should
+  be checked by hand against the processor's dashboard.
 - **Announcement emails reported every refusal as sent.** They went through
   a fire-and-forget sender that swallowed the provider's answer, so a bad
   address was marked delivered and the failures list never showed an email.

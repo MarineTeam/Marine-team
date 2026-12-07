@@ -132,6 +132,15 @@ export const en = {
     yourEvents: "Your events",
     yourEventsSubtitle: "What you've signed up for.",
     notSignedUp: "You haven't signed up for anything.",
+    pricePerPlace: "{amount} a place",
+    bookAndPay: "Book and pay {amount}",
+    payNow: "Pay {amount}",
+    placeHeld: "Your place is held until {time}.",
+    placeHeldShort: "Place held — pay to confirm",
+    youreBooked: "You're booked.",
+    paidWaitlist: "If a place opens up, we'll hold it for you and email you a link to pay.",
+    cancelPaid: "Cancel your place? Refunds are up to the organisers, who'll see that you cancelled.",
+    paidPlaceFixed: "Booked and paid. To change the number coming, ask the organisers.",
   },
 
   forms: {

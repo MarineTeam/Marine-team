@@ -2259,6 +2259,9 @@ model Event {
   closesAt     DateTime?
   /// How many extra people one registration may bring. 0 means just yourself.
   maxGuests    Int       @default(0)
+  /// Pence per place, guests included, when a place has to be paid for. Null
+  /// is free — which nearly every event is. See lib/tickets.ts.
+  price        Int?
 
   /// The repeating thing this is one date of, when it is one. Null for the
   /// one-off events that most of them are.
@@ -2278,6 +2281,7 @@ model Event {
   updatedAt     DateTime            @updatedAt
   registrations EventRegistration[]
   bookings      ResourceBooking[]
+  payments      TicketPayment[]
 
   @@unique([seriesId, occurrenceDate])
   @@index([published, startsAt])
@@ -2347,6 +2351,9 @@ enum RegistrationStatus {
   GOING
   WAITLIST
   CANCELLED
+  /// A place kept for somebody while they pay for it. Counts against the
+  /// capacity until `heldUntil`, and then lapses. Only paid events use it.
+  HELD
 }
 
 /// One sign-up.
@@ -2375,6 +2382,23 @@ model EventRegistration {
   promotedAt  DateTime?
   cancelledAt DateTime?
 
+  /// What this place costs, frozen when it was held: the price per place at
+  /// that moment times the places. Null for anything free. Frozen because an
+  /// organiser changing the price must not change what somebody halfway
+  /// through paying is asked for.
+  amountDue  Int?
+  /// For a held place: when it stops being held if it hasn't been paid for.
+  heldUntil  DateTime?
+  /// When the place was paid for in full.
+  paidAt     DateTime?
+  /// The secret in the link to pay, or to see that you have, without an
+  /// account. Treated like a password: it is in SECRET_ROUTES.
+  payToken   String?         @unique
+  /// The checkout currently open for this place, so opening another can close
+  /// it — two open checkouts are two ways to pay for one place.
+  checkoutId String?
+  payments   TicketPayment[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -2383,6 +2407,46 @@ model EventRegistration {
   @@unique([eventId, userId])
   @@index([eventId, status, createdAt])
   @@index([userId])
+  /// The sweep that lets lapsed holds go.
+  @@index([status, heldUntil])
+}
+
+/// Money that arrived for a place at an event.
+///
+/// Its own table rather than a Gift: a ticket isn't a donation, can't carry
+/// Gift Aid, and must not appear in anybody's giving statement. Kept like a
+/// gift, though — `SetNull` on both links, with the event's title copied in,
+/// because deleting an event or tidying away old sign-ups must never change
+/// what the accounts say came in.
+model TicketPayment {
+  id String @id @default(cuid())
+
+  registration   EventRegistration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  registrationId String?
+  event          Event?             @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  eventId        String?
+  /// What it was for and who paid, as they were when the money arrived.
+  eventTitle     String
+  name           String
+
+  /// Minor units, as everywhere money is kept.
+  amount   Int
+  /// How much of it has gone back. The processor reports a running total, so
+  /// this is set, never added to.
+  refunded Int    @default(0)
+  currency String @default("GBP")
+
+  /// The checkout's id: unique, and what makes the webhook idempotent.
+  externalId String  @unique
+  /// The payment's id, which is what a refund refers to.
+  paymentRef String? @unique
+
+  paidAt     DateTime
+  refundedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([eventId])
+  @@index([registrationId])
 }
 
 /// A form somebody fills in: the connect card in the pew, a "would you like a
@@ -3290,6 +3354,10 @@ model Gift {
   /// The processor's own id for the payment. Unique, and the thing that makes
   /// the webhook idempotent: the same event delivered twice records one gift.
   externalId String? @unique
+  /// The id of the payment behind that checkout. A refund names this, not the
+  /// checkout — so without it a refunded gift was never matched and went on
+  /// counting in the totals.
+  paymentRef String? @unique
 
   /// When the money was given, which is not when the row was written.
   givenAt DateTime

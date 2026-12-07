@@ -232,6 +232,11 @@ export async function buildExport(user: User, at = new Date()) {
         promotedAt: true,
         cancelledAt: true,
         createdAt: true,
+        amountDue: true,
+        paidAt: true,
+        // What they paid and what went back, but never the processor's
+        // references — those identify the card payment, not the person.
+        payments: { select: { amount: true, refunded: true, currency: true, paidAt: true } },
         event: { select: { title: true, slug: true, startsAt: true, location: true } },
       },
       orderBy: { createdAt: "asc" },
@@ -565,6 +570,14 @@ export async function buildExport(user: User, at = new Date()) {
       promotedFromWaitlistAt: iso(row.promotedAt),
       cancelledAt: iso(row.cancelledAt),
       registeredAt: iso(row.createdAt),
+      price: row.amountDue,
+      paidAt: iso(row.paidAt),
+      payments: row.payments.map((payment) => ({
+        amount: payment.amount,
+        refunded: payment.refunded,
+        currency: payment.currency,
+        paidAt: iso(payment.paidAt),
+      })),
     })),
 
     formSubmissions: submissions.map((row) => ({

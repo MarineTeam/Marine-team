@@ -725,6 +725,20 @@ quietly.
     rather than `NOT: { importBatchId }`: in SQL the latter is unknown for a
     hand-typed record (batch null), so exactly those would be missed — checked
     against Postgres, where the naive form finds 0 of 1.
+- **Paid events add one state to a sign-up, not a second booking system**
+  (`lib/tickets.ts` for the rules, `lib/tickets-query.ts` for the database and
+  `lib/payments-api.ts` for the three processor calls). A place that fits on a
+  priced event is `HELD` with a `heldUntil`; `seatsTaken` counts a hold only
+  while it is live, so the number is right before anything sweeps it, and
+  `promoteWaitlist` lets lapsed holds go before it moves anybody — the same
+  lock, the same waiting list. Payments are `TicketPayment` rows, kept apart
+  from `Gift` and kept when the sign-up or event is deleted; "paid", "still to
+  pay" and "refund due" are all `positionOf(status, amountDue, payments)`.
+  Ticket checkouts arrive through the giving webhook and are told apart by
+  `metadata.kind = "ticket"`, which `readCheckout` refuses so a ticket can
+  never become a gift. Holds are let go by the checkout closing, the next
+  sign-up, anybody opening the event or pay page, and a nightly backstop at
+  `/api/cron/ticket-holds`.
 - **Data retention deletes with the query it counts with** (`lib/retention.ts`
   for the kinds and periods, `lib/retention-query.ts` for the rest). Each
   kind has one `olderThan` filter, used by both the screen's "N go tonight"
@@ -733,8 +747,8 @@ quietly.
   sign-up for an event still to come, a send still in progress are in use
   however old — and a dealt-with Tell us report never goes while something
   merged into it is newer. `NOT_COVERED` lists what is deliberately not
-  deletable by age (giving and Gift Aid, children's check-in, safeguarding,
-  the roll, people, the audit log) and the screen shows why. Every deletion
+  deletable by age (giving and Gift Aid, ticket payments, children's
+  check-in, safeguarding, the roll, people, the audit log) and the screen shows why. Every deletion
   is a `RetentionRun` row and an audit entry. A test holds the kinds to the
   `RetentionKind` enum.
 - **The weekly email is a kind of broadcast** (`Broadcast.kind = WEEKLY`,
@@ -1160,6 +1174,10 @@ a different minute so two never share a run. Among them:
   `/api/cron/broadcasts` overnight, since a weekly email is a kind of
   broadcast. Safe to run twice: `@@unique([kind, weekOf])` on `Broadcast`
   means a second run carries on with this week's instead of starting another.
+- `/api/cron/ticket-holds`, 03:15 UTC. Lets go of held places on paid events
+  that nobody paid for and moves the waiting lists into them. A backstop:
+  holds are normally let go within minutes, by the checkout closing or by
+  somebody opening the event, and this catches the events nothing touched.
 - `/api/cron/retention`, 04:45 UTC. Deletes what is past the period chosen
   for it at `/admin/retention`. With no periods chosen — how every site
   starts — it deletes nothing.

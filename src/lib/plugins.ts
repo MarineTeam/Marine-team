@@ -59,6 +59,14 @@ export const PLUGIN_META = [
     description: "\"This week at …\" — the week's news, what's coming up, new sermons and each member's own rota, emailed on the day you choose.",
     defaultEnabled: false,
   },
+  // Off until somebody switches it on: it takes people's money, and needs a
+  // payment account set up before it can do that.
+  {
+    slug: "paid-events",
+    name: "Paid events",
+    description: "A price on an event: places are held while people pay on the payment processor's own page, lapse if they don't, and are refunded from the organiser's list — kept apart from giving.",
+    defaultEnabled: false,
+  },
   { slug: "expenses", name: "Money out", description: "What the church spends, against a budget — with reimbursements nobody can approve for themselves, and approved kept separate from paid." },
 ] as const;
 
