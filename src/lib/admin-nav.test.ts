@@ -16,6 +16,7 @@ const NOTHING: AdminAccess = {
   canManageEvents: false,
   canModeratePrayer: false,
   canManageNews: false,
+  canManageReadingPlans: false,
   canSeeTrash: false,
   canManagePeople: false,
   canRunCheckin: false,
@@ -37,6 +38,7 @@ const EVERYTHING: AdminAccess = {
   canManageEvents: true,
   canModeratePrayer: true,
   canManageNews: true,
+  canManageReadingPlans: true,
   canSeeTrash: true,
   canManagePeople: true,
   canRunCheckin: true,
@@ -78,6 +80,8 @@ describe("adminGroupsFor", () => {
     );
     // News is its own grant, and gives nothing else in the group.
     expect(hrefs({ ...NOTHING, canManageNews: true })).toContain("/admin/news");
+    expect(hrefs({ ...NOTHING, canManageReadingPlans: true })).toContain("/admin/reading-plans");
+    expect(hrefs({ ...NOTHING, canManageNews: true })).not.toContain("/admin/reading-plans");
     expect(hrefs({ ...NOTHING, canManageNews: true })).not.toContain("/admin/events");
     expect(hrefs({ ...NOTHING, canManageEvents: true })).not.toContain("/admin/news");
     // Query Monitor rides with the plugin grant, as it always has.

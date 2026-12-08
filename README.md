@@ -36,6 +36,7 @@ quietly.
 | Text messages | `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` + `TWILIO_FROM`, or `SMS_WEBHOOK_URL` |
 | Web push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 | Automatic transcription | `TRANSCRIBE_API_URL` |
+| Search by meaning | `ANTHROPIC_API_KEY` (and the Transcripts plugin on) |
 | Importing from YouTube / Vimeo | `YOUTUBE_API_KEY` / `VIMEO_ACCESS_TOKEN` |
 | Rotas from a spreadsheet | a Google service account (see the Schedules section) |
 | Scheduled jobs | `CRON_SECRET` |
@@ -365,6 +366,22 @@ quietly.
     deliberately never gated — turning this plugin off must not trap a member
     with links they can no longer switch off.
   - **Downloads**: offline viewing (see below).
+  - **Weekly email** (`/admin/weekly-email`, under `manage_users` like
+    announcements): "This week at …", sent by itself on the chosen day —
+    the week's news, what's coming up, new sermons, and each member's own
+    rota at the top of theirs. **Starts switched off**: it writes to every
+    member, and that should be somebody's decision rather than a deploy's.
+    See FEATURES.md → The weekly email.
+  - **Reading plans** (`/plans`, written at `/admin/reading-plans` under
+    `manage_reading_plans`): a passage or two a day, ticked off in any
+    order, with one nudge each morning. Starts switched off, since it adds a
+    menu link and a daily notification. See FEATURES.md → Reading plans.
+  - **Search by meaning** (on `/search`): the moments in sermons that speak
+    to a question, in the preacher's own words, found with Claude. Starts
+    switched off — it sends questions and transcript passages to a model,
+    and a fresh search costs a little — and isn't offered without
+    `ANTHROPIC_API_KEY` and the Transcripts plugin. See FEATURES.md →
+    Search by meaning.
   - **Tell us** (`/feedback`, answered at `/admin/feedback` under
     `manage_plugins`): report a problem or suggest something, and hear what
     happened. Comes with the app's first error page, which offers a report
@@ -698,6 +715,105 @@ quietly.
     this: a missing plugin row used to mean "on" for every plugin. It still
     does, except for one declared to start off — the migration also inserts
     News's row disabled, and this covers a database built any other way.
+- **A CSV import only adds, and can be undone exactly** (`lib/csv-import.ts`
+  for parsing, matching and planning; `lib/csv-import-query.ts` for the
+  rest). A row matching something already here is reported and left alone —
+  never updated — so an import can't quietly change a record kept by hand.
+  The server plans the file again on import rather than trusting the preview,
+  a file with any problem imports nothing, and the writes are one
+  transaction. Everything created carries `importBatchId`, which is what undo
+  deletes; undo is refused once anything it would delete has been used (a
+  gift given, a check-in, a household somebody has since joined, a gift in a
+  Gift Aid claim).
+  - The parser is a one-pass state machine (quotes, doubled quotes, line
+    breaks in quotes, BOM, CRLF, `;` and tab files), not a regex, after the
+    news parser's lesson.
+  - Ambiguity is refused rather than guessed: month-first dates, two-digit
+    years, a decimal comma, "joined" without saying how, a fund or giver not
+    on file. A test holds the offered template to the column names the import
+    reads back — which caught one that it didn't.
+  - "Not from this import" is written `OR: [{ importBatchId: null }, { not }]`
+    rather than `NOT: { importBatchId }`: in SQL the latter is unknown for a
+    hand-typed record (batch null), so exactly those would be missed — checked
+    against Postgres, where the naive form finds 0 of 1.
+- **Paid events add one state to a sign-up, not a second booking system**
+  (`lib/tickets.ts` for the rules, `lib/tickets-query.ts` for the database and
+  `lib/payments-api.ts` for the three processor calls). A place that fits on a
+  priced event is `HELD` with a `heldUntil`; `seatsTaken` counts a hold only
+  while it is live, so the number is right before anything sweeps it, and
+  `promoteWaitlist` lets lapsed holds go before it moves anybody — the same
+  lock, the same waiting list. Payments are `TicketPayment` rows, kept apart
+  from `Gift` and kept when the sign-up or event is deleted; "paid", "still to
+  pay" and "refund due" are all `positionOf(status, amountDue, payments)`.
+  Ticket checkouts arrive through the giving webhook and are told apart by
+  `metadata.kind = "ticket"`, which `readCheckout` refuses so a ticket can
+  never become a gift. Holds are let go by the checkout closing, the next
+  sign-up, anybody opening the event or pay page, and a nightly backstop at
+  `/api/cron/ticket-holds`.
+- **Search by meaning keeps the model to choosing, never writing**
+  (`lib/meaning-search.ts` for the rules, `lib/meaning-search-api.ts` for the
+  two calls, `lib/meaning-search-query.ts` for the rest). Claude suggests
+  terms (`effort: "low"`); the trigram index finds the newest transcripts
+  using any of them; `pickCandidates` cuts those into passages and keeps the
+  best thirty by distinct terms matched; Claude names passages by ref and
+  quotes them (`effort: "medium"`), both replies parsed against a schema.
+  `momentsFrom` ignores a ref it didn't offer, and `verifiedQuote` keeps a
+  quote only if it is in the passage, returning the transcript's text rather
+  than the model's. A refusal, a cut-off or an unparseable reply is an error,
+  never an empty answer — "nothing found" must mean nothing was found — and
+  Opus 5.5 is asked with the server-side fallback, so a question about abuse
+  or self-harm declined by a safety check is re-run rather than lost.
+  `MeaningSearch` keeps `{ videoId, quote }` only; title, visibility and time
+  are worked out from the video on every read, so a kept answer can't show a
+  sermon taken down since. Transcripts have no timestamps, so the time is the
+  quote's position in the text times the duration, less `LEAD_SECONDS`.
+- **A reading plan is days, not dates** (`lib/reading-plans.ts` for the
+  rules, `lib/reading-plans-query.ts` for the database). `ReadingPlanDay` is
+  keyed by `[planId, day]` and a tick (`ReadingPlanDone`) by
+  `[enrolmentId, day]`, so editing a passage keeps everybody's ticks and a
+  tick is idempotent (`createMany` with `skipDuplicates`). Where somebody is
+  is worked out, never stored: `dayNumber(startedOn, today)` and
+  `progressOf(days, done, today)`, with the enrolment's `startedOn` forced to
+  the plan's `startsOn` when it has one. A catch-up day is a day with no
+  passages, so it can't be ticked and doesn't count. The morning nudge claims
+  each enrolment for the day with a conditional update on `remindedOn` —
+  written as `remindedOn IS NULL OR remindedOn < today`, since the second
+  half alone is unknown in SQL for somebody never reminded — before sending
+  one notification per person.
+- **Data retention deletes with the query it counts with** (`lib/retention.ts`
+  for the kinds and periods, `lib/retention-query.ts` for the rest). Each
+  kind has one `olderThan` filter, used by both the screen's "N go tonight"
+  and the nightly delete, so the number shown is the number that goes. Only
+  finished records qualify — an open follow-up, an unanswered report, a
+  sign-up for an event still to come, a send still in progress are in use
+  however old — and a dealt-with Tell us report never goes while something
+  merged into it is newer. `NOT_COVERED` lists what is deliberately not
+  deletable by age (giving and Gift Aid, ticket payments, children's
+  check-in, safeguarding, the roll, people, the audit log) and the screen shows why. Every deletion
+  is a `RetentionRun` row and an audit entry. A test holds the kinds to the
+  `RetentionKind` enum.
+- **The weekly email is a kind of broadcast** (`Broadcast.kind = WEEKLY`,
+  `lib/weekly-email.ts` for the rules, `lib/weekly-email-query.ts` for the
+  rest), so it inherits the frozen recipient list, the resumable send and the
+  overnight backstop rather than growing a second mailer. What everybody's
+  copy shares is frozen in `Broadcast.digest` when the week's is put
+  together; each copy adds that person's rota when it is sent, and consent is
+  checked again at that moment, since the list can be a day old by the time
+  the backstop finishes it. Every string anybody typed is escaped through
+  `lib/email-html.ts` on its way into the HTML.
+  - Unsubscribing works without signing in, on a per-member token
+    (`User.emailToken`): a one-click POST for mail apps (RFC 8058's
+    `List-Unsubscribe-Post`) and a page that *asks* for people, because link
+    scanners open every link in an email and a GET that unsubscribed would
+    turn people off without their knowing. Both addresses are in
+    `SECRET_ROUTES`, so a problem report never carries the token.
+  - **Announcement emails now report failures and keep paragraphs.** They
+    went through the fire-and-forget `sendEmail`, which swallowed a
+    provider's refusal and marked the recipient sent — so the failures list
+    the broadcast screen promises could never show an email — and wrapped the
+    whole message in one `<p>`, collapsing it to a line. They use
+    `sendEmailMessage` now, which throws with the provider's reason, and
+    `paragraphsHtml`.
 - **A problem report can't carry a secret address** (`lib/feedback.ts`). Some
   paths here are credentials — `/s/<token>`, `/share/unlock/<token>`,
   `/api/calendar/<token>/…` — and a report is read by people the token was
@@ -1076,9 +1192,9 @@ runs too often, it is a site that doesn't go live. `cron.test.ts` asserts it,
 because nothing else in the build does. On a paid plan, tighten these and
 delete that test deliberately.
 
-`vercel.json` declares five crons, all guarded by the same `CRON_SECRET`
-bearer-token check (Vercel Cron attaches it automatically), and all at
-different minutes so two never share a run:
+Every cron in `vercel.json` is guarded by the same `CRON_SECRET`
+bearer-token check (Vercel Cron attaches it automatically), and each runs at
+a different minute so two never share a run. Among them:
 
 - `/api/cron/sync-schedules`, 05:30 UTC. Imports every Google Sheets schedule
   whose own interval has elapsed; a schedule set to sync more often than daily
@@ -1092,6 +1208,23 @@ different minutes so two never share a run:
   `PendingNotification` per user into a single push and clears the queue —
   the only delivery path for members who chose the "Daily digest" frequency;
   if this cron isn't running, their notifications pile up and never arrive.
+- `/api/cron/weekly-email`, 06:30 UTC. Does nothing unless the Weekly email
+  plugin is on, email is configured and today is the chosen day; then puts
+  the week's email together, freezes who it goes to and sends for as long as
+  the function may run. Whatever is left is finished by
+  `/api/cron/broadcasts` overnight, since a weekly email is a kind of
+  broadcast. Safe to run twice: `@@unique([kind, weekOf])` on `Broadcast`
+  means a second run carries on with this week's instead of starting another.
+- `/api/cron/reading-reminders`, 06:40 UTC. Nudges everybody on a reading
+  plan who hasn't read today's yet, one notification however many plans they
+  are on. Does nothing with the plugin off; safe to run twice.
+- `/api/cron/ticket-holds`, 03:15 UTC. Lets go of held places on paid events
+  that nobody paid for and moves the waiting lists into them. A backstop:
+  holds are normally let go within minutes, by the checkout closing or by
+  somebody opening the event, and this catches the events nothing touched.
+- `/api/cron/retention`, 04:45 UTC. Deletes what is past the period chosen
+  for it at `/admin/retention`. With no periods chosen — how every site
+  starts — it deletes nothing.
 - `/api/cron/schedule-reminders`, 18:00 UTC. Tells people what they are on for
   tomorrow, one message however many rotas they are on.
 - `/api/cron/transcribe`, 02:00 UTC. Works through the transcription queue.

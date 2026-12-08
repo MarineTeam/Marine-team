@@ -43,6 +43,12 @@ describe("seatsTaken", () => {
   it("is zero for nobody", () => {
     expect(seatsTaken([])).toBe(0);
   });
+
+  it("counts a place held while somebody pays, until the hold lapses", () => {
+    const held = { guests: 1, status: "HELD", heldUntil: new Date(before.getTime() + 60_000) };
+    expect(seatsTaken([going(0), held], before)).toBe(3);
+    expect(seatsTaken([going(0), held], new Date(before.getTime() + 60_000))).toBe(1);
+  });
 });
 
 describe("placesLeft", () => {

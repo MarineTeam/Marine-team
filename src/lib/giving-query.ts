@@ -206,6 +206,7 @@ export async function recordIncoming(incoming: IncomingGift): Promise<RecordOutc
         fundId,
         source: "ONLINE",
         externalId: incoming.externalId,
+        paymentRef: incoming.paymentRef,
         givenAt: incoming.givenAt,
         message: incoming.message,
         ...who,
@@ -233,9 +234,13 @@ export async function recordIncoming(incoming: IncomingGift): Promise<RecordOutc
  * Kept rather than deleted: the accounts have to show that money arrived and
  * went back. Every total excludes it — see `counted` in the rules.
  */
-export async function markRefunded(externalId: string): Promise<boolean> {
+export async function markRefunded(reference: string): Promise<boolean> {
+  // The processor names the payment, not the checkout the gift was filed
+  // under, so match either. Matching only the checkout is the bug this used to
+  // have: every refund was acknowledged, none was ever recorded, and refunded
+  // gifts went on counting in the totals.
   const { count } = await prisma.gift.updateMany({
-    where: { externalId, status: "SETTLED" },
+    where: { OR: [{ externalId: reference }, { paymentRef: reference }], status: "SETTLED" },
     data: { status: "REFUNDED" },
   });
   return count > 0;

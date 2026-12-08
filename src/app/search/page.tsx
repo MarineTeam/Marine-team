@@ -2,8 +2,10 @@ import Link from "next/link";
 import { CategoryTile } from "@/components/category-tile";
 import { SeriesTile } from "@/components/series-tile";
 import { MenuTile } from "@/components/menu-tile";
+import { MeaningSearch } from "@/components/meaning-search";
 import { searchContent, getSearchFilterOptions } from "@/lib/content";
 import { getCurrentUser } from "@/lib/current-user";
+import { meaningSearchAvailable } from "@/lib/meaning-search-query";
 import { videoThumbnailUrl } from "@/lib/video-source";
 
 export default async function SearchPage({
@@ -29,6 +31,8 @@ export default async function SearchPage({
     : { categories: [], series: [], videos: [], files: [] };
   const hasResults =
     results.categories.length + results.series.length + results.videos.length + results.files.length > 0;
+  // Asked only once there is something to ask about.
+  const meaning = query ? await meaningSearchAvailable() : false;
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-10 space-y-6">
@@ -87,6 +91,16 @@ export default async function SearchPage({
 
       {!query && <p className="text-sec">Enter a search term above.</p>}
       {query && !hasResults && <p className="text-sec">No results for &ldquo;{query}&rdquo;.</p>}
+
+      {meaning && user && <MeaningSearch key={query} question={query} />}
+      {meaning && !user && (
+        <p className="text-sm text-sec">
+          <Link href={`/auth/login?returnTo=${encodeURIComponent(`/search?q=${encodeURIComponent(query)}`)}`} className="text-accent">
+            Sign in
+          </Link>{" "}
+          to find the moments in sermons that speak to this, even in other words.
+        </p>
+      )}
 
       {results.categories.length > 0 && (
         <section className="space-y-3">

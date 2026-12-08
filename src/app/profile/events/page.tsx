@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { eventWhen, listRegistrationsFor } from "@/lib/events";
 import { currentMessages } from "@/lib/i18n/locale";
 import { isPluginEnabled } from "@/lib/plugins";
+import { holdIsLive } from "@/lib/tickets";
 
 export const metadata = { title: "Your events" };
 export const dynamic = "force-dynamic";
@@ -25,8 +26,13 @@ export default async function ProfileEventsPage() {
 
   const { t } = await currentMessages();
   const registrations = await listRegistrationsFor(user.id);
+  const now = new Date();
   const upcoming = registrations.filter(
-    (registration) => (registration.event.endsAt ?? registration.event.startsAt) >= new Date(),
+    (registration) =>
+      (registration.event.endsAt ?? registration.event.startsAt) >= now &&
+      // A hold that lapsed is a place they don't have, whether or not
+      // anything has got round to saying so yet.
+      (registration.status !== "HELD" || holdIsLive(registration, now)),
   );
 
   return (
@@ -48,7 +54,11 @@ export default async function ProfileEventsPage() {
           {upcoming.map((registration) => (
             <li key={registration.id}>
               <Link
-                href={`/events/${registration.event.slug}`}
+                href={
+                  registration.status === "HELD" && registration.payToken
+                    ? `/events/pay/${registration.payToken}`
+                    : `/events/${registration.event.slug}`
+                }
                 className="block px-4 py-3 hover:bg-hover"
               >
                 <span className="block text-sm font-medium text-ink">{registration.event.title}</span>
@@ -58,6 +68,9 @@ export default async function ProfileEventsPage() {
                 </span>
                 {registration.status === "WAITLIST" && (
                   <span className="mt-0.5 block text-xs text-ter">{t.events.youreWaiting}</span>
+                )}
+                {registration.status === "HELD" && (
+                  <span className="mt-0.5 block text-xs font-medium text-accent">{t.events.placeHeldShort}</span>
                 )}
               </Link>
             </li>

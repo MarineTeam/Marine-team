@@ -149,6 +149,13 @@ model User {
   /// turned off "a new sermon is up" has not asked to miss "no service
   /// tomorrow, the road is closed".
   broadcastEmails       Boolean               @default(true)
+  /// Whether the weekly email comes to them. On by default like announcements
+  /// — and needs those on too, since turning off church-wide email is turning
+  /// off all of it — with a one-click way out in every copy.
+  weeklyEmail           Boolean               @default(true)
+  /// The token in an email's unsubscribe link, which works without signing in.
+  /// Made the first time one is needed; a credential, so never shown or logged.
+  emailToken            String?               @unique
   /// Whether this member appears in the members' directory.
   ///
   /// Off, and off by default, and that default is the whole feature: a
@@ -165,9 +172,9 @@ model User {
   /// they ask for one. A calendar app cannot log in, so the URL is the
   /// credential — which is why it is generated on request, shown once in the
   /// place that generates it, and replaced rather than repaired if it leaks.
-  calendarToken         String?               @unique
-  createdAt             DateTime              @default(now())
-  updatedAt             DateTime              @updatedAt
+  calendarToken         String?                @unique
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
   pendingNotifications  PendingNotification[]
   categoryEditors       CategoryEditor[]
   seriesEditors         SeriesEditor[]
@@ -181,16 +188,16 @@ model User {
   outlineAnswers        SermonOutlineAnswer[]
   serviceTeams          ServiceTeamMember[]
   serviceAssignments    ServiceAssignment[]
-  coveredForAssignments ServiceAssignment[]   @relation("AssignmentCoveredFor")
+  coveredForAssignments ServiceAssignment[]    @relation("AssignmentCoveredFor")
   clearances            VolunteerClearance[]
-  clearancesVerified    VolunteerClearance[]  @relation("ClearanceVerifiedBy")
-  expenseClaims         Expense[]             @relation("ExpenseClaimant")
-  expensesApproved      Expense[]             @relation("ExpenseApprover")
+  clearancesVerified    VolunteerClearance[]   @relation("ClearanceVerifiedBy")
+  expenseClaims         Expense[]              @relation("ExpenseClaimant")
+  expensesApproved      Expense[]              @relation("ExpenseApprover")
   serviceBlockouts      ServiceBlockout[]
   /// The name this account appears under on a rota, when they are the same
   /// person — see Person.
   person                Person?
-  followUps             FollowUp[]            @relation("FollowUpAssignee")
+  followUps             FollowUp[]             @relation("FollowUpAssignee")
   smsMessages           SmsMessage[]
   groupAssignments      GroupAssignment[]
   ratings               Rating[]
@@ -209,8 +216,10 @@ model User {
   readingProgress       ReadingProgress[]
   readingMarks          ReadingMark[]
   identities            UserIdentity[]
-  authorizedEmailsAdded AuthorizedEmail[]     @relation("AuthorizedEmailAddedBy")
+  authorizedEmailsAdded AuthorizedEmail[]      @relation("AuthorizedEmailAddedBy")
   eventRegistrations    EventRegistration[]
+  readingPlans          ReadingPlanEnrolment[]
+  meaningSearches       MeaningSearchUse[]
   formSubmissions       FormSubmission[]
   prayerRequests        PrayerRequest[]
   feedback              Feedback[]
@@ -392,6 +401,7 @@ model Series {
   requireSequential Boolean             @default(false)
   subscriptions     Subscription[]
   reactions         Reaction[]
+  readingPlans      ReadingPlan[]
   viewEvents        ViewEvent[]
   viewerGroups      SeriesViewerGroup[]
   viewers           SeriesViewer[]
@@ -2059,6 +2069,10 @@ model Person {
   pledges             Pledge[]
   membership          MembershipEvent[]
 
+  /// The import that created this, so undoing the import removes exactly
+  /// what it added. Null for anything typed in. See lib/csv-import.ts.
+  importBatchId String?
+
   deletedAt DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -2066,6 +2080,7 @@ model Person {
   @@index([active, displayName])
   @@index([updatedAt])
   @@index([householdId])
+  @@index([importBatchId])
 }
 
 /// Whether somebody is an adult or a child *of this household*.
@@ -2114,11 +2129,16 @@ model Household {
   followUps FollowUp[]
   pledges   Pledge[]
 
+  /// The import that created this, so undoing the import removes exactly
+  /// what it added. Null for anything typed in. See lib/csv-import.ts.
+  importBatchId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([name])
   @@index([primaryContactId])
+  @@index([importBatchId])
 }
 
 /// Extra spellings that resolve to the same person, so renaming somebody in a
@@ -2242,6 +2262,9 @@ model Event {
   closesAt     DateTime?
   /// How many extra people one registration may bring. 0 means just yourself.
   maxGuests    Int       @default(0)
+  /// Pence per place, guests included, when a place has to be paid for. Null
+  /// is free — which nearly every event is. See lib/tickets.ts.
+  price        Int?
 
   /// The repeating thing this is one date of, when it is one. Null for the
   /// one-off events that most of them are.
@@ -2261,6 +2284,7 @@ model Event {
   updatedAt     DateTime            @updatedAt
   registrations EventRegistration[]
   bookings      ResourceBooking[]
+  payments      TicketPayment[]
 
   @@unique([seriesId, occurrenceDate])
   @@index([published, startsAt])
@@ -2330,6 +2354,9 @@ enum RegistrationStatus {
   GOING
   WAITLIST
   CANCELLED
+  /// A place kept for somebody while they pay for it. Counts against the
+  /// capacity until `heldUntil`, and then lapses. Only paid events use it.
+  HELD
 }
 
 /// One sign-up.
@@ -2358,6 +2385,23 @@ model EventRegistration {
   promotedAt  DateTime?
   cancelledAt DateTime?
 
+  /// What this place costs, frozen when it was held: the price per place at
+  /// that moment times the places. Null for anything free. Frozen because an
+  /// organiser changing the price must not change what somebody halfway
+  /// through paying is asked for.
+  amountDue  Int?
+  /// For a held place: when it stops being held if it hasn't been paid for.
+  heldUntil  DateTime?
+  /// When the place was paid for in full.
+  paidAt     DateTime?
+  /// The secret in the link to pay, or to see that you have, without an
+  /// account. Treated like a password: it is in SECRET_ROUTES.
+  payToken   String?         @unique
+  /// The checkout currently open for this place, so opening another can close
+  /// it — two open checkouts are two ways to pay for one place.
+  checkoutId String?
+  payments   TicketPayment[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -2366,6 +2410,46 @@ model EventRegistration {
   @@unique([eventId, userId])
   @@index([eventId, status, createdAt])
   @@index([userId])
+  /// The sweep that lets lapsed holds go.
+  @@index([status, heldUntil])
+}
+
+/// Money that arrived for a place at an event.
+///
+/// Its own table rather than a Gift: a ticket isn't a donation, can't carry
+/// Gift Aid, and must not appear in anybody's giving statement. Kept like a
+/// gift, though — `SetNull` on both links, with the event's title copied in,
+/// because deleting an event or tidying away old sign-ups must never change
+/// what the accounts say came in.
+model TicketPayment {
+  id String @id @default(cuid())
+
+  registration   EventRegistration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  registrationId String?
+  event          Event?             @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  eventId        String?
+  /// What it was for and who paid, as they were when the money arrived.
+  eventTitle     String
+  name           String
+
+  /// Minor units, as everywhere money is kept.
+  amount   Int
+  /// How much of it has gone back. The processor reports a running total, so
+  /// this is set, never added to.
+  refunded Int    @default(0)
+  currency String @default("GBP")
+
+  /// The checkout's id: unique, and what makes the webhook idempotent.
+  externalId String  @unique
+  /// The payment's id, which is what a refund refers to.
+  paymentRef String? @unique
+
+  paidAt     DateTime
+  refundedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([eventId])
+  @@index([registrationId])
 }
 
 /// A form somebody fills in: the connect card in the pew, a "would you like a
@@ -2822,6 +2906,14 @@ enum BroadcastAudience {
   TEAM
 }
 
+/// What kind of message a broadcast is.
+enum BroadcastKind {
+  /// Written by somebody and sent by them.
+  MANUAL
+  /// "This week at …", assembled and sent by itself on the chosen day.
+  WEEKLY
+}
+
 enum BroadcastStatus {
   DRAFT
   /// Recipients resolved and being worked through.
@@ -2870,6 +2962,16 @@ model Broadcast {
 
   status BroadcastStatus @default(DRAFT)
 
+  kind   BroadcastKind @default(MANUAL)
+  /// For a weekly email: the day it went out, which is the week it covers.
+  /// Unique with `kind`, so a retried job finds this week's and carries on
+  /// with it rather than sending a second one.
+  weekOf DateTime?     @db.Date
+  /// For a weekly email: what everybody's copy shares — news, events, new
+  /// sermons — frozen when it was put together, so a send that runs over two
+  /// days tells everybody the same thing. Each person's rota is added per copy.
+  digest Json?
+
   /// Who sent it, for the list and the audit trail.
   createdBy String
   createdAt DateTime  @default(now())
@@ -2877,6 +2979,7 @@ model Broadcast {
 
   recipients BroadcastRecipient[]
 
+  @@unique([kind, weekOf])
   @@index([status, createdAt])
 }
 
@@ -3254,6 +3357,10 @@ model Gift {
   /// The processor's own id for the payment. Unique, and the thing that makes
   /// the webhook idempotent: the same event delivered twice records one gift.
   externalId String? @unique
+  /// The id of the payment behind that checkout. A refund names this, not the
+  /// checkout — so without it a refunded gift was never matched and went on
+  /// counting in the totals.
+  paymentRef String? @unique
 
   /// When the money was given, which is not when the row was written.
   givenAt DateTime
@@ -3272,6 +3379,10 @@ model Gift {
   giftAidClaim   GiftAidClaim? @relation(fields: [giftAidClaimId], references: [id], onDelete: SetNull)
   giftAidClaimId String?
 
+  /// The import that created this, so undoing the import removes exactly
+  /// what it added. Null for anything typed in. See lib/csv-import.ts.
+  importBatchId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -3282,6 +3393,7 @@ model Gift {
   @@index([householdId, givenAt])
   @@index([giverId, givenAt])
   @@index([status, givenAt])
+  @@index([importBatchId])
 }
 
 /// Where a follow-up came from, which is most of what tells somebody how to
@@ -4079,11 +4191,16 @@ model MembershipEvent {
 
   recordedByEmail String
 
+  /// The import that created this, so undoing the import removes exactly
+  /// what it added. Null for anything typed in. See lib/csv-import.ts.
+  importBatchId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([personId, on])
   @@index([on])
+  @@index([importBatchId])
 }
 
 enum HoldingKind {
@@ -4278,4 +4395,209 @@ model Feedback {
   @@index([status, createdAt])
   @@index([userId])
   @@index([duplicateOfId])
+}
+
+/// How the weekly email is sent. One row.
+model WeeklyEmailSettings {
+  id      String  @id @default("singleton")
+  /// The day it goes out, early in the morning: 0 is Sunday, 5 is Friday.
+  weekday Int     @default(5)
+  /// A line at the top, from whoever looks after it. Optional.
+  intro   String?
+
+  updatedAt DateTime @updatedAt
+}
+
+/// The kinds of record that can be deleted by age. See lib/retention.ts for
+/// what each one covers — and for what is deliberately not on this list.
+enum RetentionKind {
+  PRAYER_REQUESTS
+  FORM_SUBMISSIONS
+  EVENT_REGISTRATIONS
+  GROUP_MESSAGES
+  LIVE_CHAT
+  TEXT_MESSAGES
+  ANNOUNCEMENT_DELIVERIES
+  INBOX
+  FEEDBACK
+  FOLLOW_UPS
+}
+
+/// How long one kind of record is kept. No row, or no months, is "keep":
+/// nothing is ever deleted until somebody has decided it should be.
+model RetentionRule {
+  kind   RetentionKind @id
+  /// Delete once older than this many months.
+  months Int?
+
+  updatedByEmail String?
+  updatedAt      DateTime @updatedAt
+}
+
+/// One deletion pass for one kind: when, up to what date, and how many went.
+/// Kept so "what happened to the 2024 prayer requests" has an answer.
+model RetentionRun {
+  id      String        @id @default(cuid())
+  kind    RetentionKind
+  /// Everything older than this was deleted.
+  cutoff  DateTime
+  deleted Int
+  /// Who pressed "Delete now", or null for the nightly run.
+  byEmail String?
+  ranAt   DateTime      @default(now())
+
+  @@index([ranAt])
+}
+
+/// What a CSV import brings in.
+enum ImportKind {
+  /// People and the households they live in.
+  PEOPLE
+  GIFTS
+  MEMBERSHIP
+}
+
+/// One CSV import: what it was, who did it, and what it created — which is
+/// everything its undo removes. An import never changes a record that was
+/// already here; it only adds.
+model ImportBatch {
+  id       String     @id @default(cuid())
+  kind     ImportKind
+  filename String?
+  /// Rows in the file, and how many became new records.
+  rows     Int
+  created  Int
+  /// Rows that matched something already here and were left alone.
+  skipped  Int
+
+  byEmail   String
+  createdAt DateTime @default(now())
+
+  undoneAt      DateTime?
+  undoneByEmail String?
+
+  @@index([createdAt])
+}
+
+/// A daily Bible reading plan: numbered days, each with passages to read.
+///
+/// See lib/reading-plans.ts for the rules. Built by whoever holds
+/// `manage_reading_plans`; read by members who enrol, each from their own
+/// day one — or everybody from the same one, when the plan has `startsOn`.
+model ReadingPlan {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  title       String
+  description String?
+  /// Members see it once it's published; until then it's a draft.
+  published   Boolean @default(false)
+
+  /// When set, everybody's day one is this date — a church reading through
+  /// Advent together. Null lets each person start when they enrol.
+  startsOn DateTime? @db.Date
+
+  /// The translation passages open in, as a Bible Gateway version code.
+  /// Null means passages are shown but not linked anywhere.
+  version String? @default("NIVUK")
+
+  /// The sermon series this reads alongside, if any. `SetNull`: deleting a
+  /// series must not delete a plan people are halfway through.
+  series   Series? @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  seriesId String?
+
+  createdAt  DateTime               @default(now())
+  updatedAt  DateTime               @updatedAt
+  days       ReadingPlanDay[]
+  enrolments ReadingPlanEnrolment[]
+
+  @@index([published])
+  @@index([seriesId])
+}
+
+/// One day of a plan.
+model ReadingPlanDay {
+  id       String      @id @default(cuid())
+  plan     ReadingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  planId   String
+  /// 1-based.
+  day      Int
+  /// As typed: "Genesis 1–2; Psalm 1". Empty for a catch-up day, which has
+  /// nothing to read and nothing to tick.
+  passages String
+  /// A line to read alongside — a question, a thought.
+  note     String?
+
+  @@unique([planId, day])
+}
+
+/// Somebody reading a plan.
+model ReadingPlanEnrolment {
+  id         String            @id @default(cuid())
+  plan       ReadingPlan       @relation(fields: [planId], references: [id], onDelete: Cascade)
+  planId     String
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  /// Their day one, as a calendar day.
+  startedOn  DateTime          @db.Date
+  /// Whether they want the morning nudge.
+  reminders  Boolean           @default(true)
+  /// The day the last nudge went, so the job running twice sends once.
+  remindedOn DateTime?         @db.Date
+  /// When every day with something to read was ticked. Cleared if one is
+  /// unticked.
+  finishedAt DateTime?
+  createdAt  DateTime          @default(now())
+  done       ReadingPlanDone[]
+
+  @@unique([planId, userId])
+  @@index([userId])
+}
+
+/// A day somebody has read. A row per day rather than an array on the
+/// enrolment, so ticking two days in quick succession can't lose one.
+model ReadingPlanDone {
+  enrolment   ReadingPlanEnrolment @relation(fields: [enrolmentId], references: [id], onDelete: Cascade)
+  enrolmentId String
+  day         Int
+  doneAt      DateTime             @default(now())
+
+  @@id([enrolmentId, day])
+}
+
+/// A search by meaning already answered: the question, and the moments in
+/// sermons chosen for it.
+///
+/// Kept so that asking the same thing again — the same verse in a sermon
+/// series, the same worry in a hard week — costs nothing and comes back at
+/// once. Not linked to whoever asked: the question is kept, the person isn't.
+///
+/// `moments` holds only `{ videoId, quote }`. Everything else — the title,
+/// whether the viewer may see it, where in the sermon it falls — is worked
+/// out again from the video each time it is read, so a sermon taken down
+/// or a transcript corrected is never answered from a stale copy.
+model MeaningSearch {
+  id        String   @id @default(cuid())
+  /// The question as `questionKey` folds it, so "Worry?" and "worry" share.
+  key       String   @unique
+  question  String
+  moments   Json
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// That somebody ran a search by meaning, and when — not what they asked.
+///
+/// Only for the limits: each fresh search costs the church a call to the
+/// model, so a person has an hourly allowance and the site a daily one.
+/// Rows older than a day are no use to either and are deleted as new ones
+/// are written.
+model MeaningSearchUse {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }

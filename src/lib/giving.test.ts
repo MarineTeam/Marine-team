@@ -246,7 +246,21 @@ describe("readCheckout", () => {
       email: "ruth@example.test",
       message: "For the roof",
       givenAt: new Date(1789000000 * 1000),
+      paymentRef: null,
     });
+  });
+
+  it("keeps the payment behind the checkout, which is what a refund names", () => {
+    const paid = { ...event, data: { object: { ...event.data.object, payment_intent: "pi_123" } } };
+    expect(readCheckout(paid)?.paymentRef).toBe("pi_123");
+  });
+
+  it("leaves a ticket checkout alone: a ticket is not a gift", () => {
+    const ticket = {
+      ...event,
+      data: { object: { ...event.data.object, metadata: { kind: "ticket", registration: "reg_1" } } },
+    };
+    expect(readCheckout(ticket)).toBeNull();
   });
 
   it("keeps nothing about the card, even though the event carried it", () => {

@@ -21,6 +21,10 @@ export const CAPABILITIES = [
   // trusted to do that — often whoever writes the newsletter — is a different
   // decision from whoever books the hall or uploads the sermon.
   { key: "manage_news", label: "Write news", hint: "Write, schedule and publish posts at /news, and notify members when one goes up" },
+  // Its own grant, like news: a plan is the church telling people what to read
+  // every day for a year, which is somebody's considered job — often whoever
+  // preaches the series it goes with — rather than whoever uploads videos.
+  { key: "manage_reading_plans", label: "Build reading plans", hint: "Write daily Bible reading plans and publish them at /plans" },
   { key: "view_audit_log", label: "View audit log", hint: "See the history of admin/editor actions" },
   // Its own capability rather than folded into managing users or plugins: a
   // key is standing machine access to the catalogue and, if the scope is
@@ -58,6 +62,7 @@ export const SITE_WIDE_ONLY_CAPABILITIES: CapabilityKey[] = [
   "manage_events",
   "moderate_prayer",
   "manage_news",
+  "manage_reading_plans",
   "manage_people",
   "run_checkin",
   "manage_giving",
