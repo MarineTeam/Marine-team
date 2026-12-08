@@ -12,7 +12,7 @@ wall it never asked for.
 | For the congregation | |
 | --- | --- |
 | `/` `/categories` `/series` `/videos` | the library |
-| `/search` | one search across titles, descriptions, transcripts and hymn text |
+| `/search` | one search across titles, descriptions, transcripts and hymn text — and, with Search by meaning, the moments in sermons that speak to a question |
 | `/services` | the running order for a service, and the hymns in it |
 | `/calendar` | the rota, for people with no account |
 | `/news` | what's happening — dated posts, with a feed at `/news/feed.xml` |
@@ -70,6 +70,48 @@ wall it never asked for.
   newest-first. If the exact pass finds no series or no videos, a
   typo-tolerant fuzzy pass runs as a fallback, ranking by Postgres trigram
   similarity so "chruch" still finds "Church" — see the technical note below.
+- **Search by meaning** (plugin, off until switched on) — under the search
+  results, "Moments in sermons": the places where a sermon speaks to what
+  was searched for, even in other words. "What do I do with worry" finds the
+  sermon that says "do not be anxious about your life", which a search for
+  the word "worry" never would.
+  - **Moments, not answers.** Each is a sermon, about where in it ("about
+    14 min in" — the link starts the video a little before), and a sentence
+    or two in the preacher's own words. Nothing is written on the church's
+    behalf: there is no summary and no answer to the question, because a
+    model speaking for a church's preaching is a different thing from
+    helping somebody find it.
+  - **Every quote is checked.** A model chooses the passages and quotes
+    them; each quote must appear in the transcript word for word (only
+    spacing, capitals and the shape of quotation marks are forgiven) or it
+    is replaced by the passage's own opening. Nothing on the screen was put
+    in a preacher's mouth.
+  - **Times are estimates.** Transcripts are text without timestamps, so a
+    moment's time is how far through the transcript its words fall, applied
+    to the video's length — close, not exact, and the screen says so.
+  - **How it finds them**: Claude suggests words a preacher might say about
+    the question; the newest sixty sermons whose transcripts use any of them
+    are cut into passages of about a minute; the thirty best-matching go to
+    Claude, which chooses up to six that genuinely speak to the question.
+    Draft, hidden and scheduled sermons are never read.
+  - **It waits to be asked.** A button, not part of every search: a fresh
+    search costs the church a few cents, and most searches are for a title
+    somebody already knows. Signed-in members only, 20 fresh searches an hour
+    each, and a daily ceiling for the whole site (`MEANING_SEARCH_DAILY_LIMIT`,
+    200 by default). An answer is kept for a week, so the same question —
+    however it is typed — costs nothing the second time and doesn't count;
+    a sermon taken down or a transcript corrected since is left out of a
+    kept answer rather than shown from a stale copy.
+  - **What leaves the building**: the question, and passages of transcripts
+    of published sermons, members-only ones included, are sent to Anthropic's
+    API. Nothing about who asked. The kept answers hold the question and
+    which passages were chosen, not who asked; the record used for the
+    hourly limit holds who and when, never what, and goes after a day.
+  - **Needs** `ANTHROPIC_API_KEY` and the Transcripts plugin — quoting
+    transcripts a church has chosen not to show would show them by another
+    door. Without either it isn't offered anywhere. When the model declines a
+    question or can't be reached, the member is told it isn't working just
+    now, never that nothing matched.
 - **Speakers** — an admin-managed directory of preachers/presenters
   (`/speakers`, `/speakers/[slug]`), attachable to a video from the video
   manager; a speaker's page lists their published, viewable videos.

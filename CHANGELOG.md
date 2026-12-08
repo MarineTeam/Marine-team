@@ -49,6 +49,19 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Search by meaning.** Under the ordinary search results, a signed-in
+  member can ask for the moments in sermons that speak to what they searched
+  for, even in other words — "what do I do with worry" finding the sermon
+  that says "do not be anxious" and "consider the lilies". What comes back is
+  the sermon, roughly where in it (the link starts the video there), and the
+  preacher's own words: never an answer written on the church's behalf.
+  Claude suggests words a preacher might use and chooses among passages the
+  transcripts give; every quote is checked word for word against the
+  transcript, and one that isn't there is replaced by the passage's own
+  opening. Answers are kept for a week, so a repeated question costs nothing;
+  each member has 20 fresh searches an hour and the site a daily ceiling
+  (`MEANING_SEARCH_DAILY_LIMIT`, 200 by default). Off until it is switched
+  on, and needs `ANTHROPIC_API_KEY` and the Transcripts plugin.
 - **Reading plans** at `/plans`: a passage or two a day, written by whoever
   has the new "Build reading plans" permission as one line a day in a text
   box, with a note for the day after `|` and `-` for a catch-up day. Members

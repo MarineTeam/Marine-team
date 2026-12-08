@@ -67,6 +67,15 @@ export const PLUGIN_META = [
     description: "Daily Bible reading plans at /plans — alongside a sermon series if you like — that members start, tick off at their own pace and get a morning nudge for.",
     defaultEnabled: false,
   },
+  // Off until somebody switches it on: it sends questions and passages of
+  // transcripts to a model, which a church should decide to do, and every
+  // fresh search costs a little. Needs ANTHROPIC_API_KEY and Transcripts.
+  {
+    slug: "meaning-search",
+    name: "Search by meaning",
+    description: "Finds the moments in sermons that speak to a question — \"what do I do with worry\" finding the sermon that says \"anxious\" — and shows the preacher's own words, never an answer written for them. Needs the Transcripts plugin and ANTHROPIC_API_KEY.",
+    defaultEnabled: false,
+  },
   // Off until somebody switches it on: it takes people's money, and needs a
   // payment account set up before it can do that.
   {

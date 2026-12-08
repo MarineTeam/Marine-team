@@ -219,6 +219,7 @@ model User {
   authorizedEmailsAdded AuthorizedEmail[]      @relation("AuthorizedEmailAddedBy")
   eventRegistrations    EventRegistration[]
   readingPlans          ReadingPlanEnrolment[]
+  meaningSearches       MeaningSearchUse[]
   formSubmissions       FormSubmission[]
   prayerRequests        PrayerRequest[]
   feedback              Feedback[]
@@ -4561,4 +4562,42 @@ model ReadingPlanDone {
   doneAt      DateTime             @default(now())
 
   @@id([enrolmentId, day])
+}
+
+/// A search by meaning already answered: the question, and the moments in
+/// sermons chosen for it.
+///
+/// Kept so that asking the same thing again — the same verse in a sermon
+/// series, the same worry in a hard week — costs nothing and comes back at
+/// once. Not linked to whoever asked: the question is kept, the person isn't.
+///
+/// `moments` holds only `{ videoId, quote }`. Everything else — the title,
+/// whether the viewer may see it, where in the sermon it falls — is worked
+/// out again from the video each time it is read, so a sermon taken down
+/// or a transcript corrected is never answered from a stale copy.
+model MeaningSearch {
+  id        String   @id @default(cuid())
+  /// The question as `questionKey` folds it, so "Worry?" and "worry" share.
+  key       String   @unique
+  question  String
+  moments   Json
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// That somebody ran a search by meaning, and when — not what they asked.
+///
+/// Only for the limits: each fresh search costs the church a call to the
+/// model, so a person has an hourly allowance and the site a daily one.
+/// Rows older than a day are no use to either and are deleted as new ones
+/// are written.
+model MeaningSearchUse {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }

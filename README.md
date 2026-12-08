@@ -36,6 +36,7 @@ quietly.
 | Text messages | `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` + `TWILIO_FROM`, or `SMS_WEBHOOK_URL` |
 | Web push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 | Automatic transcription | `TRANSCRIBE_API_URL` |
+| Search by meaning | `ANTHROPIC_API_KEY` (and the Transcripts plugin on) |
 | Importing from YouTube / Vimeo | `YOUTUBE_API_KEY` / `VIMEO_ACCESS_TOKEN` |
 | Rotas from a spreadsheet | a Google service account (see the Schedules section) |
 | Scheduled jobs | `CRON_SECRET` |
@@ -375,6 +376,12 @@ quietly.
     `manage_reading_plans`): a passage or two a day, ticked off in any
     order, with one nudge each morning. Starts switched off, since it adds a
     menu link and a daily notification. See FEATURES.md → Reading plans.
+  - **Search by meaning** (on `/search`): the moments in sermons that speak
+    to a question, in the preacher's own words, found with Claude. Starts
+    switched off — it sends questions and transcript passages to a model,
+    and a fresh search costs a little — and isn't offered without
+    `ANTHROPIC_API_KEY` and the Transcripts plugin. See FEATURES.md →
+    Search by meaning.
   - **Tell us** (`/feedback`, answered at `/admin/feedback` under
     `manage_plugins`): report a problem or suggest something, and hear what
     happened. Comes with the app's first error page, which offers a report
@@ -743,6 +750,23 @@ quietly.
   never become a gift. Holds are let go by the checkout closing, the next
   sign-up, anybody opening the event or pay page, and a nightly backstop at
   `/api/cron/ticket-holds`.
+- **Search by meaning keeps the model to choosing, never writing**
+  (`lib/meaning-search.ts` for the rules, `lib/meaning-search-api.ts` for the
+  two calls, `lib/meaning-search-query.ts` for the rest). Claude suggests
+  terms (`effort: "low"`); the trigram index finds the newest transcripts
+  using any of them; `pickCandidates` cuts those into passages and keeps the
+  best thirty by distinct terms matched; Claude names passages by ref and
+  quotes them (`effort: "medium"`), both replies parsed against a schema.
+  `momentsFrom` ignores a ref it didn't offer, and `verifiedQuote` keeps a
+  quote only if it is in the passage, returning the transcript's text rather
+  than the model's. A refusal, a cut-off or an unparseable reply is an error,
+  never an empty answer — "nothing found" must mean nothing was found — and
+  Opus 5.5 is asked with the server-side fallback, so a question about abuse
+  or self-harm declined by a safety check is re-run rather than lost.
+  `MeaningSearch` keeps `{ videoId, quote }` only; title, visibility and time
+  are worked out from the video on every read, so a kept answer can't show a
+  sermon taken down since. Transcripts have no timestamps, so the time is the
+  quote's position in the text times the duration, less `LEAD_SECONDS`.
 - **A reading plan is days, not dates** (`lib/reading-plans.ts` for the
   rules, `lib/reading-plans-query.ts` for the database). `ReadingPlanDay` is
   keyed by `[planId, day]` and a tick (`ReadingPlanDone`) by
