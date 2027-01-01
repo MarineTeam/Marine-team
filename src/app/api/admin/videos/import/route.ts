@@ -4,11 +4,16 @@ import { prisma } from "@/lib/db";
 import { errorResponse } from "@/lib/api-guard";
 import { ensureStaff, ensureContentAccess } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
-import { bunnyGetStreamVideo, mapBunnyStreamStatus } from "@/lib/bunny";
+import { bunnyGetStreamVideo, isBunnyVideoId, mapBunnyStreamStatus } from "@/lib/bunny";
 
 const importSchema = z
   .object({
-    bunnyVideoId: z.string().min(1),
+    // Checked here as well as in lib/bunny so a mistyped id is a 400 that
+    // says what's wrong, not a 500 from deeper down.
+    bunnyVideoId: z
+      .string()
+      .trim()
+      .refine(isBunnyVideoId, "That isn't a Bunny Stream video ID. It looks like 0a1b2c3d-4e5f-6789-abcd-ef0123456789."),
     title: z.string().min(1),
     slug: z
       .string()

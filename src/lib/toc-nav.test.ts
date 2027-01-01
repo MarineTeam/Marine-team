@@ -111,6 +111,16 @@ describe("hymnNumberOf", () => {
   it("refuses a zero, which no hymnal prints", () => {
     expect(hymnNumberOf("0. Nothing")).toBeNull();
   });
+
+  // Labels come from uploaded PDFs. The old pattern's time grew with the
+  // square of a run of leading spaces: this one took well over ten seconds.
+  it("says no quickly to a label of nothing but spaces", () => {
+    const label = " ".repeat(100_000) + "x";
+    const started = performance.now();
+    expect(hymnNumberOf(label)).toBeNull();
+    expect(hymnNumberOf(" ".repeat(100_000) + "hymn" + " ".repeat(100_000) + "x")).toBeNull();
+    expect(performance.now() - started).toBeLessThan(250);
+  });
 });
 
 describe("findHymnIndex", () => {
@@ -155,5 +165,10 @@ describe("hymnLabelWithout", () => {
 
   it("keeps a label that is nothing but its number", () => {
     expect(hymnLabelWithout("214", 214)).toBe("214");
+  });
+
+  it("looks past leading space, as hymnNumberOf does", () => {
+    expect(hymnLabelWithout("   214 Amazing Grace", 214)).toBe("Amazing Grace");
+    expect(hymnLabelWithout("  No. 12 Rock of Ages", 12)).toBe("Rock of Ages");
   });
 });

@@ -4,11 +4,12 @@ import {
   canApprove,
   cleanDeviceName,
   CODE_ALPHABET,
+  CODE_LENGTH,
   formatUserCode,
   isWellFormedUserCode,
   normalizeUserCode,
   pollAnswer,
-  userCodeFromBytes,
+  userCodeFrom,
 } from "./tv-pairing";
 
 /**
@@ -66,12 +67,31 @@ describe("isWellFormedUserCode", () => {
   });
 });
 
-describe("userCodeFromBytes", () => {
-  it("only ever produces characters from the alphabet", () => {
+describe("userCodeFrom", () => {
+  it("asks for one pick per character, each from the whole alphabet", () => {
+    const sizes: number[] = [];
+    const code = userCodeFrom((size) => {
+      sizes.push(size);
+      return 0;
+    });
+    expect(code).toBe(CODE_ALPHABET[0].repeat(CODE_LENGTH));
+    expect(sizes).toEqual(Array(CODE_LENGTH).fill(CODE_ALPHABET.length));
+  });
+
+  it("maps every pick to its own character, so each is equally likely", () => {
+    // If the picks are uniform the characters are: no character is reached
+    // by two picks, and none is left unreachable.
+    const reached = new Set<string>();
+    for (let index = 0; index < CODE_ALPHABET.length; index += 1) {
+      reached.add(userCodeFrom(() => index)[0]);
+    }
+    expect(reached.size).toBe(CODE_ALPHABET.length);
+  });
+
+  it("only ever produces well-formed codes", () => {
     for (let seed = 0; seed < 250; seed += 7) {
-      const code = userCodeFromBytes(
-        new Uint8Array([seed, seed + 1, seed + 2, seed + 3, seed + 4, seed + 5]),
-      );
+      let step = seed;
+      const code = userCodeFrom((size) => (step += 5) % size);
       expect(isWellFormedUserCode(code)).toBe(true);
     }
   });

@@ -5,6 +5,12 @@ on:
   push:
     branches: [main]
 
+# The job only reads the code and runs checks on it. Without this the token
+# GitHub hands every step gets the repository's default permissions, which
+# can include writing to it.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest

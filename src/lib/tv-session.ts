@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type { User } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { CODE_TTL_MS, cleanDeviceName, userCodeFromBytes } from "@/lib/tv-pairing";
+import { CODE_TTL_MS, cleanDeviceName, userCodeFrom } from "@/lib/tv-pairing";
 
 /**
  * The database side of signing a television in.
@@ -47,7 +47,7 @@ export async function startPairing(
   const expiresAt = new Date(Date.now() + CODE_TTL_MS);
 
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    const userCode = userCodeFromBytes(crypto.randomBytes(8));
+    const userCode = userCodeFrom((size) => crypto.randomInt(size));
     const taken = await prisma.tvDevice.findUnique({ where: { userCode } });
     // A code from an expired pairing is free again: keeping six characters
     // reserved for ever would exhaust a small alphabet in a few years.
