@@ -372,7 +372,10 @@ function readToc(book) {
  * front of one. Kept in step by hand, like everything else in this file.
  */
 function hymnNumberOf(label) {
-  const match = /^\s*(?:hymn|hymn\s+no\.?|no\.?|#)?\s*(\d{1,4})(?![\d])/i.exec(label || "");
+  // Trimmed first rather than matched with a leading \s*, as in
+  // lib/toc-nav.ts: the two ways of matching a run of spaces made a long
+  // one take seconds to refuse.
+  const match = /^(?:hymn|hymn\s+no\.?|no\.?|#)?\s*(\d{1,4})(?![\d])/i.exec((label || "").trimStart());
   if (!match) return null;
   const number = Number(match[1]);
   return number >= 1 ? number : null;
