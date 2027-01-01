@@ -64,6 +64,16 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Next steps for newcomers.** The church writes its path — a newcomers'
+  lunch, coffee with a pastor, a small group, serving, membership — and puts
+  newcomers on it at `/admin/next-steps`. Most steps tick themselves from
+  records the app already keeps: an account, signing up for a chosen event,
+  joining a small group, a rota, the membership roll. Ticks are never taken
+  away by the app, and steps can be done in any order. A step can say how
+  long somebody may sit on it; after that a follow-up goes to whoever is
+  walking with them, and closes itself once they move on. A bar chart shows
+  how far the people who started reached, counting those who stopped. A
+  newcomer sees their own path at `/next-steps`. Off until it is switched on.
 - **Members' meetings** at `/meetings`. The secretary calls a meeting for
   the members on the roll on a chosen day, and the notice goes to each of
   them with the agenda and papers, naming those with no account whose notice

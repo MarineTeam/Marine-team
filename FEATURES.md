@@ -22,6 +22,7 @@ wall it never asked for.
 | `/groups` | small groups |
 | `/plans` | Bible reading plans: a passage a day, ticked off as you go |
 | `/signups` | sign-up sheets and meal trains: who is doing what |
+| `/next-steps` | a newcomer's own path into church life, and where they are on it |
 | `/meetings` | members' meetings: the notice and papers, apologies and proxies, voting, and the minutes |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
@@ -40,6 +41,7 @@ wall it never asked for.
 | `/admin/broadcasts` | one message to everybody |
 | `/admin/reading-plans` | writing reading plans, one line a day |
 | `/admin/signups` | sign-up sheets and meal trains, and who has put their name down |
+| `/admin/next-steps` | the newcomers' path, who is on it, and how far people get |
 | `/admin/meetings` | calling a members' meeting, the register and quorum, opening and closing votes, the minutes |
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/retention` | how long each kind of personal record is kept |
@@ -1605,6 +1607,49 @@ Turning what the app knows into something a person does, at
 - The office sees the queue. Everybody else sees only what is theirs — a
   follow-up names somebody and often says why they are being rung.
 
+## Next steps for newcomers (`/admin/next-steps`)
+
+The path a church walks newcomers along — come to a newcomers' lunch, have
+coffee with a pastor, join a small group, start serving, become a member —
+and where each newcomer is on it (the **Next steps for newcomers** plugin,
+off until switched on). Kept by whoever has "Manage households", since
+newcomers are people on the same list, most of them with no account yet.
+
+- **One path, in order, written by the church.** Each step has a name, a
+  line for the newcomer about what it is, and how it's ticked: by hand, or
+  by the app when somebody makes an account, signs up for a chosen event (or
+  any event), joins a small group, goes on a rota, or comes onto the
+  membership roll.
+- **Most steps tick themselves.** Every night, and whenever the page is
+  opened, the app ticks what the records show. A step reached stays
+  reached: somebody who joined a group and left it did join a group, and
+  cancelling a lunch booking doesn't untick the lunch. Only a person can take
+  a tick away.
+- **Any order.** People join a group before the lunch all the time. Where
+  somebody *is* is the first step not yet done; everything they've done
+  after it stays ticked. Somebody put on the path who has already done
+  things gets those ticked straight away.
+- **A stall becomes a follow-up.** A step can say how many days somebody may
+  sit on it. Counted from the last step they did — not from when they
+  started, so three steps in a month and a pause at the fourth isn't months
+  of being stuck. The follow-up goes to whoever is walking with them, one per
+  person per step, and it closes itself, saying why, once they do the step,
+  finish, stop, or come off the path: a card about a problem that has solved
+  itself teaches people to stop reading cards. Needs the Follow-ups plugin;
+  without it the stall still shows on the page.
+- **Stopping is kept.** Moved away, settled at another church: somebody can
+  be stopped with a reason, and brought back. They stay in the figures,
+  because a funnel that forgets the people who drifted away flatters the
+  path. Taking somebody off the path altogether deletes their ticks but never
+  the person.
+- **How far people get.** A bar for each step: how many of the people who
+  started in the last three, six or twelve months (or ever) reached it, with
+  how many finished and how many stopped.
+- **The newcomer's own page.** Somebody on the path with an account sees it
+  at `/next-steps` — what they've done, and what the next step means — and
+  their profile points there until they've finished. Nobody else has the
+  page. Their place on the path is in their data download.
+
 ## Rooms and resources
 
 What is booked and when, at `/admin/resources`.
@@ -2722,7 +2767,7 @@ link.
 
 ## Scheduled jobs
 
-All fourteen share one `CRON_SECRET` bearer-token guard, and in production an
+All fifteen share one `CRON_SECRET` bearer-token guard, and in production an
 unset secret makes them answer 503 rather than run unguarded. Times are the
 ones in `vercel.json`.
 
@@ -2749,6 +2794,10 @@ ones in `vercel.json`.
   cards, first-time registrations, people quietly missing from their group.
   Idempotent by source and reference, so running it twice raises nothing twice
   and a dismissed card never comes back.
+- `/api/cron/next-steps` (05:10): ticks the newcomers' path from what the
+  records show, raises a follow-up for anybody who has sat on a step too
+  long, and closes the cards nobody needs any more. Keyed on (newcomer, step)
+  both ways, so running it twice changes nothing.
 - `/api/cron/sync-schedules` (05:30): imports every Google Sheets schedule
   whose interval has elapsed. Only schedules actually due are touched, so
   running it more often costs one query and no Google API calls.

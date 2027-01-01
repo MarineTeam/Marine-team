@@ -381,6 +381,10 @@ quietly.
     against, and meal trains for a family, with the delivery details shown
     only to whoever is bringing food. Starts switched off. See FEATURES.md →
     Sign-up sheets and meal trains.
+  - **Next steps for newcomers** (`/admin/next-steps` under
+    `manage_people`, and `/next-steps` for the newcomer): a path that ticks
+    itself from groups, rotas, events and the roll, raising follow-ups on a
+    stall. Starts switched off. See FEATURES.md → Next steps for newcomers.
   - **Members' meetings** (`/meetings`, run at `/admin/meetings` under
     `run_meetings`): notice to the roll, apologies and proxies, the quorum,
     secret ballots alongside hands in the room, results and minutes. Starts
@@ -777,6 +781,16 @@ quietly.
   are worked out from the video on every read, so a kept answer can't show a
   sermon taken down since. Transcripts have no timestamps, so the time is the
   quote's position in the text times the duration, less `LEAD_SECONDS`.
+- **A newcomer's path is ticked, never unticked, by the app**
+  (`lib/next-steps.ts` for the rules, `lib/next-steps-query.ts` for the
+  database). `refresh()` gathers evidence for everybody still on the path in
+  a handful of queries (`evidenceFor`) and adds `NextStepDone` rows with
+  `createMany({ skipDuplicates })`, keyed on `[newcomerId, stepId]`; nothing
+  but `setTick(…, false)` deletes one. `stallOf` measures from the latest
+  tick or `startedOn`. Stall cards are `FollowUp`s with source `NEXT_STEP`
+  and `sourceRef` `newcomerId:stepId`, so the existing unique index makes
+  them one per person per step; `settleCards()` closes open ones whose step
+  is done or whose newcomer has finished, stopped or gone.
 - **A ballot is two writes that can't be matched** (`lib/meetings.ts` for the
   rules, `lib/meetings-query.ts` for the database). `castVote` inserts a
   `BallotCast` — motion, member, whether by proxy, and nothing else — and adds
@@ -1248,6 +1262,9 @@ a different minute so two never share a run. Among them:
   `/api/cron/broadcasts` overnight, since a weekly email is a kind of
   broadcast. Safe to run twice: `@@unique([kind, weekOf])` on `Broadcast`
   means a second run carries on with this week's instead of starting another.
+- `/api/cron/next-steps`, 05:10 UTC. Ticks the newcomers' path from the
+  records, raises follow-ups for stalls and closes the ones nobody needs.
+  Does nothing with the plugin off; safe to run twice.
 - `/api/cron/signup-reminders`, 16:10 UTC. Reminds everybody with a place
   on a sign-up slot dated tomorrow. Does nothing with the plugin off; safe to
   run twice.

@@ -1,6 +1,7 @@
 import type { User } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { meetingsExport } from "@/lib/meetings-query";
+import { nextStepsExport } from "@/lib/next-steps-query";
 import { standingIn, canSeeAddress } from "@/lib/groups";
 import { EXPORT_FORMAT_VERSION, pushServiceOf } from "@/lib/data-export";
 
@@ -657,6 +658,9 @@ export async function buildExport(user: User, at = new Date()) {
      * anywhere to give. See lib/meetings-query.ts.
      */
     meetings: await meetingsExport(userId),
+
+    /** Their place on the newcomers' path, if the church put them on it: when, and which steps are done. */
+    nextSteps: await nextStepsExport(userId),
 
     /** Places they took on sign-up sheets and meal trains. */
     signups: signupEntries.map((row) => ({

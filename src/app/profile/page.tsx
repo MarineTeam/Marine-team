@@ -8,11 +8,14 @@ import {
   SettingsIcon,
   SparkleIcon,
   StarIcon,
+  StepsIcon,
 } from "@/components/icons";
 import { getCurrentUser } from "@/lib/current-user";
 import { getUnreadNotificationCount } from "@/lib/inbox";
 import { getDownloadAccessSummary } from "@/lib/downloads";
 import { getBranding } from "@/lib/branding";
+import { myNextSteps } from "@/lib/next-steps-query";
+import { isPluginEnabled } from "@/lib/plugins";
 
 /**
  * The account hub: what's waiting, and the way into each section.
@@ -41,9 +44,22 @@ export default async function ProfileOverviewPage() {
       getDownloadAccessSummary(user),
       getBranding(),
     ]);
+  // Only for somebody the church is walking along its newcomers' path.
+  const path = (await isPluginEnabled("next-steps")) ? await myNextSteps(user) : null;
+  const nextStep = path && !path.finished ? path.steps.find((step) => step.id === path.currentId) : null;
 
   return (
     <div className="space-y-6">
+      {nextStep && (
+        <ListGroup label="Getting settled">
+          <ListRow
+            href="/next-steps"
+            icon={<StepsIcon className="h-5 w-5" />}
+            label="Your next steps"
+            value={nextStep.title}
+          />
+        </ListGroup>
+      )}
       <ListGroup label="This device">
         <ListRow
           href="/profile/inbox"

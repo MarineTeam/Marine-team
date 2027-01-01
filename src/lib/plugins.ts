@@ -84,6 +84,14 @@ export const PLUGIN_META = [
     description: "Slots with places that members put their names against — bring a dessert, set up chairs — and meal trains for a family going through something, with the address shown only to whoever is bringing food.",
     defaultEnabled: false,
   },
+  // Off until switched on: it raises follow-ups by itself, and a path is worth
+  // agreeing as a church before the app starts walking people along it.
+  {
+    slug: "next-steps",
+    name: "Next steps for newcomers",
+    description: "A path for newcomers — a lunch, a small group, serving, membership — that ticks itself off from what the app already knows, raises a follow-up when somebody stalls, and shows how far people get.",
+    defaultEnabled: false,
+  },
   // Off until switched on: a church needs its membership roll kept here before
   // the app can say who may vote, and a constitution's rules set up.
   {

@@ -198,6 +198,7 @@ model User {
   /// person — see Person.
   person                Person?
   followUps             FollowUp[]             @relation("FollowUpAssignee")
+  newcomersGuided       Newcomer[]             @relation("NewcomerGuide")
   smsMessages           SmsMessage[]
   groupAssignments      GroupAssignment[]
   ratings               Rating[]
@@ -2073,6 +2074,7 @@ model Person {
   proxiesGiven        MeetingProxy[]        @relation("ProxyGrantor")
   proxiesHeld         MeetingProxy[]        @relation("ProxyHolder")
   ballotsCast         BallotCast[]
+  newcomer            Newcomer?
 
   /// The import that created this, so undoing the import removes exactly
   /// what it added. Null for anything typed in. See lib/csv-import.ts.
@@ -2290,6 +2292,7 @@ model Event {
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
   registrations EventRegistration[]
+  nextSteps     NextStep[]
   bookings      ResourceBooking[]
   payments      TicketPayment[]
 
@@ -3416,6 +3419,8 @@ enum FollowUpSource {
   CLEARANCE
   /// Somebody typed it in.
   MANUAL
+  /// A newcomer has sat on one of the next steps longer than it allows.
+  NEXT_STEP
 }
 
 enum FollowUpStatus {
@@ -4862,4 +4867,88 @@ model MotionTally {
   count    Int    @default(0)
 
   @@id([motionId, answer])
+}
+
+/// One step on the path the church walks newcomers along: come to a
+/// newcomers' lunch, join a small group, start serving, become a member. One
+/// path for the whole church, in order. The rules are in lib/next-steps.ts.
+model NextStep {
+  id             String        @id @default(cuid())
+  position       Int           @default(0)
+  title          String
+  /// What it means and how to do it, shown to the newcomer.
+  detail         String?
+  /// How the app knows it's done without anybody ticking it.
+  check          NextStepCheck @default(MANUAL)
+  /// For an EVENT step, the event that counts. None: any event.
+  event          Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  eventId        String?
+  /// Days somebody may sit on this step before a follow-up is raised. None:
+  /// never — some steps take as long as they take.
+  nudgeAfterDays Int?
+
+  done NextStepDone[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([position])
+}
+
+enum NextStepCheck {
+  /// Ticked by whoever is walking with them.
+  MANUAL
+  /// Has an account here.
+  ACCOUNT
+  /// Signed up for the step's event, or any event.
+  EVENT
+  /// An active member of a small group.
+  GROUP
+  /// On a rota.
+  SERVING
+  /// On the membership roll.
+  MEMBER
+}
+
+/// Somebody on the path. A person, not an account: most newcomers have none
+/// to begin with.
+model Newcomer {
+  id        String   @id @default(cuid())
+  person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personId  String   @unique
+  startedOn DateTime @db.Date
+  /// How they came: "connect card", "first event", or whatever was typed.
+  cameBy    String?
+  /// Whoever is walking with them, if anybody has said.
+  guide     User?    @relation("NewcomerGuide", fields: [guideId], references: [id], onDelete: SetNull)
+  guideId   String?
+
+  /// Every step done. Set by the app, never typed.
+  finishedOn DateTime? @db.Date
+  /// Moved away, settled elsewhere, not interested. Kept, so the funnel
+  /// counts them as people who started rather than forgetting them.
+  stoppedOn  DateTime? @db.Date
+  stoppedWhy String?
+
+  done NextStepDone[]
+
+  createdByEmail String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([startedOn])
+  @@index([guideId])
+}
+
+model NextStepDone {
+  newcomer   Newcomer @relation(fields: [newcomerId], references: [id], onDelete: Cascade)
+  newcomerId String
+  step       NextStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  stepId     String
+  doneOn     DateTime @db.Date
+  /// "auto" when the app saw it happen, otherwise who ticked it.
+  by         String
+
+  @@id([newcomerId, stepId])
+  @@index([stepId])
 }

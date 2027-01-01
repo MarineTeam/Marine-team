@@ -87,6 +87,7 @@ describe("adminGroupsFor", () => {
     expect(hrefs({ ...NOTHING, canManageReadingPlans: true })).toContain("/admin/reading-plans");
     expect(hrefs({ ...NOTHING, canManageSignups: true })).toContain("/admin/signups");
     expect(hrefs({ ...NOTHING, canRunMeetings: true })).toContain("/admin/meetings");
+    expect(hrefs({ ...NOTHING, canManagePeople: true })).toContain("/admin/next-steps");
     expect(hrefs({ ...NOTHING, canManageNews: true })).not.toContain("/admin/reading-plans");
     expect(hrefs({ ...NOTHING, canManageNews: true })).not.toContain("/admin/events");
     expect(hrefs({ ...NOTHING, canManageEvents: true })).not.toContain("/admin/news");

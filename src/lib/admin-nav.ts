@@ -157,6 +157,9 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // The roll is the same sort of list as the household records and is kept
       // by the same person, so it shares their grant.
       { href: "/admin/membership", label: "Membership roll", visible: (a) => a.canManagePeople },
+      // Walking newcomers along the church's path: pastoral work on the same
+      // people list, so it shares the grant.
+      { href: "/admin/next-steps", label: "Next steps", visible: (a) => a.canManagePeople },
       // The meetings the roll votes in, run by the secretary.
       { href: "/admin/meetings", label: "Members' meetings", visible: (a) => a.canRunMeetings },
       // Bringing those records in from elsewhere: people and the roll for
