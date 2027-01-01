@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api-guard";
 import { logAudit } from "@/lib/audit";
 import { cancelRegistration, notifyPromoted } from "@/lib/events";
+import { closeCheckout } from "@/lib/payments-api";
 import { ensureCapability, ensureStaff } from "@/lib/permissions";
 
 /**
@@ -24,6 +25,7 @@ export async function DELETE(
       userId: user.id,
       isStaff: true,
     });
+    if (cancelled.checkoutId) await closeCheckout(cancelled.checkoutId);
     await notifyPromoted(promoted);
     await logAudit(user.email, "delete", "event-registration", cancelled.id, cancelled.name);
     return NextResponse.json({ ok: true, promoted: promoted.length });

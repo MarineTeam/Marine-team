@@ -26,6 +26,7 @@ export const es: Messages = {
     home: "Inicio",
     search: "Buscar",
     news: "Noticias",
+    readingPlans: "Planes de lectura",
     live: "En directo",
     services: "Cultos",
     events: "Eventos",
@@ -127,6 +128,15 @@ export const es: Messages = {
     yourEvents: "Tus eventos",
     yourEventsSubtitle: "A lo que te has apuntado.",
     notSignedUp: "No te has apuntado a nada.",
+    pricePerPlace: "{amount} por plaza",
+    bookAndPay: "Reservar y pagar {amount}",
+    payNow: "Pagar {amount}",
+    placeHeld: "Te guardamos la plaza hasta {time}.",
+    placeHeldShort: "Plaza reservada: paga para confirmarla",
+    youreBooked: "Tienes plaza.",
+    paidWaitlist: "Si se libera una plaza, te la guardaremos y te enviaremos un enlace para pagar.",
+    cancelPaid: "¿Cancelar tu plaza? Los reembolsos dependen de los organizadores, que verán que has cancelado.",
+    paidPlaceFixed: "Reservada y pagada. Para cambiar cuántos venís, habla con los organizadores.",
   },
 
   forms: {

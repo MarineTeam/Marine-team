@@ -1,11 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { RegistrationState } from "@/lib/events";
 import { format, type Messages } from "@/lib/i18n";
+import { amountFor, ticketMoney } from "@/lib/tickets";
 
-type Mine = { id: string; status: string; guests: number; name: string } | null;
+type Mine = {
+  id: string;
+  status: string;
+  guests: number;
+  name: string;
+  /** For a held place: where to pay, and until when it's held. */
+  payPath?: string | null;
+  heldUntil?: string | null;
+  /** What the place cost, when it cost anything. */
+  owes?: number | null;
+} | null;
 
 /**
  * The sign-up form, and the answer.
@@ -14,6 +26,10 @@ type Mine = { id: string; status: string; guests: number; name: string } | null;
  * name on a door list is often not the name on an account ("Liz", not
  * "Elizabeth Okonkwo"), and the address a reminder should go to is often not
  * the one they log in with. Both are prefilled, so agreeing takes no typing.
+ *
+ * On a paid event the button holds a place and goes straight to the payment
+ * page; the price shown is the whole amount, guests included, so the number
+ * on the button is the number on the card statement.
  */
 export function EventSignup({
   slug,
@@ -22,6 +38,8 @@ export function EventSignup({
   message,
   mine,
   defaults,
+  price = null,
+  paymentsOff = false,
   t,
 }: {
   slug: string;
@@ -29,6 +47,10 @@ export function EventSignup({
   maxGuests: number;
   message: string;
   mine: Mine;
+  /** Pence a place; null for a free event. */
+  price?: number | null;
+  /** A paid event that can't take payments right now. */
+  paymentsOff?: boolean;
   defaults: { name: string; email: string } | null;
   /** Passed in rather than resolved here: the locale lives in a cookie the
       server has already read, and a client component reading it again would
@@ -59,6 +81,13 @@ export function EventSignup({
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Couldn't sign you up.");
+      if (body.status === "HELD") {
+        // Straight to the payment page. If that couldn't be opened, the pay
+        // page can try again — the place is held either way.
+        if (typeof body.checkoutUrl === "string") window.location.assign(body.checkoutUrl);
+        else router.push(body.payPage);
+        return;
+      }
       setDone(body.status === "GOING" ? t.youreSignedUp : t.youreWaiting);
       router.refresh();
     } catch (thrown) {
@@ -69,7 +98,7 @@ export function EventSignup({
   }
 
   async function cancel() {
-    if (!window.confirm("Cancel your place?")) return;
+    if (!window.confirm(price !== null && mine?.owes ? t.cancelPaid : "Cancel your place?")) return;
     setBusy(true);
     setError(null);
     try {
@@ -89,10 +118,28 @@ export function EventSignup({
   if (mine && !done) {
     return (
       <div className="space-y-2 rounded-lg border border-sep p-4">
-        <p className="text-sm font-medium text-ink">
-          {mine.status === "GOING" ? `✓ ${t.youreSignedUp}` : t.youreWaiting}
-          {mine.guests > 0 && ` Bringing ${mine.guests}.`}
-        </p>
+        {mine.status === "HELD" ? (
+          <>
+            <p className="text-sm font-medium text-ink">
+              {format(t.placeHeld, { time: mine.heldUntil ?? "" })}
+              {mine.guests > 0 && ` Bringing ${mine.guests}.`}
+            </p>
+            {mine.payPath && (
+              <Link
+                href={mine.payPath}
+                className="btn-primary inline-block rounded-md px-4 py-2 text-sm text-white"
+              >
+                {format(t.payNow, { amount: ticketMoney(mine.owes ?? 0) })}
+              </Link>
+            )}
+          </>
+        ) : (
+          <p className="text-sm font-medium text-ink">
+            {mine.status === "GOING" ? `✓ ${price !== null && mine.owes ? t.youreBooked : t.youreSignedUp}` : t.youreWaiting}
+            {mine.guests > 0 && ` Bringing ${mine.guests}.`}
+          </p>
+        )}
+        {mine.status === "WAITLIST" && price !== null && <p className="text-xs text-sec">{t.paidWaitlist}</p>}
         <button
           onClick={cancel}
           disabled={busy}
@@ -113,12 +160,23 @@ export function EventSignup({
     return <p className="rounded-lg border border-dashed border-sep p-4 text-sm text-sec">{message}</p>;
   }
 
+  if (paymentsOff) {
+    return (
+      <p className="rounded-lg border border-dashed border-sep p-4 text-sm text-sec">
+        Booking is paused because paying online isn&apos;t available at the moment. The church office can book you in.
+      </p>
+    );
+  }
+
+  const total = price !== null ? ticketMoney(amountFor(price, guests)) : null;
+
   return (
     <form onSubmit={submit} className="space-y-3 rounded-lg border border-sep p-4">
       <p className="text-sm font-medium text-ink">
         {state === "waitlist-only" ? t.joinWaitingList : t.signUp}
       </p>
       {message && <p className="text-xs text-sec">{message}</p>}
+      {price !== null && state === "waitlist-only" && <p className="text-xs text-sec">{t.paidWaitlist}</p>}
 
       <label className="block text-sm">
         <span className="text-sec">{t.yourName}</span>
@@ -175,8 +233,19 @@ export function EventSignup({
         disabled={busy}
         className="btn-primary rounded-md px-4 py-2 text-sm text-white disabled:opacity-60"
       >
-        {busy ? "…" : state === "waitlist-only" ? t.joinWaitingList : t.signMeUp}
+        {busy
+          ? "…"
+          : state === "waitlist-only"
+            ? t.joinWaitingList
+            : total
+              ? format(t.bookAndPay, { amount: total })
+              : t.signMeUp}
       </button>
+      {total && state !== "waitlist-only" && (
+        <p className="text-xs text-ter">
+          You pay on the payment processor&apos;s own page. Your card details never reach the church&apos;s app.
+        </p>
+      )}
       {error && <p className="text-xs text-red-600">{error}</p>}
     </form>
   );

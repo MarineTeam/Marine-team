@@ -1,11 +1,13 @@
 import type { Broadcast, BroadcastAudience, BroadcastChannel } from "@prisma/client";
 import { planDelivery, type Candidate, type Plan } from "@/lib/broadcast";
 import { prisma } from "@/lib/db";
-import { sendEmail } from "@/lib/email";
+import { sendEmailMessage } from "@/lib/email";
+import { escapeHtml, paragraphsHtml } from "@/lib/email-html";
 import { getDisplayName } from "@/lib/profile";
 import { sendDigestToUser } from "@/lib/push";
 import { normalizePhone, SmsError } from "@/lib/sms";
 import { sendSms, smsConfig } from "@/lib/sms-send";
+import { sendWeeklyCopy } from "@/lib/weekly-email-query";
 
 /**
  * Resolving an audience, and working through it.
@@ -197,8 +199,26 @@ export async function sendNextBatch(
     attempted += 1;
 
     try {
-      if (recipient.channel === "EMAIL") {
-        await sendEmail(recipient.address, broadcast.subject, broadcast.body);
+      if (broadcast.kind === "WEEKLY") {
+        // Each copy is put together for its reader — their rota is in it —
+        // and one with nothing in it for them is skipped rather than sent.
+        if ((await sendWeeklyCopy(recipient, broadcast)) === "skipped") {
+          await prisma.broadcastRecipient.update({
+            where: { id: recipient.id },
+            data: { status: "SKIPPED", error: "Nothing for them this week, or they turned it off." },
+          });
+          continue;
+        }
+      } else if (recipient.channel === "EMAIL") {
+        // Reports a refusal rather than swallowing it, so the failures list
+        // after a send is true; and keeps the message's paragraphs, which a
+        // single <p> collapsed into one line.
+        await sendEmailMessage({
+          to: recipient.address,
+          subject: broadcast.subject,
+          html: `<h2>${escapeHtml(broadcast.subject)}</h2>\n${paragraphsHtml(broadcast.body)}`,
+          text: `${broadcast.subject}\n\n${broadcast.body}`,
+        });
       } else if (recipient.channel === "SMS") {
         if (!sms) throw new SmsError("Texting isn't set up on this site.");
         // The subject leads the text so a message from a church reads like

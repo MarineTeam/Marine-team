@@ -51,6 +51,39 @@ export const PLUGIN_META = [
   // On from the start, unlike News: it shows nobody an empty page, and its
   // queue surfaces on the admin overview where somebody already looks.
   { slug: "feedback", name: "Tell us", description: "Lets anyone report a problem or suggest an idea at /feedback — with the error's details attached when something breaks — and tells them what happened once it's dealt with." },
+  // Off until somebody switches it on: it writes to every member, every week,
+  // and that should be somebody's decision rather than a deploy's.
+  {
+    slug: "weekly-email",
+    name: "Weekly email",
+    description: "\"This week at …\" — the week's news, what's coming up, new sermons and each member's own rota, emailed on the day you choose.",
+    defaultEnabled: false,
+  },
+  // Off until somebody switches it on, like News: it puts a link in the menu,
+  // and a link to a page with no plans on it is worse than no link.
+  {
+    slug: "reading-plans",
+    name: "Reading plans",
+    description: "Daily Bible reading plans at /plans — alongside a sermon series if you like — that members start, tick off at their own pace and get a morning nudge for.",
+    defaultEnabled: false,
+  },
+  // Off until somebody switches it on: it sends questions and passages of
+  // transcripts to a model, which a church should decide to do, and every
+  // fresh search costs a little. Needs ANTHROPIC_API_KEY and Transcripts.
+  {
+    slug: "meaning-search",
+    name: "Search by meaning",
+    description: "Finds the moments in sermons that speak to a question — \"what do I do with worry\" finding the sermon that says \"anxious\" — and shows the preacher's own words, never an answer written for them. Needs the Transcripts plugin and ANTHROPIC_API_KEY.",
+    defaultEnabled: false,
+  },
+  // Off until somebody switches it on: it takes people's money, and needs a
+  // payment account set up before it can do that.
+  {
+    slug: "paid-events",
+    name: "Paid events",
+    description: "A price on an event: places are held while people pay on the payment processor's own page, lapse if they don't, and are refunded from the organiser's list — kept apart from giving.",
+    defaultEnabled: false,
+  },
   { slug: "expenses", name: "Money out", description: "What the church spends, against a budget — with reimbursements nobody can approve for themselves, and approved kept separate from paid." },
 ] as const;
 

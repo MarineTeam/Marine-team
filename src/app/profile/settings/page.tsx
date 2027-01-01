@@ -57,6 +57,8 @@ export default async function ProfileSettingsPage() {
           currentPhone={user.phone}
           currentSmsOptIn={user.smsOptIn}
           currentBroadcastEmails={user.broadcastEmails}
+          weeklyEmailOn={nav.plugins["weekly-email"]}
+          currentWeeklyEmail={user.weeklyEmail}
         />
       </section>
 

@@ -49,6 +49,66 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Search by meaning.** Under the ordinary search results, a signed-in
+  member can ask for the moments in sermons that speak to what they searched
+  for, even in other words — "what do I do with worry" finding the sermon
+  that says "do not be anxious" and "consider the lilies". What comes back is
+  the sermon, roughly where in it (the link starts the video there), and the
+  preacher's own words: never an answer written on the church's behalf.
+  Claude suggests words a preacher might use and chooses among passages the
+  transcripts give; every quote is checked word for word against the
+  transcript, and one that isn't there is replaced by the passage's own
+  opening. Answers are kept for a week, so a repeated question costs nothing;
+  each member has 20 fresh searches an hour and the site a daily ceiling
+  (`MEANING_SEARCH_DAILY_LIMIT`, 200 by default). Off until it is switched
+  on, and needs `ANTHROPIC_API_KEY` and the Transcripts plugin.
+- **Reading plans** at `/plans`: a passage or two a day, written by whoever
+  has the new "Build reading plans" permission as one line a day in a text
+  box, with a note for the day after `|` and `-` for a catch-up day. Members
+  tick off what they've read in any order — real reading isn't a streak, so
+  the page says how many days there are to catch up on rather than counting a
+  broken run — and get one nudge each morning naming today's reading in every
+  plan they're on, which they can turn off. A plan can have a date everybody
+  starts on, so a church reads together, or none, so people start when they
+  choose. Passages open at Bible Gateway in the plan's translation, and a
+  passage in a book the church has preached on links to those sermons; a plan
+  can read alongside a sermon series, whose page then links back. Off until
+  it is switched on.
+- **Paid events.** An event can have a price per place, guests included.
+  Signing up holds the place for 35 minutes and goes straight to the payment
+  processor's own page; paying turns the hold into a place, and not paying
+  lets it go to the waiting list. A place that opens up on a paid event is
+  held for whoever is next for up to two days, and they're told with a link to
+  pay — by email, if they have no account, as the waiting-list form says they
+  will be. Organisers see who has paid, who is still paying, and what is due
+  back, with a Refund button that refunds only what is due. A payment that
+  arrives after its place has gone, or twice, shows as due back rather than as
+  a special case. Ticket payments are kept apart from giving (no Gift Aid, no
+  statements) and kept when the event or the sign-up is deleted. Off until it
+  is switched on, and needs `STRIPE_SECRET_KEY` as well as the existing
+  webhook secret; with either missing, a priced event pauses booking rather
+  than going free.
+- **Importing from a spreadsheet** at `/admin/import`: people and households,
+  gifts, and the membership roll, from a CSV. Every row is previewed — new,
+  already here, or a problem with the reason — before anything happens; a
+  file with any problem imports nothing; an import only ever adds; and each
+  import can be undone until what it added has been used. Ambiguous values
+  (month-first dates, "joined" without saying how, an unknown fund) are
+  refused rather than guessed.
+- **Data retention** at `/admin/retention`: how long each of ten kinds of
+  personal record is kept — prayer requests, form responses, event sign-ups,
+  messages, texts, inboxes and more — deleted overnight once past it. Every
+  kind starts at "keep", so nothing goes until somebody decides; only finished
+  records are deleted; and what isn't deletable by age (giving and Gift Aid,
+  children's check-in, safeguarding, the roll) is named with the reason.
+  Every deletion is logged. Admins only.
+- **The weekly email**: "This week at …", sent by itself on the chosen day
+  with the week's news, what's coming up, new sermons and each member's own
+  rota at the top of theirs. A week with nothing in it sends nothing; a week
+  with only rotas goes only to the people on them. One-click unsubscribe that
+  works without signing in, and leaves urgent announcements on. A preview
+  and a send-yourself-a-test on the admin screen. Starts switched off.
+
 - **Tell us** at `/feedback`: anybody can report a problem or suggest
   something, and members hear what happened — once, when it's fixed, done or
   turned down, with the reply — on that page and in their inbox. Reports that
@@ -125,6 +185,21 @@ All notable changes to this project are documented here. Format follows
   the read log, never shown in a listing. A revision gives the four figures a
   return wants, with the counts worked out independently of the movements and a
   warning when they disagree.
+
+### Fixed
+
+- **Refunded gifts were never marked refunded.** The processor's refund names
+  the payment, but a gift was filed only under its checkout, so every refund
+  was acknowledged and none was matched — and refunded gifts went on counting
+  in the totals and statements. Gifts now keep the payment reference too, and
+  a refund is matched by either. Gifts recorded before this fix are matched
+  by the charge where the processor reports it; any refunded before it should
+  be checked by hand against the processor's dashboard.
+- **Announcement emails reported every refusal as sent.** They went through
+  a fire-and-forget sender that swallowed the provider's answer, so a bad
+  address was marked delivered and the failures list never showed an email.
+  They now record the provider's reason. They also keep their paragraphs —
+  a message with two paragraphs used to arrive as one line.
 
 ## [2.2.0] - 2026-10-13
 

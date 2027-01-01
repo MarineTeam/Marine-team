@@ -12,7 +12,7 @@ wall it never asked for.
 | For the congregation | |
 | --- | --- |
 | `/` `/categories` `/series` `/videos` | the library |
-| `/search` | one search across titles, descriptions, transcripts and hymn text |
+| `/search` | one search across titles, descriptions, transcripts and hymn text — and, with Search by meaning, the moments in sermons that speak to a question |
 | `/services` | the running order for a service, and the hymns in it |
 | `/calendar` | the rota, for people with no account |
 | `/news` | what's happening — dated posts, with a feed at `/news/feed.xml` |
@@ -20,6 +20,7 @@ wall it never asked for.
 | `/forms` | connect cards and sign-up forms |
 | `/prayer` | the prayer wall |
 | `/groups` | small groups |
+| `/plans` | Bible reading plans: a passage a day, ticked off as you go |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
 | `/tv` | the same library, for a remote control |
@@ -35,6 +36,10 @@ wall it never asked for.
 | `/admin/news` | writing, scheduling and publishing news |
 | `/admin/events` `/admin/forms` `/admin/groups` `/admin/prayer` | church life |
 | `/admin/broadcasts` | one message to everybody |
+| `/admin/reading-plans` | writing reading plans, one line a day |
+| `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
+| `/admin/retention` | how long each kind of personal record is kept |
+| `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
 | `/admin/feedback` | problems and ideas people have sent, and answering them |
 | `/admin/video-feeds` | importing from YouTube or Vimeo |
 | `/admin/plugins` `/admin/branding` `/admin/permissions` | how the site behaves |
@@ -65,6 +70,48 @@ wall it never asked for.
   newest-first. If the exact pass finds no series or no videos, a
   typo-tolerant fuzzy pass runs as a fallback, ranking by Postgres trigram
   similarity so "chruch" still finds "Church" — see the technical note below.
+- **Search by meaning** (plugin, off until switched on) — under the search
+  results, "Moments in sermons": the places where a sermon speaks to what
+  was searched for, even in other words. "What do I do with worry" finds the
+  sermon that says "do not be anxious about your life", which a search for
+  the word "worry" never would.
+  - **Moments, not answers.** Each is a sermon, about where in it ("about
+    14 min in" — the link starts the video a little before), and a sentence
+    or two in the preacher's own words. Nothing is written on the church's
+    behalf: there is no summary and no answer to the question, because a
+    model speaking for a church's preaching is a different thing from
+    helping somebody find it.
+  - **Every quote is checked.** A model chooses the passages and quotes
+    them; each quote must appear in the transcript word for word (only
+    spacing, capitals and the shape of quotation marks are forgiven) or it
+    is replaced by the passage's own opening. Nothing on the screen was put
+    in a preacher's mouth.
+  - **Times are estimates.** Transcripts are text without timestamps, so a
+    moment's time is how far through the transcript its words fall, applied
+    to the video's length — close, not exact, and the screen says so.
+  - **How it finds them**: Claude suggests words a preacher might say about
+    the question; the newest sixty sermons whose transcripts use any of them
+    are cut into passages of about a minute; the thirty best-matching go to
+    Claude, which chooses up to six that genuinely speak to the question.
+    Draft, hidden and scheduled sermons are never read.
+  - **It waits to be asked.** A button, not part of every search: a fresh
+    search costs the church a few cents, and most searches are for a title
+    somebody already knows. Signed-in members only, 20 fresh searches an hour
+    each, and a daily ceiling for the whole site (`MEANING_SEARCH_DAILY_LIMIT`,
+    200 by default). An answer is kept for a week, so the same question —
+    however it is typed — costs nothing the second time and doesn't count;
+    a sermon taken down or a transcript corrected since is left out of a
+    kept answer rather than shown from a stale copy.
+  - **What leaves the building**: the question, and passages of transcripts
+    of published sermons, members-only ones included, are sent to Anthropic's
+    API. Nothing about who asked. The kept answers hold the question and
+    which passages were chosen, not who asked; the record used for the
+    hourly limit holds who and when, never what, and goes after a day.
+  - **Needs** `ANTHROPIC_API_KEY` and the Transcripts plugin — quoting
+    transcripts a church has chosen not to show would show them by another
+    door. Without either it isn't offered anywhere. When the model declines a
+    question or can't be reached, the member is told it isn't working just
+    now, never that nothing matched.
 - **Speakers** — an admin-managed directory of preachers/presenters
   (`/speakers`, `/speakers/[slug]`), attachable to a video from the video
   manager; a speaker's page lists their published, viewable videos.
@@ -1114,6 +1161,45 @@ What's on, at `/events`, and who is coming.
   mail-merge or a spreadsheet — with a column saying who is a member, which is
   the one thing the sign-up form didn't ask.
 
+### Paid events
+
+A price per place, for a weekend away, a supper or a concert (the **Paid
+events** plugin, off until switched on).
+
+- **Card details never reach the app.** Signing up opens a checkout on the
+  payment processor's own page, and its webhook — the same endpoint giving
+  uses — says what happened. The checkout carries the sign-up's id and the
+  email they typed, and nothing else about them.
+- **A place is held while they pay**, counted against the capacity so nobody
+  else can take it, for 35 minutes. Paying turns it into a place; not paying
+  lets it go, and the waiting list moves into it exactly as it does when
+  somebody cancels. The count is right even before anything has tidied the
+  lapsed hold away, because a lapsed hold simply doesn't count.
+- **The waiting list is held a place too**, for up to two days (never past
+  the start), because they didn't choose the moment it appeared. Members get
+  a notification; somebody without an account gets an email with a link to
+  pay — the waiting-list form tells them it will.
+- **The price is frozen when the place is held**, so an organiser changing it
+  doesn't change what somebody halfway through paying is asked for.
+- **Money is kept as facts, not a status**: what the place costs, and what has
+  arrived and gone back. "Paid", "still to pay" and "refund due" are worked out
+  from those, so a payment that arrives after the place has gone, or twice
+  from two tabs, or for a place the person then cancelled, simply shows as due
+  back. The Refund button refunds that and no more — a place somebody still
+  has can't be refunded by mistake.
+- **A late payment still gets the place if there's room.** They paid for it;
+  refusing a free place to make a point would be perverse. If there isn't, it
+  is due back.
+- **Tickets aren't gifts.** They are kept in their own table — no Gift Aid, no
+  statements — and kept when the event or the sign-up is deleted, with the
+  event's title copied in. An event people have paid for can't be deleted
+  until they're refunded.
+- **Switched off, a priced event pauses booking** rather than quietly going
+  free. Payments that arrive while it's off are still recorded.
+- **The pay link works without an account**, like an unsubscribe link: it can
+  pay for the place and do nothing else, is kept out of search engines, and is
+  redacted from error reports.
+
 ### Something that repeats
 
 A weekly Bible study used to be twelve events typed twelve times. Now it is a
@@ -1231,6 +1317,45 @@ term, and "add a box for dietary requirements" shouldn't need a release.
   reach different people, and the person who knows which is the one editing it.
 - **Responses are marked dealt with, by name.** The way follow-up fails is two
   people each assuming the other rang.
+
+## Reading plans (`/plans`)
+
+A little of the Bible each day, in plans the church writes — through Advent,
+alongside a sermon series, or a gospel in a month (the **Reading plans**
+plugin, off until switched on).
+
+- **Written as one line a day.** Whoever has "Build reading plans" types the
+  days into a text box: passages separated by `;`, a thought or question for
+  the day after `|`, and a line with just `-` for a catch-up day. Blank lines
+  are ignored, so a plan can be spaced out into weeks. The editor counts as
+  you type and names any line it can't take; nothing is saved until every
+  line is right, and a plan with no days can't be published.
+- **Read at your own pace.** Days can be ticked in any order and unticked.
+  The page says "Day 6 of 12 · 2 days to catch up on" — today's reading isn't
+  counted as missed until tomorrow, and nothing counts a streak, because
+  people miss a Tuesday and catch up on Saturday, and a broken streak is a
+  reason to stop. Reading every day finishes the plan, however late.
+- **Together or alone.** A plan with a start date gives everybody the same
+  day 1, so a church reads together and somebody joining late starts behind
+  rather than out of step. Without one, each person picks a start — today,
+  or back-dated to begin with everybody else.
+- **One nudge a morning**, naming today's reading in each plan somebody is on
+  and hasn't yet read: "Today's reading: Isaiah 9:1-7" for one plan, both
+  passages for two. Nothing on a catch-up day, after the plan has ended, or
+  for somebody who has turned reminders off for that plan. Running the job
+  twice never nudges twice.
+- **Into the Bible, and into the sermons.** Each passage opens at Bible
+  Gateway in the plan's translation (NIV UK unless the plan chooses another).
+  A passage in a book the church has preached on has a "sermons" link to
+  them; a plan can read alongside a sermon series, and the series page then
+  links to the plan.
+- **Anybody can read a plan**; following one needs an account, since the
+  ticks and the nudge belong to somebody. A member's plans and ticks are in
+  their data download, and stopping a plan deletes their ticks.
+- **Changing a plan keeps people's place.** Days are kept by number, so
+  correcting a passage keeps everybody's ticks; removing days from the end
+  drops the ticks on those days. Deleting a plan deletes everybody's
+  progress, so the editor says how many are reading it and asks first.
 
 ## Prayer wall
 
@@ -1406,7 +1531,8 @@ Recording what came in, at `/admin/giving`.
   are excluded from the total *and* reported as a figure, because somebody
   comparing this to their bank statement needs the difference to be explicable.
 - **A refund is kept, not deleted**, and counted in no total: the accounts have
-  to show that money arrived and went back.
+  to show that money arrived and went back. It is matched by the payment's own
+  reference, which is what the processor's refund names.
 - The tax year start is configurable and defaults to 6 April. With no webhook
   secret set the endpoint answers 503 rather than trusting whatever posts to it.
 
@@ -1669,6 +1795,87 @@ One message to everybody, or to one group, from `/admin/broadcasts`.
   segments is shown as you type — a single curly apostrophe pasted from a word
   processor halves what fits in one text, which is worth knowing before it is
   multiplied by three hundred.
+
+## The weekly email
+
+"This week at …", emailed by itself on the day the church chooses, to the
+people who never open the app — in most congregations, most of them.
+
+- **What's in it**: news from the last seven days, events in the next seven,
+  new sermons, and — at the top of each person's own copy — what they are
+  down to do: their service rota (with "please say whether you can" when they
+  haven't) and their name on any schedule. An optional line at the top from
+  whoever looks after it.
+- **A week with nothing in it sends nothing.** An email that is sometimes
+  empty teaches people to stop opening it. In a week with no church news,
+  only the people on a rota hear — for them there's still something to say.
+- **Who gets it**: members who haven't turned it off, and haven't turned off
+  church email altogether. Every copy has a one-click way out that works
+  without signing in — and urgent announcements stay on, since stopping a
+  newsletter isn't asking to miss "no service tomorrow".
+- **Read it before anybody else does**: the admin screen shows this week's
+  exactly as it would arrive, with the reader's own rota, and sends a test to
+  the person looking.
+- **Sent once a week, whatever happens.** It goes early in the morning; a
+  send interrupted part way is finished overnight; running the job twice
+  never sends twice. Each copy is marked as it goes, and a refused address
+  is listed with the provider's reason.
+- **Starts switched off.** Set it up, read the preview, then switch it on.
+
+## Importing from a spreadsheet (`/admin/import`)
+
+People and households, gifts, and the membership roll, from a CSV — because
+Gift Aid, statements and the roll are only worth anything with history, and
+nobody will retype years of it.
+
+- **See what every row will do first.** Choosing a file shows each row as
+  new, already here, or a problem with the reason and its line — problems
+  first — and which column fed which field. A file with any problem imports
+  nothing: fix those rows and choose it again.
+- **It only adds.** Somebody already on file is left exactly as they are; a
+  gift with a reference already imported is skipped; a membership change
+  already on the roll is skipped.
+- **Nothing ambiguous is guessed.** Dates are day first (03/04/2025 is 3
+  April); month-first, two-digit years and impossible dates are refused.
+  Amounts in pounds and pence; a decimal comma is refused. "Joined" or "left"
+  without saying how is refused, because the roll records a baptism and a
+  transfer differently. A fund or giver not on file is a problem, not
+  something invented — import people first, then gifts and the roll.
+- **Reads what other systems write**: "Surname", "Forename", "DOB", "Donor",
+  "Transaction ID", "Standing order"; comma, semicolon or tab separated;
+  quoted cells with commas and line breaks in them. A template for each kind
+  is offered.
+- **Every import can be undone** — exactly what it added — until any of it
+  has been used: a person since given a gift, checked in or put on a rota, a
+  household somebody has since joined, a gift already in a Gift Aid claim.
+- People and the roll behind `manage_people`; gifts behind `manage_giving`.
+  Imports and undos are in the audit log.
+
+## Data retention (`/admin/retention`)
+
+How long each kind of personal record is kept — because data protection law
+expects personal data not to be kept longer than it's needed, and until now
+the app kept everything for ever.
+
+- **Ten kinds**: prayer requests, form responses, event sign-ups, small group
+  messages, live chat, text messages, who announcements went to, members'
+  inboxes, dealt-with Tell us reports, and finished follow-ups. Each says in a
+  sentence exactly what it deletes and from when it counts.
+- **Nothing goes until somebody decides.** Every kind starts at "keep". While
+  it is, the screen says what the suggested period would delete, so the
+  decision is made knowing its size; once a period is chosen it says what
+  goes tonight and over the next thirty days.
+- **Only what is finished.** An open follow-up, an unanswered report, a
+  sign-up for an event still to come, an announcement still sending: those
+  are in use, however old. Deleting a sign-up keeps the event; deleting who an
+  announcement went to keeps the announcement.
+- **Some things are not on the list, on purpose**, and the screen says why:
+  gifts and Gift Aid, children's check-in records, safeguarding clearances,
+  the membership roll, people and households, and the audit log.
+- Deleted overnight, or by **Delete now** on one kind at a time after being
+  told how many. Every deletion is recorded — kind, cutoff, how many, and who
+  — and is in the audit log. Admins only: when the church deletes people's
+  data is a trustees' decision.
 
 ## Tell us
 
@@ -2409,7 +2616,7 @@ link.
 
 ## Scheduled jobs
 
-All nine share one `CRON_SECRET` bearer-token guard, and in production an
+All thirteen share one `CRON_SECRET` bearer-token guard, and in production an
 unset secret makes them answer 503 rather than run unguarded. Times are the
 ones in `vercel.json`.
 
@@ -2417,6 +2624,10 @@ ones in `vercel.json`.
   Transcribing an hour of audio takes minutes — longer than a request is
   allowed to live on most hosting, and far longer than anybody should watch a
   spinner. Pressing the button queues; this picks it up.
+- `/api/cron/ticket-holds` (03:15): lets go of held places on paid events
+  that nobody paid for, and moves the waiting list into them. Holds are
+  normally let go within minutes, by the checkout closing or somebody opening
+  the event; this catches the events nothing touched.
 - `/api/cron/broadcasts` (03:45): finishes anything left half-sent, for the run
   that stopped because somebody closed the tab. A half-delivered "no service
   tomorrow" is worse than none, because the people who got it assume everyone
@@ -2425,6 +2636,9 @@ ones in `vercel.json`.
   forward a day. Without it a weekly Bible study quietly stops appearing six
   months after somebody set it up, and the first anyone knows is a member
   asking where it went.
+- `/api/cron/retention` (04:45): deletes what is past the period chosen for
+  it at `/admin/retention`. With no periods chosen — how every site starts —
+  it deletes nothing.
 - `/api/cron/follow-up-sweep` (05:00): turns yesterday into jobs — connect
   cards, first-time registrations, people quietly missing from their group.
   Idempotent by source and reference, so running it twice raises nothing twice
@@ -2437,6 +2651,12 @@ ones in `vercel.json`.
   the admin's manual "Sync from Bunny" button does, so a video that finished
   encoding doesn't sit unprocessed until someone clicks refresh. Never touches
   `published` — an admin still decides when to publish.
+- `/api/cron/weekly-email` (06:30): sends the weekly email on the chosen day,
+  when it is switched on. A second run carries on with this week's rather
+  than starting another.
+- `/api/cron/reading-reminders` (06:40): the morning nudge for reading plans.
+  Each person's place on each plan is marked as nudged for the day before
+  anything is sent, so a second run, or two at once, sends nothing more.
 - `/api/cron/sync-video-feeds` (07:15): imports whatever is new on every
   switched-on feed. A feed whose payload hasn't changed does no writes and no
   second API call.

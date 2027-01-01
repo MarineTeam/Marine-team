@@ -55,6 +55,9 @@ export async function GET(request: NextRequest) {
     }
 
     const broadcasts = await prisma.broadcast.findMany({
+      // The weekly email keeps its own history on its own page; this list is
+      // the messages somebody wrote.
+      where: { kind: "MANUAL" },
       orderBy: { createdAt: "desc" },
       take: 50,
       include: { _count: { select: { recipients: true } } },

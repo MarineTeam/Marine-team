@@ -15,6 +15,7 @@ const schema = z.object({
   phone: z.string().trim().max(40).nullish(),
   smsOptIn: z.boolean().optional(),
   broadcastEmails: z.boolean().optional(),
+  weeklyEmail: z.boolean().optional(),
   /** The members' directory. Off unless somebody says otherwise — see lib/directory.ts. */
   directoryListed: z.boolean().optional(),
   directoryShowEmail: z.boolean().optional(),
@@ -56,6 +57,7 @@ export async function PATCH(request: NextRequest) {
         ? { smsOptIn: body.smsOptIn && Boolean(body.phone ?? user.phone) }
         : {}),
       ...(body.broadcastEmails !== undefined ? { broadcastEmails: body.broadcastEmails } : {}),
+      ...(body.weeklyEmail !== undefined ? { weeklyEmail: body.weeklyEmail } : {}),
 
       // Leaving the directory takes the contact flags with it, so somebody who
       // opts out and back in a year later does not silently republish a phone

@@ -35,6 +35,8 @@ export type AdminAccess = {
   canModeratePrayer: boolean;
   /** Speaking for the church in public — its own decision, see capabilities.ts. */
   canManageNews: boolean;
+  /** Daily reading plans — its own grant, see capabilities.ts. */
+  canManageReadingPlans: boolean;
   /** Anyone who can manage something that lands in the trash can empty it. */
   canSeeTrash: boolean;
   /** The family records — households, birthdays, and the follow-up list. */
@@ -102,6 +104,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // is the church talking, and the rest of this group is the church
       // organising itself. Its own grant — whoever writes the newsletter.
       { href: "/admin/news", label: "News", visible: (a) => a.canManageNews },
+      { href: "/admin/reading-plans", label: "Reading plans", visible: (a) => a.canManageReadingPlans },
       // A different job from the media library, and a different gate: a
       // registration list carries names and phone numbers that /admin/videos
       // never does.
@@ -139,6 +142,8 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // list than to booking the hall, so it sits with the list and shares
       // its grant.
       { href: "/admin/broadcasts", label: "Announcements", visible: (a) => a.canManageUsers },
+      // Its weekly cousin: the same audience and the same grant, sent by itself.
+      { href: "/admin/weekly-email", label: "Weekly email", visible: (a) => a.canManageUsers },
       { href: "/admin/authorized-emails", label: "Who can sign in", visible: (a) => a.canManageUsers },
       { href: "/admin/permissions", label: "Permissions", visible: (a) => a.canManagePermissions },
       { href: "/admin/access-attempts", label: "Access attempts", visible: (a) => a.canViewAuditLog },
@@ -147,6 +152,9 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // The roll is the same sort of list as the household records and is kept
       // by the same person, so it shares their grant.
       { href: "/admin/membership", label: "Membership roll", visible: (a) => a.canManagePeople },
+      // Bringing those records in from elsewhere: people and the roll for
+      // whoever keeps them, gifts for whoever keeps the money.
+      { href: "/admin/import", label: "Import", visible: (a) => a.canManagePeople || a.canManageGiving },
       { href: "/admin/follow-ups", label: "Follow-ups", visible: (a) => a.canManagePeople },
       // Same gate as the family records: who has been checked is kept by the
       // same person who keeps the household list, and by nobody else. In
@@ -190,6 +198,9 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // a key is how another system reads this one, which is the same shelf
       // webhooks sit on.
       { href: "/admin/api-keys", label: "API keys", visible: (a) => a.canManageApiKeys },
+      // When the church deletes people's data is a trustees' decision, so
+      // admins only — not a grant to hand out with the diary.
+      { href: "/admin/retention", label: "Data retention", visible: adminOnly },
     ],
   },
   {

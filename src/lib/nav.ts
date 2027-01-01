@@ -116,6 +116,7 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   // The connect card, and whatever else there is to fill in.
   if (plugins.forms) browse.push({ href: "/forms", label: t.forms, icon: "card" });
   if (plugins.prayer) browse.push({ href: "/prayer", label: t.prayer, icon: "hands" });
+  if (plugins["reading-plans"]) browse.push({ href: "/plans", label: t.readingPlans, icon: "book" });
   if (plugins.groups) browse.push({ href: "/groups", label: t.groups, icon: "people" });
 
   const library: NavItem[] = categories.map((category) => ({

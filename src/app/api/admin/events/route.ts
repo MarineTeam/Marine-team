@@ -26,7 +26,7 @@ export async function GET() {
     await ensureCapability(user, "manage_events");
     const events = await prisma.event.findMany({
       orderBy: { startsAt: "desc" },
-      include: { registrations: { select: { guests: true, status: true } } },
+      include: { registrations: { select: { guests: true, status: true, heldUntil: true } } },
     });
     return NextResponse.json({
       events: events.map(({ registrations, ...event }) => ({

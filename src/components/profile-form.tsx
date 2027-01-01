@@ -12,6 +12,8 @@ export function ProfileForm({
   currentPhone,
   currentSmsOptIn,
   currentBroadcastEmails,
+  weeklyEmailOn = false,
+  currentWeeklyEmail = true,
 }: {
   currentDisplayName: string | null;
   profilesOn: boolean;
@@ -21,6 +23,9 @@ export function ProfileForm({
   currentPhone: string | null;
   currentSmsOptIn: boolean;
   currentBroadcastEmails: boolean;
+  /** Whether the weekly email is switched on for the site at all. */
+  weeklyEmailOn?: boolean;
+  currentWeeklyEmail?: boolean;
 }) {
   const router = useRouter();
   const [displayName, setDisplayName] = useState(currentDisplayName ?? "");
@@ -29,6 +34,7 @@ export function ProfileForm({
   const [phone, setPhone] = useState(currentPhone ?? "");
   const [smsOptIn, setSmsOptIn] = useState(currentSmsOptIn);
   const [broadcastEmails, setBroadcastEmails] = useState(currentBroadcastEmails);
+  const [weeklyEmail, setWeeklyEmail] = useState(currentWeeklyEmail);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -49,6 +55,7 @@ export function ProfileForm({
           phone: phone.trim() || null,
           smsOptIn,
           broadcastEmails,
+          ...(weeklyEmailOn ? { weeklyEmail } : {}),
         }),
       });
       if (!res.ok) throw new Error((await res.json()).error ?? "Failed to save");
@@ -129,6 +136,26 @@ export function ProfileForm({
             </span>
           </span>
         </label>
+
+        {weeklyEmailOn && (
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={weeklyEmail && broadcastEmails}
+              disabled={!broadcastEmails}
+              onChange={(e) => setWeeklyEmail(e.target.checked)}
+            />
+            <span>
+              The weekly email
+              <span className="block text-xs text-sec">
+                {broadcastEmails
+                  ? "The week's news, what's coming up, and what you're down to do."
+                  : "Off while church emails are off."}
+              </span>
+            </span>
+          </label>
+        )}
 
         <label className="block text-sm">
           Mobile number

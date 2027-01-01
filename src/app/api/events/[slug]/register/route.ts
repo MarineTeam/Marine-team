@@ -4,9 +4,12 @@ import { errorResponse } from "@/lib/api-guard";
 import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/db";
 import { cancelRegistration, notifyPromoted, register } from "@/lib/events";
+import { closeCheckout } from "@/lib/payments-api";
 import { isPluginEnabled } from "@/lib/plugins";
 import { notifySubscribers } from "@/lib/push";
 import { rateLimitResponse, windowStart } from "@/lib/rate-limit";
+import { isPaid } from "@/lib/tickets";
+import { paidEventsReady, payPath, startCheckout } from "@/lib/tickets-query";
 
 /**
  * Signing up, and dropping out.
@@ -32,7 +35,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ sl
   try {
     if (!(await isPluginEnabled("events"))) return NextResponse.json({ error: "Not found" }, { status: 404 });
     const { slug } = await context.params;
-    const event = await prisma.event.findUnique({ where: { slug }, select: { id: true, title: true, slug: true } });
+    const event = await prisma.event.findUnique({
+      where: { slug },
+      select: { id: true, title: true, slug: true, price: true },
+    });
     if (!event) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     const limited = await rateLimitResponse(
@@ -50,7 +56,26 @@ export async function POST(request: NextRequest, context: { params: Promise<{ sl
       event.id,
       { ...body, phone: body.phone ?? null, note: body.note ?? null },
       user?.id ?? null,
+      new Date(),
+      { paymentsReady: isPaid(event) ? await paidEventsReady() : false },
     );
+    await notifyPromoted(outcome.promoted);
+
+    // A held place goes straight to a checkout. If the processor can't be
+    // reached the hold stands, and the pay page can try again.
+    if (outcome.status === "HELD") {
+      const payPage = payPath(outcome.registration.payToken as string);
+      let checkoutUrl: string | null = null;
+      try {
+        checkoutUrl = await startCheckout(outcome.registration.id);
+      } catch (error) {
+        console.error("Couldn't open a checkout for a new hold", outcome.registration.id, error);
+      }
+      return NextResponse.json(
+        { status: outcome.status, updated: outcome.updated, payPage, checkoutUrl },
+        { status: outcome.updated ? 200 : 201 },
+      );
+    }
 
     // Only members can be told anything: an email address typed into a public
     // form is not an address this app has agreed to write to.
@@ -68,7 +93,20 @@ export async function POST(request: NextRequest, context: { params: Promise<{ sl
       );
     }
 
-    return NextResponse.json(outcome, { status: outcome.updated ? 200 : 201 });
+    return NextResponse.json(
+      {
+        // Not the whole row: its pay token is a password for the pay page.
+        registration: {
+          id: outcome.registration.id,
+          name: outcome.registration.name,
+          guests: outcome.registration.guests,
+          status: outcome.registration.status,
+        },
+        status: outcome.status,
+        updated: outcome.updated,
+      },
+      { status: outcome.updated ? 200 : 201 },
+    );
   } catch (error) {
     return errorResponse(error);
   }
@@ -97,7 +135,9 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    const { promoted } = await cancelRegistration(mine.id, { userId: user.id, isStaff: false });
+    const { cancelled, promoted } = await cancelRegistration(mine.id, { userId: user.id, isStaff: false });
+    // A checkout left open for a place given up could still be paid.
+    if (cancelled.checkoutId) await closeCheckout(cancelled.checkoutId);
     await notifyPromoted(promoted);
     return NextResponse.json({ ok: true, promoted: promoted.length });
   } catch (error) {

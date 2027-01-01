@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { GiftSource, GiftStatus } from "@prisma/client";
 import { toIsoDate, type IsoDate } from "@/lib/dates";
+import { isTicketSession } from "@/lib/tickets";
 
 /**
  * Giving — the rules, with no database and no payment processor near them.
@@ -231,6 +232,8 @@ export type IncomingGift = {
   email: string | null;
   message: string | null;
   givenAt: Date;
+  /** The payment behind the checkout — what a refund will name. */
+  paymentRef: string | null;
 };
 
 /**
@@ -241,6 +244,11 @@ export type IncomingGift = {
  * processor sends. A parser that keeps whatever it is given is how a card's
  * last four digits end up in a church database without anybody deciding to
  * put them there.
+ *
+ * A checkout opened for an event ticket is not a gift and is left for the
+ * ticket code (lib/tickets.ts): it arrives through the same endpoint, because
+ * a church has one payment account, and must not turn up in anybody's giving
+ * statement.
  */
 export function readCheckout(event: unknown): IncomingGift | null {
   if (typeof event !== "object" || event === null) return null;
@@ -249,6 +257,7 @@ export function readCheckout(event: unknown): IncomingGift | null {
 
   const session = outer.data?.object;
   if (typeof session !== "object" || session === null) return null;
+  if (isTicketSession(session)) return null;
   const row = session as {
     id?: unknown;
     amount_total?: unknown;
@@ -256,6 +265,7 @@ export function readCheckout(event: unknown): IncomingGift | null {
     created?: unknown;
     customer_details?: { email?: unknown };
     metadata?: { fund?: unknown; message?: unknown };
+    payment_intent?: unknown;
   };
 
   if (typeof row.id !== "string" || typeof row.amount_total !== "number") return null;
@@ -269,6 +279,7 @@ export function readCheckout(event: unknown): IncomingGift | null {
     email: typeof row.customer_details?.email === "string" ? row.customer_details.email : null,
     message: typeof row.metadata?.message === "string" ? row.metadata.message.slice(0, 500) : null,
     givenAt: typeof row.created === "number" ? new Date(row.created * 1000) : new Date(),
+    paymentRef: typeof row.payment_intent === "string" ? row.payment_intent : null,
   };
 }
 

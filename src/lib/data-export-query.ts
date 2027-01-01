@@ -178,6 +178,7 @@ export async function buildExport(user: User, at = new Date()) {
     prayerRequests,
     intercessions,
     feedback,
+    readingPlans,
     groupMemberships,
     groupMessages,
     notifications,
@@ -232,6 +233,11 @@ export async function buildExport(user: User, at = new Date()) {
         promotedAt: true,
         cancelledAt: true,
         createdAt: true,
+        amountDue: true,
+        paidAt: true,
+        // What they paid and what went back, but never the processor's
+        // references — those identify the card payment, not the person.
+        payments: { select: { amount: true, refunded: true, currency: true, paidAt: true } },
         event: { select: { title: true, slug: true, startsAt: true, location: true } },
       },
       orderBy: { createdAt: "asc" },
@@ -270,6 +276,18 @@ export async function buildExport(user: User, at = new Date()) {
       // note, which is somebody else's working, nor the technical details,
       // which describe their browser rather than anything they wrote.
       select: { kind: true, status: true, body: true, reply: true, repliedAt: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.readingPlanEnrolment.findMany({
+      ...where,
+      select: {
+        startedOn: true,
+        reminders: true,
+        finishedAt: true,
+        createdAt: true,
+        plan: { select: { title: true } },
+        done: { select: { day: true, doneAt: true }, orderBy: { day: "asc" } },
+      },
       orderBy: { createdAt: "asc" },
     }),
     prisma.smallGroupMember.findMany({
@@ -392,6 +410,7 @@ export async function buildExport(user: User, at = new Date()) {
       smsOptIn: user.smsOptIn,
       emailNotifications: user.emailNotifications,
       broadcastEmails: user.broadcastEmails,
+      weeklyEmail: user.weeklyEmail,
       notificationFrequency: user.notificationFrequency,
       joinedAt: iso(user.createdAt),
       updatedAt: iso(user.updatedAt),
@@ -564,6 +583,14 @@ export async function buildExport(user: User, at = new Date()) {
       promotedFromWaitlistAt: iso(row.promotedAt),
       cancelledAt: iso(row.cancelledAt),
       registeredAt: iso(row.createdAt),
+      price: row.amountDue,
+      paidAt: iso(row.paidAt),
+      payments: row.payments.map((payment) => ({
+        amount: payment.amount,
+        refunded: payment.refunded,
+        currency: payment.currency,
+        paidAt: iso(payment.paidAt),
+      })),
     })),
 
     formSubmissions: submissions.map((row) => ({
@@ -600,6 +627,15 @@ export async function buildExport(user: User, at = new Date()) {
       reply: row.reply,
       repliedAt: iso(row.repliedAt),
       sentAt: iso(row.createdAt),
+    })),
+
+    /** Reading plans they follow, and the days they've ticked. */
+    readingPlans: readingPlans.map((row) => ({
+      plan: row.plan.title,
+      startedOn: iso(row.startedOn)?.slice(0, 10) ?? null,
+      morningReminders: row.reminders,
+      finishedAt: iso(row.finishedAt),
+      daysRead: row.done.map((done) => ({ day: done.day, readAt: iso(done.doneAt) })),
     })),
 
     smallGroups: groupMemberships.map((row) => {

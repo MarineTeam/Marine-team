@@ -46,11 +46,12 @@ export const GET = withKey("events:read", async ({ url }) => {
       opensAt: true,
       closesAt: true,
       maxGuests: true,
+      price: true,
       seriesId: true,
       occurrenceDate: true,
       createdAt: true,
       updatedAt: true,
-      registrations: { select: { guests: true, status: true } },
+      registrations: { select: { guests: true, status: true, heldUntil: true } },
     },
   });
 
