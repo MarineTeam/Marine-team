@@ -55,7 +55,26 @@ export type ValidatedSubmission = {
   errors: SubmissionErrors;
 };
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/**
+ * Something, one "@", then a domain with a dot that has something either side
+ * of it, and no spaces anywhere. Not a full address parser, just enough to
+ * catch a name typed in the wrong box.
+ *
+ * Written out by hand rather than as the usual `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`:
+ * that one tries every way of splitting a run of dots between its last two
+ * parts before it gives up, so the time grows with the square of the length —
+ * 50,000 dots took three seconds — and this box, unlike the text ones, had no
+ * length limit. This reads the value once, and stops at 254 characters, the
+ * longest address mail can be delivered to.
+ */
+function looksLikeEmail(value: string): boolean {
+  if (value.length > 254 || /\s/.test(value)) return false;
+  const at = value.indexOf("@");
+  if (at < 1 || at !== value.lastIndexOf("@")) return false;
+  const domain = value.slice(at + 1);
+  const dot = domain.indexOf(".", 1);
+  return dot !== -1 && dot < domain.length - 1;
+}
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
@@ -110,7 +129,7 @@ export function validateSubmission(
 
     switch (field.type) {
       case "EMAIL":
-        if (!EMAIL.test(value)) errors[field.id] = "That doesn't look like an email address.";
+        if (!looksLikeEmail(value)) errors[field.id] = "That doesn't look like an email address.";
         break;
       case "NUMBER":
         if (!Number.isFinite(Number(value))) errors[field.id] = "Please give a number.";

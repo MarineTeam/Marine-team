@@ -14,6 +14,30 @@ function streamApiKey(): string {
   return key;
 }
 
+/**
+ * Bunny Stream names every video with a GUID, and nothing else is a video id.
+ *
+ * The check matters because the id goes into the *path* of a request that
+ * carries the library's AccessKey. An id like `../../library/123` is still a
+ * request to video.bunnycdn.com, but to a different endpoint than the one
+ * the code meant, with full credentials. Most ids come from Bunny itself or
+ * from our own rows; the one that doesn't — pasted into "import from Bunny"
+ * — is exactly the kind that has to be refused rather than trusted.
+ */
+const BUNNY_VIDEO_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isBunnyVideoId(value: string): boolean {
+  return BUNNY_VIDEO_ID.test(value);
+}
+
+/** The Stream API URL for one video, or for something under it. Refuses anything that isn't a GUID. */
+function streamVideoUrl(videoId: string, rest = ""): string {
+  if (!BUNNY_VIDEO_ID.test(videoId)) {
+    throw new Error("Not a Bunny Stream video id");
+  }
+  return `${STREAM_API_BASE}/library/${streamLibraryId()}/videos/${videoId}${rest}`;
+}
+
 function storageZone(): string {
   const zone = process.env.BUNNY_STORAGE_ZONE;
   if (!zone) throw new Error("Missing BUNNY_STORAGE_ZONE env var");
@@ -181,7 +205,7 @@ export async function bunnyCreateStreamVideo(title: string): Promise<string> {
 
 export async function bunnyDeleteStreamVideo(videoId: string): Promise<void> {
   const res = await fetch(
-    `${STREAM_API_BASE}/library/${streamLibraryId()}/videos/${videoId}`,
+    streamVideoUrl(videoId),
     { method: "DELETE", headers: { AccessKey: streamApiKey() } },
   );
   if (!res.ok && res.status !== 404) {
@@ -262,7 +286,7 @@ function bunnyStreamEmbedAuthParams(videoId: string): string {
  */
 export async function bunnySetStreamThumbnail(videoId: string, thumbnailUrl: string): Promise<void> {
   const res = await fetch(
-    `${STREAM_API_BASE}/library/${streamLibraryId()}/videos/${videoId}/thumbnail?thumbnailUrl=${encodeURIComponent(thumbnailUrl)}`,
+    streamVideoUrl(videoId, `/thumbnail?thumbnailUrl=${encodeURIComponent(thumbnailUrl)}`),
     { method: "POST", headers: { AccessKey: streamApiKey() } },
   );
   if (!res.ok) {
@@ -294,7 +318,7 @@ export type BunnyStreamVideo = {
 
 /** Fetches a single video's current state from Bunny (status, duration, thumbnail file name, captions). */
 export async function bunnyGetStreamVideo(videoId: string): Promise<BunnyStreamVideo> {
-  const res = await fetch(`${STREAM_API_BASE}/library/${streamLibraryId()}/videos/${videoId}`, {
+  const res = await fetch(streamVideoUrl(videoId), {
     headers: { AccessKey: streamApiKey() },
   });
   if (!res.ok) {
@@ -316,7 +340,7 @@ export async function bunnyAddCaption(
   captionsFile: string,
 ): Promise<void> {
   const res = await fetch(
-    `${STREAM_API_BASE}/library/${streamLibraryId()}/videos/${videoId}/captions/${encodeURIComponent(srclang)}`,
+    streamVideoUrl(videoId, `/captions/${encodeURIComponent(srclang)}`),
     {
       method: "POST",
       headers: { AccessKey: streamApiKey(), "Content-Type": "application/json" },
@@ -335,7 +359,7 @@ export async function bunnyAddCaption(
 /** Removes a caption track by its srclang. */
 export async function bunnyDeleteCaption(videoId: string, srclang: string): Promise<void> {
   const res = await fetch(
-    `${STREAM_API_BASE}/library/${streamLibraryId()}/videos/${videoId}/captions/${encodeURIComponent(srclang)}`,
+    streamVideoUrl(videoId, `/captions/${encodeURIComponent(srclang)}`),
     { method: "DELETE", headers: { AccessKey: streamApiKey() } },
   );
   if (!res.ok) {

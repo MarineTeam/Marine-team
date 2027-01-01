@@ -104,7 +104,15 @@ export function newApiKey(): string {
   return `${KEY_PREFIX}${randomBytes(32).toString("base64url")}`;
 }
 
-/** SHA-256, hex. What is stored, and what a lookup matches on. */
+/**
+ * SHA-256, hex. What is stored, and what a lookup matches on.
+ *
+ * A fast hash is the right one here, not a password hash like bcrypt. Those
+ * are slow so that guessing a person's password from a leaked hash is slow,
+ * but a key is 32 random bytes: there is nothing to guess. Being slow would
+ * only add its delay to every API request, each of which finds its key by
+ * this hash.
+ */
 export function hashApiKey(key: string): string {
   return createHash("sha256").update(key, "utf8").digest("hex");
 }

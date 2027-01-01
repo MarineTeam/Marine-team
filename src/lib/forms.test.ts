@@ -62,6 +62,36 @@ describe("validateSubmission", () => {
     ).toEqual({});
   });
 
+  it("reads an email the way the old pattern did", () => {
+    // The pattern this replaced, kept as the reference for what counts: the
+    // hand-written check must agree with it on every ordinary input.
+    const reference = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const email = field({ id: "e", type: "EMAIL" });
+    const cases = [
+      "a@b.co", "first.last@church.org.uk", "a@b.c.d", "a@.b.c", "a@b..c", "x@a.b.",
+      "nope", "@b.co", "a@", "a@b", "a@.co", "a@b.", "a@@b.co", "a@b@c.co",
+      "a b@c.co", "a@b .co", "a@b.co\tx", ".@a.b", "a@-.-",
+    ];
+    for (const value of cases) {
+      const accepted = !validateSubmission([email], { e: value }).errors.e;
+      expect([value, accepted]).toEqual([value, reference.test(value)]);
+    }
+  });
+
+  it("refuses a very long email, and does it quickly", () => {
+    const email = field({ id: "e", type: "EMAIL" });
+    // The longest address mail can be sent to is 254 characters.
+    const longest = "a".repeat(240) + "@example.org";
+    expect(longest.length).toBe(252);
+    expect(validateSubmission([email], { e: longest }).errors.e).toBeUndefined();
+    expect(validateSubmission([email], { e: "a".repeat(250) + "@b.co" }).errors.e).toBeTruthy();
+    // The old pattern took seconds to refuse this; its time grew with the
+    // square of the run of dots.
+    const started = performance.now();
+    expect(validateSubmission([email], { e: "a@a" + ".".repeat(100_000) + "!" }).errors.e).toBeTruthy();
+    expect(performance.now() - started).toBeLessThan(250);
+  });
+
   it("refuses an answer to a choice question that was never offered", () => {
     const one = field({ id: "c", type: "RADIO", options: "Yes\nNo" });
     expect(validateSubmission([one], { c: "Absolutely" }).errors.c).toBeTruthy();

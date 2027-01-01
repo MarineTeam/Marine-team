@@ -117,7 +117,10 @@ export async function syncPodcastMirror(fileId: string): Promise<void> {
       await bunnyPublicStorageDelete(stale);
     }
   } catch (error) {
-    console.error(`Podcast mirror sync failed for file ${fileId}:`, error);
+    // The id goes in as an argument, not into the message: console's first
+    // argument is a format string, and an id with a "%s" in it would eat the
+    // error that follows.
+    console.error("Podcast mirror sync failed for file %s:", fileId, error);
   }
 }
 

@@ -81,11 +81,21 @@ export function isWellFormedUserCode(code: string): boolean {
   );
 }
 
-/** A code from bytes a caller supplies, so the randomness is the caller's problem and testable. */
-export function userCodeFromBytes(bytes: Uint8Array): string {
+/**
+ * A code, one character at a time from `pick(size)`, which must return a
+ * whole number from 0 up to size - 1. The caller supplies it, so the
+ * randomness is the caller's problem and tests can pass their own:
+ * `crypto.randomInt` in the app.
+ *
+ * It used to take random bytes and use `byte % 27`. 256 isn't a multiple of
+ * 27, so the first 13 characters came up a tenth more often than the other
+ * 14. That was not a practical weakness, but it left every code slightly
+ * easier to guess than the 387 million above, and for no reason.
+ */
+export function userCodeFrom(pick: (size: number) => number): string {
   let code = "";
   for (let index = 0; index < CODE_LENGTH; index += 1) {
-    code += CODE_ALPHABET[bytes[index % bytes.length] % CODE_ALPHABET.length];
+    code += CODE_ALPHABET[pick(CODE_ALPHABET.length)];
   }
   return code;
 }

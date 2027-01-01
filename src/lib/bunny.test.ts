@@ -1,8 +1,70 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { parseBunnyResolutions, selectMp4Height, bunnyStreamMp4Url, downloadHeight, probeBunnyMp4 } = await import(
-  "./bunny"
-);
+const {
+  parseBunnyResolutions,
+  selectMp4Height,
+  bunnyStreamMp4Url,
+  downloadHeight,
+  probeBunnyMp4,
+  isBunnyVideoId,
+  bunnyGetStreamVideo,
+  bunnyDeleteStreamVideo,
+  bunnySetStreamThumbnail,
+} = await import("./bunny");
+
+describe("isBunnyVideoId", () => {
+  it("accepts a GUID, in either case", () => {
+    expect(isBunnyVideoId("0a1b2c3d-4e5f-6789-abcd-ef0123456789")).toBe(true);
+    expect(isBunnyVideoId("0A1B2C3D-4E5F-6789-ABCD-EF0123456789")).toBe(true);
+  });
+
+  it("refuses anything else, above all anything that could move the path", () => {
+    for (const value of [
+      "",
+      "guid-1",
+      "../../library/1/videos",
+      "0a1b2c3d-4e5f-6789-abcd-ef0123456789/../../x",
+      "0a1b2c3d-4e5f-6789-abcd-ef0123456789?x=1",
+      " 0a1b2c3d-4e5f-6789-abcd-ef0123456789",
+      "0a1b2c3d-4e5f-6789-abcd-ef0123456789\n",
+      "0a1b2c3d4e5f6789abcdef0123456789",
+      "0a1b2c3d-4e5f-6789-abcd-ef012345678g",
+    ]) {
+      expect([value, isBunnyVideoId(value)]).toEqual([value, false]);
+    }
+  });
+});
+
+describe("Stream API calls with a video id", () => {
+  const originalFetch = global.fetch;
+  const originalEnv = { ...process.env };
+  beforeEach(() => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ guid: "x", status: 4 }) });
+    process.env.BUNNY_STREAM_LIBRARY_ID = "123";
+    process.env.BUNNY_STREAM_API_KEY = "key";
+  });
+  afterEach(() => {
+    global.fetch = originalFetch;
+    process.env = { ...originalEnv };
+  });
+
+  it("refuses an id that isn't a GUID without sending anything", async () => {
+    await expect(bunnyGetStreamVideo("../../library/9/videos")).rejects.toThrow("Not a Bunny Stream video id");
+    await expect(bunnyDeleteStreamVideo("x/../y")).rejects.toThrow("Not a Bunny Stream video id");
+    await expect(bunnySetStreamThumbnail("nope", "https://example.com/a.jpg")).rejects.toThrow(
+      "Not a Bunny Stream video id",
+    );
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("sends a GUID to that video's own URL", async () => {
+    await bunnyGetStreamVideo("0a1b2c3d-4e5f-6789-abcd-ef0123456789");
+    expect(global.fetch).toHaveBeenCalledWith(
+      "https://video.bunnycdn.com/library/123/videos/0a1b2c3d-4e5f-6789-abcd-ef0123456789",
+      expect.anything(),
+    );
+  });
+});
 
 describe("parseBunnyResolutions", () => {
   it("returns nothing for an empty or missing string", () => {

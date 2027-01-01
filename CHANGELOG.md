@@ -8,6 +8,21 @@ All notable changes to this project are documented here. Format follows
 
 ### Security
 
+- **Six code-scanning findings fixed.** A Bunny Stream video id now has to be
+  a GUID before it goes into an API request: an admin could paste a path like
+  `../../library/…` into "import from Bunny" and send the library's AccessKey
+  to a different endpoint. The email check on forms and the hymn number reader
+  no longer slow down with the square of their input (50,000 dots in an email
+  answer, or spaces in a PDF bookmark, took three seconds each to refuse), and
+  an email answer is capped at 254 characters. TV pairing codes now pick each
+  character evenly: `byte % 27` made thirteen of the characters a tenth more
+  likely. A podcast mirror log line no longer reads a file id as a format
+  string. The CI workflow now has a read-only token.
+- The four remaining findings, all "password hash with insufficient
+  computational effort", are not password hashes: three are the SHA-256
+  signatures Bunny's token authentication specifies and checks on its side,
+  and one is the hash of a 32-byte random API key, where a slow hash protects
+  nothing and would slow every API request.
 - **Cleared every open Dependabot advisory except one**, which needs a major
   upgrade and is reported rather than taken (below). `next` 16.3.4 → 16.4.6
   closes ten of them, three critical: unauthenticated remote code execution in

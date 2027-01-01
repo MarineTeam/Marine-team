@@ -97,7 +97,12 @@ export function previousTocIndex(positions: TocPosition[], at: TocPosition): num
  * wrong hymn while looking like it worked.
  */
 export function hymnNumberOf(label: string): number | null {
-  const match = /^\s*(?:hymn|hymn\s+no\.?|no\.?|#)?\s*(\d{1,4})(?![\d])/i.exec(label);
+  // Leading space is trimmed first rather than matched with a `^\s*`: that
+  // and the `\s*` after the optional word try every way of splitting a run
+  // of spaces between them, so the time grew with the square of the length —
+  // 50,000 spaces and no number took three seconds to say no. Bookmark labels
+  // come from uploaded PDFs.
+  const match = /^(?:hymn|hymn\s+no\.?|no\.?|#)?\s*(\d{1,4})(?![\d])/i.exec(label.trimStart());
   if (!match) return null;
   const number = Number(match[1]);
   return number >= 1 ? number : null;
@@ -116,7 +121,7 @@ export function hymnLabelWithout(label: string, hymnNumber: number): string {
   if (hymnNumberOf(label) !== hymnNumber) return label;
   // The same shapes hymnNumberOf reads, plus the punctuation a contents page
   // separates the number from the title with.
-  return label.replace(/^\s*(?:hymn\s+no\.?|hymn|no\.?|#)?\s*\d{1,4}\s*[.)\-—:]?\s*/i, "").trim() || label;
+  return label.trimStart().replace(/^(?:hymn\s+no\.?|hymn|no\.?|#)?\s*\d{1,4}\s*[.)\-—:]?\s*/i, "").trim() || label;
 }
 
 /**
