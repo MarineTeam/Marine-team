@@ -76,6 +76,14 @@ export const PLUGIN_META = [
     description: "Finds the moments in sermons that speak to a question — \"what do I do with worry\" finding the sermon that says \"anxious\" — and shows the preacher's own words, never an answer written for them. Needs the Transcripts plugin and ANTHROPIC_API_KEY.",
     defaultEnabled: false,
   },
+  // Off until switched on, like reading plans: a menu link to an empty page is
+  // worse than no link.
+  {
+    slug: "signups",
+    name: "Sign-up sheets",
+    description: "Slots with places that members put their names against — bring a dessert, set up chairs — and meal trains for a family going through something, with the address shown only to whoever is bringing food.",
+    defaultEnabled: false,
+  },
   // Off until somebody switches it on: it takes people's money, and needs a
   // payment account set up before it can do that.
   {

@@ -220,6 +220,7 @@ model User {
   eventRegistrations    EventRegistration[]
   readingPlans          ReadingPlanEnrolment[]
   meaningSearches       MeaningSearchUse[]
+  signupEntries         SignupEntry[]
   formSubmissions       FormSubmission[]
   prayerRequests        PrayerRequest[]
   feedback              Feedback[]
@@ -2124,10 +2125,12 @@ model Household {
   /// Anything the office needs on the family rather than on a person.
   notes String?
 
-  members   Person[]   @relation("HouseholdMembers")
-  gifts     Gift[]
-  followUps FollowUp[]
-  pledges   Pledge[]
+  members      Person[]      @relation("HouseholdMembers")
+  gifts        Gift[]
+  followUps    FollowUp[]
+  pledges      Pledge[]
+  /// Meal trains for this family. See SignupSheet.
+  signupSheets SignupSheet[]
 
   /// The import that created this, so undoing the import removes exactly
   /// what it added. Null for anything typed in. See lib/csv-import.ts.
@@ -3463,6 +3466,9 @@ model FollowUp {
 
   createdByEmail String?
 
+  /// A meal train somebody started from this job. See SignupSheet.
+  signupSheets SignupSheet[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -4600,4 +4606,93 @@ model MeaningSearchUse {
 
   @@index([userId, createdAt])
   @@index([createdAt])
+}
+
+/// A sign-up sheet: slots with a number of places that members put their
+/// names against. "Bring a dessert (6)", "set up chairs 9–10am (4)". A meal
+/// train is the same thing spread over dates for one household after a birth,
+/// an illness or a death. The rules are in lib/signups.ts.
+model SignupSheet {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  description String?
+  kind        SignupKind @default(SHEET)
+
+  /// Meal trains: who the meals are for. `SetNull` — tidying up the
+  /// household list must not delete the record of who fed them.
+  household   Household? @relation(fields: [householdId], references: [id], onDelete: SetNull)
+  householdId String?
+
+  /// Where to take it and how: an address, a time, "the cool box by the
+  /// door". Typed by the organiser with the family's agreement, never copied
+  /// in silently from the household record, and shown only to the household,
+  /// the office and people with a place — and to those only until a week
+  /// after the last day. See `canSeeDetails`.
+  deliveryDetails String?
+  /// Allergies, likes, how many are eating. The same audience as above.
+  dietaryNotes    String?
+
+  published Boolean   @default(false)
+  /// After this nobody can sign up or take their name off. Null: open until
+  /// the last dated slot has passed, or for as long as it's published.
+  closesAt  DateTime?
+
+  /// The follow-up this was started from, when it was.
+  followUp   FollowUp? @relation(fields: [followUpId], references: [id], onDelete: SetNull)
+  followUpId String?
+
+  createdByEmail String
+
+  slots SignupSlot[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, createdAt])
+  @@index([householdId])
+  @@index([followUpId])
+}
+
+enum SignupKind {
+  SHEET
+  MEAL_TRAIN
+}
+
+model SignupSlot {
+  id      String      @id @default(cuid())
+  sheet   SignupSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  sheetId String
+
+  label    String
+  /// The day, when the slot is for one. Every meal-train slot has one.
+  on       DateTime? @db.Date
+  places   Int       @default(1)
+  position Int       @default(0)
+
+  entries SignupEntry[]
+
+  @@index([sheetId, position])
+  @@index([on])
+}
+
+model SignupEntry {
+  id     String     @id @default(cuid())
+  slot   SignupSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  slotId String
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  /// What they're bringing. Shown to everybody on the sheet, which is the
+  /// point: it's how a meal train avoids three lasagnes.
+  note String?
+
+  /// When the reminder for the day before went. Claimed before anything is
+  /// sent, so a second run of the job sends nothing.
+  remindedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@unique([slotId, userId])
+  @@index([userId])
 }

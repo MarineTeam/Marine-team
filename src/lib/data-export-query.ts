@@ -179,6 +179,7 @@ export async function buildExport(user: User, at = new Date()) {
     intercessions,
     feedback,
     readingPlans,
+    signupEntries,
     groupMemberships,
     groupMessages,
     notifications,
@@ -287,6 +288,17 @@ export async function buildExport(user: User, at = new Date()) {
         createdAt: true,
         plan: { select: { title: true } },
         done: { select: { day: true, doneAt: true }, orderBy: { day: "asc" } },
+      },
+      orderBy: { createdAt: "asc" },
+    }),
+    // Their own places only. Nobody else's name on the same slot, and never a
+    // meal train's delivery details: those are the family's, lent for a week.
+    prisma.signupEntry.findMany({
+      ...where,
+      select: {
+        note: true,
+        createdAt: true,
+        slot: { select: { label: true, on: true, sheet: { select: { title: true } } } },
       },
       orderBy: { createdAt: "asc" },
     }),
@@ -636,6 +648,15 @@ export async function buildExport(user: User, at = new Date()) {
       morningReminders: row.reminders,
       finishedAt: iso(row.finishedAt),
       daysRead: row.done.map((done) => ({ day: done.day, readAt: iso(done.doneAt) })),
+    })),
+
+    /** Places they took on sign-up sheets and meal trains. */
+    signups: signupEntries.map((row) => ({
+      sheet: row.slot.sheet.title,
+      slot: row.slot.label,
+      on: iso(row.slot.on)?.slice(0, 10) ?? null,
+      note: row.note,
+      signedUpAt: iso(row.createdAt),
     })),
 
     smallGroups: groupMemberships.map((row) => {

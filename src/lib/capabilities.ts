@@ -25,6 +25,9 @@ export const CAPABILITIES = [
   // every day for a year, which is somebody's considered job — often whoever
   // preaches the series it goes with — rather than whoever uploads videos.
   { key: "manage_reading_plans", label: "Build reading plans", hint: "Write daily Bible reading plans and publish them at /plans" },
+  // Its own grant: whoever organises the harvest supper or a family's meals
+  // is rarely whoever books the hall, and a meal train carries an address.
+  { key: "manage_signups", label: "Run sign-up sheets", hint: "Make sign-up sheets and meal trains at /signups, see who is doing what, and take names off" },
   { key: "view_audit_log", label: "View audit log", hint: "See the history of admin/editor actions" },
   // Its own capability rather than folded into managing users or plugins: a
   // key is standing machine access to the catalogue and, if the scope is
@@ -63,6 +66,7 @@ export const SITE_WIDE_ONLY_CAPABILITIES: CapabilityKey[] = [
   "moderate_prayer",
   "manage_news",
   "manage_reading_plans",
+  "manage_signups",
   "manage_people",
   "run_checkin",
   "manage_giving",

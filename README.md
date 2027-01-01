@@ -376,6 +376,11 @@ quietly.
     `manage_reading_plans`): a passage or two a day, ticked off in any
     order, with one nudge each morning. Starts switched off, since it adds a
     menu link and a daily notification. See FEATURES.md → Reading plans.
+  - **Sign-up sheets** (`/signups`, run at `/admin/signups` under
+    `manage_signups`): slots with places that members put their names
+    against, and meal trains for a family, with the delivery details shown
+    only to whoever is bringing food. Starts switched off. See FEATURES.md →
+    Sign-up sheets and meal trains.
   - **Search by meaning** (on `/search`): the moments in sermons that speak
     to a question, in the preacher's own words, found with Claude. Starts
     switched off — it sends questions and transcript passages to a model,
@@ -767,6 +772,17 @@ quietly.
   are worked out from the video on every read, so a kept answer can't show a
   sermon taken down since. Transcripts have no timestamps, so the time is the
   quote's position in the text times the duration, less `LEAD_SECONDS`.
+- **A sign-up place is a row under a lock** (`lib/signups.ts` for the rules,
+  `lib/signups-query.ts` for the database). `SignupEntry` is unique on
+  `[slotId, userId]`, and `takePlace` runs `SELECT … FOR UPDATE` on the slot
+  before counting its entries, the same way event capacity works. A meal
+  train's `deliveryDetails` and `dietaryNotes` live on the sheet, not the
+  household, and `sheetPage` leaves them out of its result entirely unless
+  `canSeeDetails` allows — the household, anyone with `manage_signups` or
+  `manage_people`, or somebody holding a place, until `DETAILS_KEPT_DAYS`
+  after the last slot. Slots are saved by id, so a slot that keeps its id
+  keeps its people; a missing id is a deletion, refused while anyone holds
+  it. The reminder claims each entry with `remindedAt` before sending.
 - **A reading plan is days, not dates** (`lib/reading-plans.ts` for the
   rules, `lib/reading-plans-query.ts` for the database). `ReadingPlanDay` is
   keyed by `[planId, day]` and a tick (`ReadingPlanDone`) by
@@ -1215,6 +1231,9 @@ a different minute so two never share a run. Among them:
   `/api/cron/broadcasts` overnight, since a weekly email is a kind of
   broadcast. Safe to run twice: `@@unique([kind, weekOf])` on `Broadcast`
   means a second run carries on with this week's instead of starting another.
+- `/api/cron/signup-reminders`, 16:10 UTC. Reminds everybody with a place
+  on a sign-up slot dated tomorrow. Does nothing with the plugin off; safe to
+  run twice.
 - `/api/cron/reading-reminders`, 06:40 UTC. Nudges everybody on a reading
   plan who hasn't read today's yet, one notification however many plans they
   are on. Does nothing with the plugin off; safe to run twice.

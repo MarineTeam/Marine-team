@@ -83,6 +83,7 @@ export default async function AdminOverview() {
     canModeratePrayer: true,
     canManageNews: true,
     canManageReadingPlans: true,
+    canManageSignups: true,
     canSeeTrash: true,
     canManagePeople: true,
     canRunCheckin: true,

@@ -64,6 +64,21 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Sign-up sheets and meal trains** at `/signups`. A sheet is a list of
+  slots, each with a number of places — "bring a dessert (6)", "set up chairs
+  4–5pm (2)" — that members put their names against, with a note saying what
+  they'll bring that everybody on the sheet can see. A meal train is the same
+  thing over dates for one family after a birth, an illness or a death: pick
+  the days of the week and the span, and it lays out a meal a day. Where to
+  take it and what they can eat are shown only to the family, the office and
+  people with a place, and to those only until a week after the last day; the
+  organiser types them in with the family's agreement, with the household's
+  address offered for copying to whoever may already read it. A follow-up
+  about a household has a "Start a meal train" link. Two people can't both
+  get the last place, a slot somebody holds can't be deleted or shrunk under
+  them, and anybody taken off is told. Everyone with a place on a day is
+  reminded the afternoon before. Run by the new "Run sign-up sheets"
+  permission; off until it is switched on.
 - **Search by meaning.** Under the ordinary search results, a signed-in
   member can ask for the moments in sermons that speak to what they searched
   for, even in other words — "what do I do with worry" finding the sermon

@@ -21,6 +21,7 @@ wall it never asked for.
 | `/prayer` | the prayer wall |
 | `/groups` | small groups |
 | `/plans` | Bible reading plans: a passage a day, ticked off as you go |
+| `/signups` | sign-up sheets and meal trains: who is doing what |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
 | `/tv` | the same library, for a remote control |
@@ -37,6 +38,7 @@ wall it never asked for.
 | `/admin/events` `/admin/forms` `/admin/groups` `/admin/prayer` | church life |
 | `/admin/broadcasts` | one message to everybody |
 | `/admin/reading-plans` | writing reading plans, one line a day |
+| `/admin/signups` | sign-up sheets and meal trains, and who has put their name down |
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/retention` | how long each kind of personal record is kept |
 | `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
@@ -1357,6 +1359,52 @@ plugin, off until switched on).
   drops the ticks on those days. Deleting a plan deletes everybody's
   progress, so the editor says how many are reading it and asks first.
 
+## Sign-up sheets and meal trains (`/signups`)
+
+Who is doing what (the **Sign-up sheets** plugin, off until switched on).
+Events ask "are you coming?"; this is the other question a church asks every
+week.
+
+- **A sheet is slots with places.** "Bring a dessert (6)", "set up chairs
+  4–5pm (2)", "read the lesson (1)". A slot can have a day or not. Members
+  put their name down with an optional note — "apple crumble" — that
+  everybody on the sheet sees, which is how a harvest supper avoids six
+  trifles. Changing the note is putting your name down again, so it works on
+  a full slot you already hold.
+- **A meal train is a sheet for one family**, after a birth, an illness or a
+  death. The editor lays out the meals: a first and last day, which days of
+  the week, and what each is called. It can be started from a follow-up about
+  a household, where the need usually turns up first, and the sheet links
+  back to it.
+- **Where to take it goes only to people bringing food.** The delivery
+  details and what the family can eat are shown to the family, the office,
+  and people with a place on the sheet — and to those only until a week
+  after the last day. Everyone else signed in sees the sheet and is told
+  that taking a place shows them where to go. The organiser types the
+  details in with the family's agreement; the household record's address is
+  offered for copying only to whoever keeps the people list, because a family
+  agreeing to meals hasn't agreed to have its address handed out.
+- **The last place goes to one person.** Taking a place locks the slot's row
+  while the places are counted, so six people pressing at once gives one place
+  and five "somebody took the last place just before you".
+- **People already on a sheet are protected.** A slot can't be made smaller
+  than the number holding it, and one somebody holds can't be deleted —
+  take their names off first, which tells them, so nobody finds out by
+  turning up.
+- **Closes by itself.** A sheet closes at the time set, or after its last
+  dated slot. After that nobody can sign up or take their name off, and a
+  past day can never be un-signed: who brought Tuesday's dinner is worth
+  keeping. A closed sheet leaves the members' list except for the people who
+  were on it.
+- **Reminded the afternoon before.** Everybody with a place on tomorrow is
+  told at 16:10, with what they said they'd bring. Each place is marked
+  before anything is sent, so running the job twice reminds nobody twice.
+- **Members only.** A sheet says who will be where, and a meal train says
+  which family is having a hard time, so neither is public. Other members are
+  shown by name, never by email address. Publishing can tell every member;
+  it's a tick-box, off by default. A member's places are in their data
+  download, without anybody else's name or the delivery details.
+
 ## Prayer wall
 
 Ask for prayer at `/prayer`, and pray for what others have asked.
@@ -2616,7 +2664,7 @@ link.
 
 ## Scheduled jobs
 
-All thirteen share one `CRON_SECRET` bearer-token guard, and in production an
+All fourteen share one `CRON_SECRET` bearer-token guard, and in production an
 unset secret makes them answer 503 rather than run unguarded. Times are the
 ones in `vercel.json`.
 
@@ -2662,6 +2710,9 @@ ones in `vercel.json`.
   second API call.
 - `/api/cron/notification-digest` (13:00): batches queued daily-digest push
   notifications — see Notifications above.
+- `/api/cron/signup-reminders` (16:10): reminds everybody with a place on a
+  sign-up sheet or meal train tomorrow. Each place is marked before anything
+  is sent, so a second run sends nothing more.
 - `/api/cron/schedule-reminders` (18:00): tells people what they are on for
   tomorrow. It looks only at tomorrow, which is why it is a daily job rather
   than an hourly sweep — running it twice sends twice.

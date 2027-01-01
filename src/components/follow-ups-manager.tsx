@@ -14,11 +14,17 @@ type FollowUp = {
   assignedToId: string | null;
   assignedTo: { id: string; email: string; displayName: string | null; name: string | null } | null;
   person: { id: string; displayName: string } | null;
+  householdId: string | null;
 };
 type Counts = { open: number; overdue: number; unassigned: number; done: number; dismissed: number };
 
 /** The queue, worked from the top. */
-export function FollowUpsManager({ meId }: { meId: string }) {
+/**
+ * `mealTrains` is whether this viewer can start one — the sign-up sheets
+ * plugin is on and they run sheets — which puts a link on any job about a
+ * household, since that is where "they could do with some meals" comes up.
+ */
+export function FollowUpsManager({ meId, mealTrains = false }: { meId: string; mealTrains?: boolean }) {
   const [rows, setRows] = useState<FollowUp[] | null>(null);
   const [counts, setCounts] = useState<Counts | null>(null);
   const [closed, setClosed] = useState(false);
@@ -131,6 +137,14 @@ export function FollowUpsManager({ meId }: { meId: string }) {
                   >
                     Not needed
                   </button>
+                  {mealTrains && row.householdId && (
+                    <a
+                      href={`/admin/signups?household=${encodeURIComponent(row.householdId)}&followUp=${encodeURIComponent(row.id)}`}
+                      className="text-accent hover:underline"
+                    >
+                      Start a meal train
+                    </a>
+                  )}
                 </div>
               )}
               {row.status !== "OPEN" && (

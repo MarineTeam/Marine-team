@@ -37,6 +37,8 @@ export type AdminAccess = {
   canManageNews: boolean;
   /** Daily reading plans — its own grant, see capabilities.ts. */
   canManageReadingPlans: boolean;
+  /** Sign-up sheets and meal trains — its own grant, see capabilities.ts. */
+  canManageSignups: boolean;
   /** Anyone who can manage something that lands in the trash can empty it. */
   canSeeTrash: boolean;
   /** The family records — households, birthdays, and the follow-up list. */
@@ -105,6 +107,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // organising itself. Its own grant — whoever writes the newsletter.
       { href: "/admin/news", label: "News", visible: (a) => a.canManageNews },
       { href: "/admin/reading-plans", label: "Reading plans", visible: (a) => a.canManageReadingPlans },
+      { href: "/admin/signups", label: "Sign-up sheets", visible: (a) => a.canManageSignups },
       // A different job from the media library, and a different gate: a
       // registration list carries names and phone numbers that /admin/videos
       // never does.

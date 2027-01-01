@@ -31,6 +31,7 @@ export const en = {
     search: "Search",
     news: "News",
     readingPlans: "Reading plans",
+    signups: "Sign-up sheets",
     live: "Live",
     services: "Services",
     events: "Events",
