@@ -30,6 +30,7 @@ export type NavIcon =
   | "sparkle"
   | "bell"
   | "clipboard"
+  | "ballot"
   | "folder"
   | "playlist"
   | "book"
@@ -120,6 +121,8 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   if (plugins["reading-plans"]) browse.push({ href: "/plans", label: t.readingPlans, icon: "book" });
   // Members only: a sheet is who is doing what, and a meal train is a family's hard week.
   if (plugins.signups && user) browse.push({ href: "/signups", label: t.signups, icon: "clipboard" });
+  // Signed in only; whether somebody is on a meeting's roll is for the page to say.
+  if (plugins.meetings && user) browse.push({ href: "/meetings", label: t.meetings, icon: "ballot" });
   if (plugins.groups) browse.push({ href: "/groups", label: t.groups, icon: "people" });
 
   const library: NavItem[] = categories.map((category) => ({

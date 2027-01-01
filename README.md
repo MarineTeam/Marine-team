@@ -381,6 +381,11 @@ quietly.
     against, and meal trains for a family, with the delivery details shown
     only to whoever is bringing food. Starts switched off. See FEATURES.md →
     Sign-up sheets and meal trains.
+  - **Members' meetings** (`/meetings`, run at `/admin/meetings` under
+    `run_meetings`): notice to the roll, apologies and proxies, the quorum,
+    secret ballots alongside hands in the room, results and minutes. Starts
+    switched off, and needs the membership roll kept here. See FEATURES.md →
+    Members' meetings.
   - **Search by meaning** (on `/search`): the moments in sermons that speak
     to a question, in the preacher's own words, found with Claude. Starts
     switched off — it sends questions and transcript passages to a model,
@@ -772,6 +777,18 @@ quietly.
   are worked out from the video on every read, so a kept answer can't show a
   sermon taken down since. Transcripts have no timestamps, so the time is the
   quote's position in the text times the duration, less `LEAD_SECONDS`.
+- **A ballot is two writes that can't be matched** (`lib/meetings.ts` for the
+  rules, `lib/meetings-query.ts` for the database). `castVote` inserts a
+  `BallotCast` — motion, member, whether by proxy, and nothing else — and adds
+  one to each chosen answer's `MotionTally` row in the same transaction. The
+  unique key on `[motionId, personId]` is what stops a second vote. Neither
+  table has a timestamp, and nothing logs the answer; keep it that way.
+  Votes take the motion row `FOR SHARE` and closing takes it `FOR UPDATE`, so
+  none lands after the close. `closeMotion` adds the room's counts and
+  freezes the result as JSON on the motion. Who may vote is
+  `rollAt(allEvents(), rollDate)` from the membership roll, computed on each
+  request rather than copied, with `rollDate` fixed once `noticeSentAt` is
+  set.
 - **A sign-up place is a row under a lock** (`lib/signups.ts` for the rules,
   `lib/signups-query.ts` for the database). `SignupEntry` is unique on
   `[slotId, userId]`, and `takePlace` runs `SELECT … FOR UPDATE` on the slot

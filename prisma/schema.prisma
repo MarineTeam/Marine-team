@@ -2069,6 +2069,10 @@ model Person {
   giftAidDeclarations GiftAidDeclaration[]
   pledges             Pledge[]
   membership          MembershipEvent[]
+  meetingAttendance   MeetingAttendance[]
+  proxiesGiven        MeetingProxy[]        @relation("ProxyGrantor")
+  proxiesHeld         MeetingProxy[]        @relation("ProxyHolder")
+  ballotsCast         BallotCast[]
 
   /// The import that created this, so undoing the import removes exactly
   /// what it added. Null for anything typed in. See lib/csv-import.ts.
@@ -4695,4 +4699,167 @@ model SignupEntry {
 
   @@unique([slotId, userId])
   @@index([userId])
+}
+
+/// A members' meeting: the annual meeting, a vote on a building project,
+/// electing deacons. Who may vote is whoever was on the membership roll on
+/// `rollDate`, worked out from MembershipEvent exactly as the roll page does.
+/// The rules are in lib/meetings.ts.
+model Meeting {
+  id    String @id @default(cuid())
+  slug  String @unique
+  title String
+
+  startsAt DateTime
+  place    String?
+  /// The agenda, as the notice prints it.
+  agenda   String?
+  /// `[{ title, url }]` — the accounts, the report, a proposal.
+  papers   Json?
+
+  /// Voting is for people on the roll on this day. Fixed when the notice goes
+  /// out, so somebody joining the night before doesn't change the quorum.
+  rollDate      DateTime @db.Date
+  /// The quorum: a share of the roll, a fixed number, or both (the larger
+  /// wins). Constitutions say either.
+  quorumPercent Int      @default(0)
+  quorumMinimum Int      @default(0)
+  /// Whether somebody represented by a proxy counts towards the quorum.
+  proxiesCount  Boolean  @default(true)
+  /// How many members one person may hold proxies for. Nought: no proxies.
+  maxProxies    Int      @default(2)
+  /// How many days' notice the constitution asks for. The app warns; the
+  /// church decides.
+  noticeDays    Int      @default(14)
+
+  /// When the notice went to the roll. A meeting is invisible to members
+  /// until then, and its roll date can't change after.
+  noticeSentAt DateTime?
+
+  minutes            String?
+  minutesPublishedAt DateTime?
+
+  createdByEmail String
+
+  attendance MeetingAttendance[]
+  proxies    MeetingProxy[]
+  motions    Motion[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startsAt])
+}
+
+enum MeetingPresence {
+  /// In the room, or on the call — recorded by whoever keeps the register.
+  PRESENT
+  /// Sent apologies, which minutes record by name.
+  APOLOGIES
+}
+
+model MeetingAttendance {
+  id         String          @id @default(cuid())
+  meeting    Meeting         @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  meetingId  String
+  person     Person          @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personId   String
+  status     MeetingPresence
+  /// "self" when a member sent their own apologies, otherwise who recorded it.
+  recordedBy String
+  updatedAt  DateTime        @updatedAt
+
+  @@unique([meetingId, personId])
+}
+
+/// One member asking another to vote for them. One proxy per member per
+/// meeting, and a holder can't pass one on.
+model MeetingProxy {
+  id        String  @id @default(cuid())
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  meetingId String
+  grantor   Person  @relation("ProxyGrantor", fields: [grantorId], references: [id], onDelete: Cascade)
+  grantorId String
+  holder    Person  @relation("ProxyHolder", fields: [holderId], references: [id], onDelete: Cascade)
+  holderId  String
+
+  createdAt DateTime @default(now())
+
+  @@unique([meetingId, grantorId])
+  @@index([meetingId, holderId])
+}
+
+enum MotionKind {
+  /// For, against or abstain.
+  RESOLUTION
+  /// Choose up to `seats` of the candidates.
+  ELECTION
+}
+
+enum MotionThreshold {
+  /// More for than against.
+  SIMPLE
+  /// At least two thirds of those voting for or against.
+  TWO_THIRDS
+}
+
+enum MotionStatus {
+  DRAFT
+  OPEN
+  CLOSED
+}
+
+model Motion {
+  id        String  @id @default(cuid())
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  meetingId String
+  position  Int     @default(0)
+
+  title      String
+  text       String?
+  kind       MotionKind      @default(RESOLUTION)
+  candidates String[]
+  seats      Int             @default(1)
+  threshold  MotionThreshold @default(SIMPLE)
+
+  status   MotionStatus @default(DRAFT)
+  openedAt DateTime?
+  closedAt DateTime?
+
+  /// Hands counted in the room, entered by the chair when the vote closes:
+  /// `{ FOR, AGAINST, ABSTAIN }` or a count per candidate.
+  roomCounts Json?
+  /// The result as it stood at close, frozen, so a later change to anything
+  /// can't rewrite it.
+  result     Json?
+
+  ballots BallotCast[]
+  tallies MotionTally[]
+
+  @@index([meetingId, position])
+}
+
+/// That a member's vote on a motion has been cast — theirs, or by their proxy.
+/// Never what it was: see MotionTally.
+model BallotCast {
+  id       String  @id @default(cuid())
+  motion   Motion  @relation(fields: [motionId], references: [id], onDelete: Cascade)
+  motionId String
+  person   Person  @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personId String
+  byProxy  Boolean @default(false)
+
+  @@unique([motionId, personId])
+}
+
+/// How many online votes each answer has. A running count and nothing else:
+/// there is no row per ballot, so there is nothing to match against
+/// BallotCast to find out how somebody voted.
+model MotionTally {
+  motion   Motion @relation(fields: [motionId], references: [id], onDelete: Cascade)
+  motionId String
+  answer   String
+  count    Int    @default(0)
+
+  @@id([motionId, answer])
 }

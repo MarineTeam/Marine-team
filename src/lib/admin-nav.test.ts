@@ -18,6 +18,7 @@ const NOTHING: AdminAccess = {
   canManageNews: false,
   canManageReadingPlans: false,
   canManageSignups: false,
+  canRunMeetings: false,
   canSeeTrash: false,
   canManagePeople: false,
   canRunCheckin: false,
@@ -41,6 +42,7 @@ const EVERYTHING: AdminAccess = {
   canManageNews: true,
   canManageReadingPlans: true,
   canManageSignups: true,
+  canRunMeetings: true,
   canSeeTrash: true,
   canManagePeople: true,
   canRunCheckin: true,
@@ -84,6 +86,7 @@ describe("adminGroupsFor", () => {
     expect(hrefs({ ...NOTHING, canManageNews: true })).toContain("/admin/news");
     expect(hrefs({ ...NOTHING, canManageReadingPlans: true })).toContain("/admin/reading-plans");
     expect(hrefs({ ...NOTHING, canManageSignups: true })).toContain("/admin/signups");
+    expect(hrefs({ ...NOTHING, canRunMeetings: true })).toContain("/admin/meetings");
     expect(hrefs({ ...NOTHING, canManageNews: true })).not.toContain("/admin/reading-plans");
     expect(hrefs({ ...NOTHING, canManageNews: true })).not.toContain("/admin/events");
     expect(hrefs({ ...NOTHING, canManageEvents: true })).not.toContain("/admin/news");

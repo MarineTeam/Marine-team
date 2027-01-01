@@ -1,5 +1,6 @@
 import type { User } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { meetingsExport } from "@/lib/meetings-query";
 import { standingIn, canSeeAddress } from "@/lib/groups";
 import { EXPORT_FORMAT_VERSION, pushServiceOf } from "@/lib/data-export";
 
@@ -649,6 +650,13 @@ export async function buildExport(user: User, at = new Date()) {
       finishedAt: iso(row.finishedAt),
       daysRead: row.done.map((done) => ({ day: done.day, readAt: iso(done.doneAt) })),
     })),
+
+    /**
+     * Members' meetings: being there or sending apologies, proxies given and
+     * held, and which motions a vote was cast on. Never how — that isn't kept
+     * anywhere to give. See lib/meetings-query.ts.
+     */
+    meetings: await meetingsExport(userId),
 
     /** Places they took on sign-up sheets and meal trains. */
     signups: signupEntries.map((row) => ({

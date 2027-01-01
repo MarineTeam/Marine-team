@@ -39,6 +39,8 @@ export type AdminAccess = {
   canManageReadingPlans: boolean;
   /** Sign-up sheets and meal trains — its own grant, see capabilities.ts. */
   canManageSignups: boolean;
+  /** Members' meetings — its own grant, see capabilities.ts. */
+  canRunMeetings: boolean;
   /** Anyone who can manage something that lands in the trash can empty it. */
   canSeeTrash: boolean;
   /** The family records — households, birthdays, and the follow-up list. */
@@ -155,6 +157,8 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // The roll is the same sort of list as the household records and is kept
       // by the same person, so it shares their grant.
       { href: "/admin/membership", label: "Membership roll", visible: (a) => a.canManagePeople },
+      // The meetings the roll votes in, run by the secretary.
+      { href: "/admin/meetings", label: "Members' meetings", visible: (a) => a.canRunMeetings },
       // Bringing those records in from elsewhere: people and the roll for
       // whoever keeps them, gifts for whoever keeps the money.
       { href: "/admin/import", label: "Import", visible: (a) => a.canManagePeople || a.canManageGiving },

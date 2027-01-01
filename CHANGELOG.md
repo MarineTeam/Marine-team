@@ -64,6 +64,19 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Members' meetings** at `/meetings`. The secretary calls a meeting for
+  the members on the roll on a chosen day, and the notice goes to each of
+  them with the agenda and papers, naming those with no account whose notice
+  has to go by post. Members send apologies or give a proxy beforehand,
+  under limits set per meeting. On the night the register shows whether the
+  meeting is quorate, counting a proxy only when its holder is there. Votes
+  are for or against (a simple majority or two thirds) or an election for a
+  number of places, cast on phones by secret ballot: the app keeps that a
+  vote was cast and a running count per answer, and never which answer was
+  whose. Nobody sees an online count until the vote closes, when the hands
+  counted in the room are added and the result is kept. A first draft of
+  the minutes is written from the register and the results. Run by the new
+  "Run members' meetings" permission; off until it is switched on.
 - **Sign-up sheets and meal trains** at `/signups`. A sheet is a list of
   slots, each with a number of places — "bring a dessert (6)", "set up chairs
   4–5pm (2)" — that members put their names against, with a note saying what

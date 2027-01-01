@@ -22,6 +22,7 @@ wall it never asked for.
 | `/groups` | small groups |
 | `/plans` | Bible reading plans: a passage a day, ticked off as you go |
 | `/signups` | sign-up sheets and meal trains: who is doing what |
+| `/meetings` | members' meetings: the notice and papers, apologies and proxies, voting, and the minutes |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
 | `/tv` | the same library, for a remote control |
@@ -39,6 +40,7 @@ wall it never asked for.
 | `/admin/broadcasts` | one message to everybody |
 | `/admin/reading-plans` | writing reading plans, one line a day |
 | `/admin/signups` | sign-up sheets and meal trains, and who has put their name down |
+| `/admin/meetings` | calling a members' meeting, the register and quorum, opening and closing votes, the minutes |
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/retention` | how long each kind of personal record is kept |
 | `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
@@ -1737,6 +1739,62 @@ an append-only log of changes and never stored.
 - The picker offers people already on the roll as well as those who are not —
   somebody has to be on it to come off it, and a picker that hid them would
   make a death impossible to record.
+
+## Members' meetings (`/meetings`)
+
+The annual meeting, a vote on a building project, electing deacons (the
+**Members' meetings** plugin, off until switched on). Run at
+`/admin/meetings` by whoever has "Run members' meetings" — usually the church
+secretary.
+
+- **Who votes is the roll on the roll date.** The membership roll as it stood
+  on the day the secretary chooses, worked out from the roll's own history,
+  so somebody who joined the night before or left last month is where the
+  constitution puts them. The date is fixed when the notice goes, so the
+  quorum can't move under the meeting.
+- **The notice goes to everybody on that roll** with an account here, with
+  the agenda and the papers (the accounts, a report — links to the file
+  library or anywhere else). The secretary is shown who has no account, so
+  theirs can go by post. The page warns when there are fewer days left than
+  the constitution asks for; it doesn't refuse, because that's the church's
+  call. A meeting is invisible to members until its notice has gone, and
+  only ever visible to people on its roll.
+- **Apologies and proxies beforehand.** A member can send apologies, which
+  the minutes record by name, or ask another member to vote for them. The
+  constitution's rules are set per meeting: how many proxies one person may
+  hold (nought for none), and whether they count towards the quorum. Nobody
+  holds their own, somebody who has given theirs away can't hold one, and
+  somebody holding one can't give theirs away, so a vote can't travel a chain
+  nobody can follow. The secretary can record a proxy form handed in on paper
+  under the same rules. All of it closes when the meeting starts.
+- **The register and the quorum.** The secretary marks people present or
+  with apologies; voting online marks somebody present by itself. The
+  quorum is a share of the roll, a fixed number, or the larger of the two.
+  A proxy counts only when its holder is there and the member isn't — a
+  proxy in the pocket of somebody who stayed at home represents nobody.
+- **Votes open when the meeting has started**, and only when it is quorate
+  unless the chair says otherwise — which the audit log records. A motion is
+  for-or-against (more for than against, or two thirds of those voting for or
+  against; abstentions are counted and reported but decide nothing, and a tie
+  fails), or an election for a number of places. A tie across the last place
+  elects none of those tied and names them, so the meeting decides rather
+  than the alphabet.
+- **A secret ballot.** Members vote on their phones, and a proxy holder has a
+  ballot for each member they hold one for. What is kept is that somebody's
+  vote is cast — so it can't be cast twice, even by five presses at once —
+  and a running count for each answer, written together. There is no record
+  anywhere of which answer was whose. Nobody, the secretary included, sees an
+  online count until the vote closes, because a count watched while one
+  person votes is that person's vote. A member's data download says which
+  motions they voted on, never how.
+- **Hands in the room too.** When the chair closes a vote, the secretary
+  adds the hands counted in the room — from people who didn't vote on a
+  phone — and the result is worked out once and kept, so nothing changed
+  afterwards rewrites it. Members see the results as each vote closes.
+- **Minutes.** "Draft from the meeting" writes a starting point: how many
+  were there, apologies by name, whether it was quorate, and each result as
+  counted. The secretary corrects it and publishes it to the members on the
+  roll. A meeting that has taken a vote can't be deleted.
 
 ## Safeguarding
 

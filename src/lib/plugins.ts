@@ -84,6 +84,14 @@ export const PLUGIN_META = [
     description: "Slots with places that members put their names against — bring a dessert, set up chairs — and meal trains for a family going through something, with the address shown only to whoever is bringing food.",
     defaultEnabled: false,
   },
+  // Off until switched on: a church needs its membership roll kept here before
+  // the app can say who may vote, and a constitution's rules set up.
+  {
+    slug: "meetings",
+    name: "Members' meetings",
+    description: "Notice to everybody on the membership roll, the agenda and papers, apologies and proxies, the quorum, secret ballots alongside hands in the room, results and minutes.",
+    defaultEnabled: false,
+  },
   // Off until somebody switches it on: it takes people's money, and needs a
   // payment account set up before it can do that.
   {
