@@ -141,6 +141,14 @@ describe("the offline shell's copy of hymnNumberOf", () => {
       expect([label, copied(label)]).toEqual([label, hymnNumberOf(label)]);
     }
   });
+
+  // The copy had the app's old pattern, whose time grew with the square of a
+  // run of leading spaces. Bookmark labels come from whatever PDF was saved.
+  it("says no quickly to a label of nothing but spaces", () => {
+    const started = performance.now();
+    expect(copied(" ".repeat(100_000) + "x")).toBeNull();
+    expect(performance.now() - started).toBeLessThan(250);
+  });
 });
 
 describe("the offline shell's copy of relativeDay", () => {

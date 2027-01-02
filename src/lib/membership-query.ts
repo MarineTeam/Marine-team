@@ -35,8 +35,11 @@ const personSelect = {
   household: { select: { name: true } },
 } as const;
 
-/** Every event, as the rules see them. Deliberately unfiltered. */
-async function allEvents(): Promise<MembershipRow[]> {
+/**
+ * Every event, as the rules see them. Deliberately unfiltered. Exported for
+ * members' meetings, whose roll is this roll on the meeting's roll date.
+ */
+export async function allEvents(): Promise<MembershipRow[]> {
   const rows = await prisma.membershipEvent.findMany({
     select: { id: true, personId: true, change: true, on: true },
   });

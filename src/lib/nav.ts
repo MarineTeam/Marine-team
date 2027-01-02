@@ -29,6 +29,10 @@ export type NavIcon =
   | "star"
   | "sparkle"
   | "bell"
+  | "clipboard"
+  | "ballot"
+  | "car"
+  | "cap"
   | "folder"
   | "playlist"
   | "book"
@@ -117,6 +121,14 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   if (plugins.forms) browse.push({ href: "/forms", label: t.forms, icon: "card" });
   if (plugins.prayer) browse.push({ href: "/prayer", label: t.prayer, icon: "hands" });
   if (plugins["reading-plans"]) browse.push({ href: "/plans", label: t.readingPlans, icon: "book" });
+  // Members only: a sheet is who is doing what, and a meal train is a family's hard week.
+  if (plugins.signups && user) browse.push({ href: "/signups", label: t.signups, icon: "clipboard" });
+  // Signed in only; whether somebody is on a meeting's roll is for the page to say.
+  if (plugins.meetings && user) browse.push({ href: "/meetings", label: t.meetings, icon: "ballot" });
+  // Members only: it is who lives where and who needs help getting anywhere.
+  if (plugins.lifts && user) browse.push({ href: "/lifts", label: t.lifts, icon: "car" });
+  // Public: the people a course like Alpha most wants are the ones not yet signed in.
+  if (plugins.courses) browse.push({ href: "/courses", label: t.courses, icon: "cap" });
   if (plugins.groups) browse.push({ href: "/groups", label: t.groups, icon: "people" });
 
   const library: NavItem[] = categories.map((category) => ({

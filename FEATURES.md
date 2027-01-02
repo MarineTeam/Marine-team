@@ -21,6 +21,10 @@ wall it never asked for.
 | `/prayer` | the prayer wall |
 | `/groups` | small groups |
 | `/plans` | Bible reading plans: a passage a day, ticked off as you go |
+| `/signups` | sign-up sheets and meal trains: who is doing what |
+| `/next-steps` | a newcomer's own path into church life, and where they are on it |
+| `/meetings` | members' meetings: the notice and papers, apologies and proxies, voting, and the minutes |
+| `/lifts` | lifts to church: offering a seat, asking for one, and the lifts you've agreed |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
 | `/tv` | the same library, for a remote control |
@@ -37,6 +41,12 @@ wall it never asked for.
 | `/admin/events` `/admin/forms` `/admin/groups` `/admin/prayer` | church life |
 | `/admin/broadcasts` | one message to everybody |
 | `/admin/reading-plans` | writing reading plans, one line a day |
+| `/admin/signups` | sign-up sheets and meal trains, and who has put their name down |
+| `/admin/next-steps` | the newcomers' path, who is on it, and how far people get |
+| `/admin/sermon-drafts` | a summary, chapters and discussion questions drafted from a sermon's transcript, to check and apply |
+| `/admin/meetings` | calling a members' meeting, the register and quorum, opening and closing votes, the minutes |
+| `/checkin/screen` | the code screen for the projector: which codes are being called, and to which room |
+| `/admin/lifts` | the areas people travel from, the clearance a driver needs to carry a child, and how lifts are going |
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/retention` | how long each kind of personal record is kept |
 | `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
@@ -1357,6 +1367,136 @@ plugin, off until switched on).
   drops the ticks on those days. Deleting a plan deletes everybody's
   progress, so the editor says how many are reading it and asks first.
 
+## Sign-up sheets and meal trains (`/signups`)
+
+Who is doing what (the **Sign-up sheets** plugin, off until switched on).
+Events ask "are you coming?"; this is the other question a church asks every
+week.
+
+- **A sheet is slots with places.** "Bring a dessert (6)", "set up chairs
+  4–5pm (2)", "read the lesson (1)". A slot can have a day or not. Members
+  put their name down with an optional note — "apple crumble" — that
+  everybody on the sheet sees, which is how a harvest supper avoids six
+  trifles. Changing the note is putting your name down again, so it works on
+  a full slot you already hold.
+- **A meal train is a sheet for one family**, after a birth, an illness or a
+  death. The editor lays out the meals: a first and last day, which days of
+  the week, and what each is called. It can be started from a follow-up about
+  a household, where the need usually turns up first, and the sheet links
+  back to it.
+- **Where to take it goes only to people bringing food.** The delivery
+  details and what the family can eat are shown to the family, the office,
+  and people with a place on the sheet — and to those only until a week
+  after the last day. Everyone else signed in sees the sheet and is told
+  that taking a place shows them where to go. The organiser types the
+  details in with the family's agreement; the household record's address is
+  offered for copying only to whoever keeps the people list, because a family
+  agreeing to meals hasn't agreed to have its address handed out.
+- **The last place goes to one person.** Taking a place locks the slot's row
+  while the places are counted, so six people pressing at once gives one place
+  and five "somebody took the last place just before you".
+- **People already on a sheet are protected.** A slot can't be made smaller
+  than the number holding it, and one somebody holds can't be deleted —
+  take their names off first, which tells them, so nobody finds out by
+  turning up.
+- **Closes by itself.** A sheet closes at the time set, or after its last
+  dated slot. After that nobody can sign up or take their name off, and a
+  past day can never be un-signed: who brought Tuesday's dinner is worth
+  keeping. A closed sheet leaves the members' list except for the people who
+  were on it.
+- **Reminded the afternoon before.** Everybody with a place on tomorrow is
+  told at 16:10, with what they said they'd bring. Each place is marked
+  before anything is sent, so running the job twice reminds nobody twice.
+- **Members only.** A sheet says who will be where, and a meal train says
+  which family is having a hard time, so neither is public. Other members are
+  shown by name, never by email address. Publishing can tell every member;
+  it's a tick-box, off by default. A member's places are in their data
+  download, without anybody else's name or the delivery details.
+
+## Lifts to church (`/lifts`)
+
+Getting people there who can't get themselves there (the **Lifts to church**
+plugin, off until switched on). The widow who stopped coming when she gave
+up driving, the family without a car on the far side of town.
+
+- **By area.** The office names the parts of town people come from, at
+  `/admin/lifts`; a list rather than free text, so "Northside" and "north
+  side" are one place. A member offers seats from an area, or asks for a lift
+  from one for themselves and whoever travels with them, and sees the
+  drivers or riders in the same area. Either side can ask the other.
+- **Details only inside an agreed lift.** Before both have said yes, each
+  sees a first name and an initial, the area and a note ("I use a walking
+  frame", "Sunday mornings only"). Once both have, the driver sees where to
+  pick the rider up and each sees how to reach the other — and nobody else
+  does: not other drivers, not other riders, not the office, whose view is
+  numbers by area and who is driving whom. Stopping a lift hides the details
+  again.
+- **A child or an adult who needs care rides only with a cleared driver.**
+  The person asking says whether anyone travelling is, because nobody else
+  knows. Such a request isn't shown to a driver without the clearances the
+  church requires — a background check by default, set at `/admin/lifts`
+  from the same register as Safeguarding — and neither side can ask or say
+  yes across that line. If a driver's clearance lapses or is withdrawn, their
+  lifts with a child are paused and the details hidden until it's renewed;
+  this is worked out every time the page is read, so there is no nightly job
+  to miss.
+- **Seats are counted under a lock.** Two riders asking for the last seat at
+  once get one yes. A driver can't drop below the seats already agreed, and a
+  rider can't add a person their driver has no room for.
+- **The one asked answers.** Whoever asked can take it back; only the other
+  can say yes or no. Either can stop an agreed lift, and the other is told.
+  Notices use the short name, because they land on lock screens.
+- **Pausing rather than leaving.** A driver away for a month, or a rider in
+  hospital, pauses their offer or request so nobody new sees it. Leaving
+  altogether tells whoever they were agreed or pending with.
+- **Their own data.** A member's download has their offer or request as they
+  typed it and who they were paired with — not the other person's pickup or
+  number, which are theirs.
+
+## Courses (`/courses`)
+
+Things that run over a few weeks with the same people (the **Courses**
+plugin, off until switched on): Alpha, a membership class, marriage
+preparation, a study. Unlike a small group a course ends, and unlike an event
+somebody can finish it. Set up at `/admin/courses` by whoever has the new
+**Run courses** grant.
+
+- **Sessions in order.** A course is a name, who leads it, where it meets,
+  how many places, and a list of sessions with dates. Adding a session starts
+  it a week after the one above. A session can meet somewhere else, and can
+  carry handouts, readings and links.
+- **Open to visitors.** `/courses` lists what's open for sign-up, with places
+  left, whether or not somebody is signed in — the people a course like Alpha
+  most wants haven't got an account yet. Signing up needs one. A draft is a
+  404 to everybody but its leaders.
+- **Materials for the people on it.** A session's handouts show to people
+  signed up and to leaders, not to the open page, which says they exist.
+- **Places counted under a lock.** Two people signing up for the last place
+  at once get one yes. A leader can't lower the places below the number
+  already signed up; closing sign-up is the way to stop more.
+- **The register.** From an hour before each session a leader ticks who came,
+  with an "Everybody's here" button. Somebody who left stays on the registers
+  for the sessions they were at. A session with a register taken can't be
+  removed, only renamed or moved; moving one re-arms its reminder.
+- **Finishing is the leader's call.** A course says how many sessions count
+  (all of them unless it says fewer), and the People tab marks who is there
+  "Ready to finish" and who can't reach it now. A leader marks somebody
+  finished — somebody who missed a week and caught up has, somebody who came
+  every week and asked not to be counted hasn't. The member is told, and
+  their page says so.
+- **The roll is never written by a course.** A course can say finishing it
+  leads to the roll by profession of faith, baptism, transfer or restoring.
+  Then whoever keeps the roll (`manage_people`, with the membership roll
+  switched on) picks who to add, dated the day each finished, and each goes
+  through the roll's own check: somebody already on it, or not in the people
+  list, is named and left off. A leader without that grant sees how many
+  are waiting. "Not finished" is refused once it has put somebody on the
+  roll — that's corrected on the roll.
+- **A reminder the afternoon before.** Everybody on the course is told about
+  tomorrow's session, where and when. Safe to run twice.
+- **Their own data.** A member's download has the courses they signed up to,
+  whether they left or finished, and the register for each session.
+
 ## Prayer wall
 
 Ask for prayer at `/prayer`, and pray for what others have asked.
@@ -1511,6 +1651,42 @@ Signing a child in, and only letting the right person take them home, at
 - **Medical notes are written at registration and appear nowhere else** — not on
   the desk list, not in a search result.
 
+### Calling a parent
+
+A room leader asking a child's grown-ups to come (the **Calling a parent**
+plugin, off until switched on; needs check-in). The clipboard of mobile
+numbers and the volunteer sent to find somebody in the back row, replaced.
+
+- **From the register.** Each child in the room has "Call a parent", then a
+  reason: please come, upset, needs changing, unwell, hurt. "Please come"
+  gives none, which is sometimes kinder.
+- **To the people the desk would release to.** The active adults of the
+  child's household, read at the moment of calling — never whoever happened
+  to bring them in, and never anybody who has since left the household. Only
+  they can open the call or answer it.
+- **Now, and by text where agreed.** A notification goes to every device
+  they have at once, whatever their digest setting, and a text goes to
+  anyone who gave a number and agreed to texts. Both say the room, the
+  child's first name — siblings in different rooms share a code — why, and
+  the code from their ticket.
+- **The desk is told who was reached.** "Sent to Ruth Bell by text. Edith
+  Bell and Peter Bell have no way to be reached." A text the gateway refused
+  is said to have failed. When nobody could be reached the desk is told so
+  in amber, with a link to the code screen.
+- **"On my way."** The notification opens a page with the room, the reason,
+  the code and one button. The first grown-up to press it is shown on the
+  register; a second is told who already did.
+- **The code screen** (`/checkin/screen`), for the projector: each open
+  call's code and room, big enough for the back row, and never a child's
+  name. For whoever works the desk or runs the service.
+- **Not twice for one press.** Pressing again within two minutes is refused
+  with how long to wait; after that it re-sends the same call. Two leaders
+  pressing together send once.
+- **Closes itself.** A call ends when the desk marks it sorted, the child is
+  collected, or the room closes — the last two read from the register
+  rather than remembered. Each call, each re-send and each answer is in the
+  audit log.
+
 ## Giving
 
 Recording what came in, at `/admin/giving`.
@@ -1554,6 +1730,93 @@ Turning what the app knows into something a person does, at
   written taught nobody anything.
 - The office sees the queue. Everybody else sees only what is theirs — a
   follow-up names somebody and often says why they are being rung.
+
+## Sermon drafts (`/admin/sermon-drafts`)
+
+A summary for the sermon's page, chapters for the video, and questions for
+small groups, drafted from the transcript with Claude for somebody to check
+(the **Sermon drafts** plugin, off until switched on, and `ANTHROPIC_API_KEY`).
+Whoever holds "Manage videos" site-wide drafts and applies; turning the
+questions into a guide also needs "Manage events, forms and groups", since
+guides belong to the small groups.
+
+- **Nothing reaches members until a person applies it.** A draft waits on its
+  own page. The reviewer edits the summary, renames and retimes chapters,
+  rewords or unticks questions, then applies what they want: the summary
+  becomes the video's description, the chapters replace the ones it has, the
+  questions become a discussion guide linked to the video — made
+  **unpublished**, so it goes through the same hands as any other guide.
+  Each part is optional; all of them happen or none do.
+- **The transcript decides, not the model.** Each chapter is placed by the
+  words it opens with, and those words are looked for in the transcript; a
+  quote a question hangs on is looked for too (only punctuation, capitals and
+  the shape of apostrophes are forgiven, and an ellipsis counts as not said).
+  What isn't found is shown as not found and starts unticked. A quote that
+  isn't in the transcript never goes into a guide — the server checks again
+  when applying, whatever the page sent.
+- **Times are estimates.** A transcript has no timestamps, so a chapter's time
+  is how far through the transcript its words fall, applied to the running
+  time, rounded down to five seconds. The page says so; the reviewer sets
+  the real time.
+- **Drafted in the background.** Asking answers straight away and the draft
+  is written after the response — usually a minute or two. A draft whose run
+  died (the function timed out, the server restarted) is picked up by the
+  nightly job, up to three tries; after that it says it gave up, and can be
+  asked for again.
+- **A failure says why.** Declined by the model, cut off, not in the expected
+  shape, the key refused: each is a failed draft with a reason, never an
+  empty one that looks like a sermon with nothing to say. A sermon a model
+  declines to work on — they speak about abuse, suicide and war — is re-run
+  on another model inside the same request first.
+- **One draft per video.** Drafting again replaces it; throwing it away keeps
+  whatever was applied from it. The page says which model wrote it, and
+  warns when the transcript has been corrected since, so the quotes were
+  checked against the old words.
+- **What is sent**: the sermon's title, the preacher's name, its readings and
+  its transcript. Nothing about anybody in the congregation.
+
+## Next steps for newcomers (`/admin/next-steps`)
+
+The path a church walks newcomers along — come to a newcomers' lunch, have
+coffee with a pastor, join a small group, start serving, become a member —
+and where each newcomer is on it (the **Next steps for newcomers** plugin,
+off until switched on). Kept by whoever has "Manage households", since
+newcomers are people on the same list, most of them with no account yet.
+
+- **One path, in order, written by the church.** Each step has a name, a
+  line for the newcomer about what it is, and how it's ticked: by hand, or
+  by the app when somebody makes an account, signs up for a chosen event (or
+  any event), joins a small group, goes on a rota, or comes onto the
+  membership roll.
+- **Most steps tick themselves.** Every night, and whenever the page is
+  opened, the app ticks what the records show. A step reached stays
+  reached: somebody who joined a group and left it did join a group, and
+  cancelling a lunch booking doesn't untick the lunch. Only a person can take
+  a tick away.
+- **Any order.** People join a group before the lunch all the time. Where
+  somebody *is* is the first step not yet done; everything they've done
+  after it stays ticked. Somebody put on the path who has already done
+  things gets those ticked straight away.
+- **A stall becomes a follow-up.** A step can say how many days somebody may
+  sit on it. Counted from the last step they did — not from when they
+  started, so three steps in a month and a pause at the fourth isn't months
+  of being stuck. The follow-up goes to whoever is walking with them, one per
+  person per step, and it closes itself, saying why, once they do the step,
+  finish, stop, or come off the path: a card about a problem that has solved
+  itself teaches people to stop reading cards. Needs the Follow-ups plugin;
+  without it the stall still shows on the page.
+- **Stopping is kept.** Moved away, settled at another church: somebody can
+  be stopped with a reason, and brought back. They stay in the figures,
+  because a funnel that forgets the people who drifted away flatters the
+  path. Taking somebody off the path altogether deletes their ticks but never
+  the person.
+- **How far people get.** A bar for each step: how many of the people who
+  started in the last three, six or twelve months (or ever) reached it, with
+  how many finished and how many stopped.
+- **The newcomer's own page.** Somebody on the path with an account sees it
+  at `/next-steps` — what they've done, and what the next step means — and
+  their profile points there until they've finished. Nobody else has the
+  page. Their place on the path is in their data download.
 
 ## Rooms and resources
 
@@ -1689,6 +1952,62 @@ an append-only log of changes and never stored.
 - The picker offers people already on the roll as well as those who are not —
   somebody has to be on it to come off it, and a picker that hid them would
   make a death impossible to record.
+
+## Members' meetings (`/meetings`)
+
+The annual meeting, a vote on a building project, electing deacons (the
+**Members' meetings** plugin, off until switched on). Run at
+`/admin/meetings` by whoever has "Run members' meetings" — usually the church
+secretary.
+
+- **Who votes is the roll on the roll date.** The membership roll as it stood
+  on the day the secretary chooses, worked out from the roll's own history,
+  so somebody who joined the night before or left last month is where the
+  constitution puts them. The date is fixed when the notice goes, so the
+  quorum can't move under the meeting.
+- **The notice goes to everybody on that roll** with an account here, with
+  the agenda and the papers (the accounts, a report — links to the file
+  library or anywhere else). The secretary is shown who has no account, so
+  theirs can go by post. The page warns when there are fewer days left than
+  the constitution asks for; it doesn't refuse, because that's the church's
+  call. A meeting is invisible to members until its notice has gone, and
+  only ever visible to people on its roll.
+- **Apologies and proxies beforehand.** A member can send apologies, which
+  the minutes record by name, or ask another member to vote for them. The
+  constitution's rules are set per meeting: how many proxies one person may
+  hold (nought for none), and whether they count towards the quorum. Nobody
+  holds their own, somebody who has given theirs away can't hold one, and
+  somebody holding one can't give theirs away, so a vote can't travel a chain
+  nobody can follow. The secretary can record a proxy form handed in on paper
+  under the same rules. All of it closes when the meeting starts.
+- **The register and the quorum.** The secretary marks people present or
+  with apologies; voting online marks somebody present by itself. The
+  quorum is a share of the roll, a fixed number, or the larger of the two.
+  A proxy counts only when its holder is there and the member isn't — a
+  proxy in the pocket of somebody who stayed at home represents nobody.
+- **Votes open when the meeting has started**, and only when it is quorate
+  unless the chair says otherwise — which the audit log records. A motion is
+  for-or-against (more for than against, or two thirds of those voting for or
+  against; abstentions are counted and reported but decide nothing, and a tie
+  fails), or an election for a number of places. A tie across the last place
+  elects none of those tied and names them, so the meeting decides rather
+  than the alphabet.
+- **A secret ballot.** Members vote on their phones, and a proxy holder has a
+  ballot for each member they hold one for. What is kept is that somebody's
+  vote is cast — so it can't be cast twice, even by five presses at once —
+  and a running count for each answer, written together. There is no record
+  anywhere of which answer was whose. Nobody, the secretary included, sees an
+  online count until the vote closes, because a count watched while one
+  person votes is that person's vote. A member's data download says which
+  motions they voted on, never how.
+- **Hands in the room too.** When the chair closes a vote, the secretary
+  adds the hands counted in the room — from people who didn't vote on a
+  phone — and the result is worked out once and kept, so nothing changed
+  afterwards rewrites it. Members see the results as each vote closes.
+- **Minutes.** "Draft from the meeting" writes a starting point: how many
+  were there, apologies by name, whether it was quorate, and each result as
+  counted. The secretary corrects it and publishes it to the members on the
+  roll. A meeting that has taken a vote can't be deleted.
 
 ## Safeguarding
 
@@ -2616,7 +2935,7 @@ link.
 
 ## Scheduled jobs
 
-All thirteen share one `CRON_SECRET` bearer-token guard, and in production an
+All seventeen share one `CRON_SECRET` bearer-token guard, and in production an
 unset secret makes them answer 503 rather than run unguarded. Times are the
 ones in `vercel.json`.
 
@@ -2624,6 +2943,10 @@ ones in `vercel.json`.
   Transcribing an hour of audio takes minutes — longer than a request is
   allowed to live on most hosting, and far longer than anybody should watch a
   spinner. Pressing the button queues; this picks it up.
+- `/api/cron/sermon-drafts` (02:40): writes sermon drafts that weren't
+  written when they were asked for — normally none, since a draft is written
+  straight after the request. Up to three tries each, then marks it as given
+  up so it can be asked for again.
 - `/api/cron/ticket-holds` (03:15): lets go of held places on paid events
   that nobody paid for, and moves the waiting list into them. Holds are
   normally let go within minutes, by the checkout closing or somebody opening
@@ -2643,6 +2966,10 @@ ones in `vercel.json`.
   cards, first-time registrations, people quietly missing from their group.
   Idempotent by source and reference, so running it twice raises nothing twice
   and a dismissed card never comes back.
+- `/api/cron/next-steps` (05:10): ticks the newcomers' path from what the
+  records show, raises a follow-up for anybody who has sat on a step too
+  long, and closes the cards nobody needs any more. Keyed on (newcomer, step)
+  both ways, so running it twice changes nothing.
 - `/api/cron/sync-schedules` (05:30): imports every Google Sheets schedule
   whose interval has elapsed. Only schedules actually due are touched, so
   running it more often costs one query and no Google API calls.
@@ -2662,6 +2989,12 @@ ones in `vercel.json`.
   second API call.
 - `/api/cron/notification-digest` (13:00): batches queued daily-digest push
   notifications — see Notifications above.
+- `/api/cron/signup-reminders` (16:10): reminds everybody with a place on a
+  sign-up sheet or meal train tomorrow. Each place is marked before anything
+  is sent, so a second run sends nothing more.
+- `/api/cron/course-reminders` (16:25): tells everybody on a course about
+  tomorrow's session. Each session is claimed before anything is sent, so a
+  second run sends nothing more.
 - `/api/cron/schedule-reminders` (18:00): tells people what they are on for
   tomorrow. It looks only at tomorrow, which is why it is a daily job rather
   than an hourly sweep — running it twice sends twice.

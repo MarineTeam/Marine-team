@@ -1,5 +1,9 @@
 import type { User } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { meetingsExport } from "@/lib/meetings-query";
+import { coursesExport } from "@/lib/courses-query";
+import { liftsExport } from "@/lib/lifts-query";
+import { nextStepsExport } from "@/lib/next-steps-query";
 import { standingIn, canSeeAddress } from "@/lib/groups";
 import { EXPORT_FORMAT_VERSION, pushServiceOf } from "@/lib/data-export";
 
@@ -179,6 +183,7 @@ export async function buildExport(user: User, at = new Date()) {
     intercessions,
     feedback,
     readingPlans,
+    signupEntries,
     groupMemberships,
     groupMessages,
     notifications,
@@ -287,6 +292,17 @@ export async function buildExport(user: User, at = new Date()) {
         createdAt: true,
         plan: { select: { title: true } },
         done: { select: { day: true, doneAt: true }, orderBy: { day: "asc" } },
+      },
+      orderBy: { createdAt: "asc" },
+    }),
+    // Their own places only. Nobody else's name on the same slot, and never a
+    // meal train's delivery details: those are the family's, lent for a week.
+    prisma.signupEntry.findMany({
+      ...where,
+      select: {
+        note: true,
+        createdAt: true,
+        slot: { select: { label: true, on: true, sheet: { select: { title: true } } } },
       },
       orderBy: { createdAt: "asc" },
     }),
@@ -636,6 +652,35 @@ export async function buildExport(user: User, at = new Date()) {
       morningReminders: row.reminders,
       finishedAt: iso(row.finishedAt),
       daysRead: row.done.map((done) => ({ day: done.day, readAt: iso(done.doneAt) })),
+    })),
+
+    /**
+     * Members' meetings: being there or sending apologies, proxies given and
+     * held, and which motions a vote was cast on. Never how — that isn't kept
+     * anywhere to give. See lib/meetings-query.ts.
+     */
+    meetings: await meetingsExport(userId),
+
+    /** Their place on the newcomers' path, if the church put them on it: when, and which steps are done. */
+    nextSteps: await nextStepsExport(userId),
+
+    /**
+     * Lifts to church: their offer or request as they typed it, and who they
+     * were paired with. Not the other person's pickup or contact — those are
+     * theirs.
+     */
+    lifts: await liftsExport(userId),
+
+    /** Courses they signed up to: when, whether they left or finished, and the register for each session. */
+    courses: await coursesExport(userId),
+
+    /** Places they took on sign-up sheets and meal trains. */
+    signups: signupEntries.map((row) => ({
+      sheet: row.slot.sheet.title,
+      slot: row.slot.label,
+      on: iso(row.slot.on)?.slice(0, 10) ?? null,
+      note: row.note,
+      signedUpAt: iso(row.createdAt),
     })),
 
     smallGroups: groupMemberships.map((row) => {

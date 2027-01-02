@@ -120,6 +120,9 @@ enum ShareVisibility {
 // ADMIN on first login so there's always a way in.
 model User {
   id                    String                @id @default(cuid())
+  courseEnrolments      CourseEnrolment[]
+  liftOffer             LiftOffer?
+  liftRequest           LiftRequest?
   auth0Id               String?               @unique
   email                 String                @unique
   name                  String?
@@ -198,6 +201,7 @@ model User {
   /// person — see Person.
   person                Person?
   followUps             FollowUp[]             @relation("FollowUpAssignee")
+  newcomersGuided       Newcomer[]             @relation("NewcomerGuide")
   smsMessages           SmsMessage[]
   groupAssignments      GroupAssignment[]
   ratings               Rating[]
@@ -220,6 +224,7 @@ model User {
   eventRegistrations    EventRegistration[]
   readingPlans          ReadingPlanEnrolment[]
   meaningSearches       MeaningSearchUse[]
+  signupEntries         SignupEntry[]
   formSubmissions       FormSubmission[]
   prayerRequests        PrayerRequest[]
   feedback              Feedback[]
@@ -541,6 +546,7 @@ model Video {
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
   discussionGuides     DiscussionGuide[]
+  sermonDraft          SermonDraft?
 
   /// One row per video per source: a re-sync updates rather than duplicates.
   @@unique([source, externalId])
@@ -2068,6 +2074,11 @@ model Person {
   giftAidDeclarations GiftAidDeclaration[]
   pledges             Pledge[]
   membership          MembershipEvent[]
+  meetingAttendance   MeetingAttendance[]
+  proxiesGiven        MeetingProxy[]        @relation("ProxyGrantor")
+  proxiesHeld         MeetingProxy[]        @relation("ProxyHolder")
+  ballotsCast         BallotCast[]
+  newcomer            Newcomer?
 
   /// The import that created this, so undoing the import removes exactly
   /// what it added. Null for anything typed in. See lib/csv-import.ts.
@@ -2124,10 +2135,12 @@ model Household {
   /// Anything the office needs on the family rather than on a person.
   notes String?
 
-  members   Person[]   @relation("HouseholdMembers")
-  gifts     Gift[]
-  followUps FollowUp[]
-  pledges   Pledge[]
+  members      Person[]      @relation("HouseholdMembers")
+  gifts        Gift[]
+  followUps    FollowUp[]
+  pledges      Pledge[]
+  /// Meal trains for this family. See SignupSheet.
+  signupSheets SignupSheet[]
 
   /// The import that created this, so undoing the import removes exactly
   /// what it added. Null for anything typed in. See lib/csv-import.ts.
@@ -2283,6 +2296,7 @@ model Event {
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
   registrations EventRegistration[]
+  nextSteps     NextStep[]
   bookings      ResourceBooking[]
   payments      TicketPayment[]
 
@@ -3253,6 +3267,9 @@ model CheckinRecord {
   /// this whole feature exists to prevent.
   overrideReason String?
 
+  /// Times a leader called for this child's grown-ups. See CheckinCall.
+  calls CheckinCall[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -3409,6 +3426,8 @@ enum FollowUpSource {
   CLEARANCE
   /// Somebody typed it in.
   MANUAL
+  /// A newcomer has sat on one of the next steps longer than it allows.
+  NEXT_STEP
 }
 
 enum FollowUpStatus {
@@ -3462,6 +3481,9 @@ model FollowUp {
   completedAt DateTime?
 
   createdByEmail String?
+
+  /// A meal train somebody started from this job. See SignupSheet.
+  signupSheets SignupSheet[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3652,6 +3674,12 @@ model SafeguardingSettings {
   /// the first time would otherwise lock every volunteer out on a Sunday
   /// morning before anybody had entered a single record.
   checkinDeskRequires ClearanceKind[] @default([])
+
+  /// What a driver must hold to give a lift that carries a child or an adult
+  /// who needs care. A background check by default, unlike the desk: there is
+  /// no Sunday-morning lockout to avoid here, only a car, and a church with no
+  /// records entered yet is better off with no such lifts than unchecked ones.
+  liftsRequire ClearanceKind[] @default([BACKGROUND_CHECK])
 
   /// How many days ahead an expiry starts being chased.
   warnDays Int @default(60)
@@ -4600,4 +4628,659 @@ model MeaningSearchUse {
 
   @@index([userId, createdAt])
   @@index([createdAt])
+}
+
+/// A sign-up sheet: slots with a number of places that members put their
+/// names against. "Bring a dessert (6)", "set up chairs 9–10am (4)". A meal
+/// train is the same thing spread over dates for one household after a birth,
+/// an illness or a death. The rules are in lib/signups.ts.
+model SignupSheet {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  description String?
+  kind        SignupKind @default(SHEET)
+
+  /// Meal trains: who the meals are for. `SetNull` — tidying up the
+  /// household list must not delete the record of who fed them.
+  household   Household? @relation(fields: [householdId], references: [id], onDelete: SetNull)
+  householdId String?
+
+  /// Where to take it and how: an address, a time, "the cool box by the
+  /// door". Typed by the organiser with the family's agreement, never copied
+  /// in silently from the household record, and shown only to the household,
+  /// the office and people with a place — and to those only until a week
+  /// after the last day. See `canSeeDetails`.
+  deliveryDetails String?
+  /// Allergies, likes, how many are eating. The same audience as above.
+  dietaryNotes    String?
+
+  published Boolean   @default(false)
+  /// After this nobody can sign up or take their name off. Null: open until
+  /// the last dated slot has passed, or for as long as it's published.
+  closesAt  DateTime?
+
+  /// The follow-up this was started from, when it was.
+  followUp   FollowUp? @relation(fields: [followUpId], references: [id], onDelete: SetNull)
+  followUpId String?
+
+  createdByEmail String
+
+  slots SignupSlot[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, createdAt])
+  @@index([householdId])
+  @@index([followUpId])
+}
+
+enum SignupKind {
+  SHEET
+  MEAL_TRAIN
+}
+
+model SignupSlot {
+  id      String      @id @default(cuid())
+  sheet   SignupSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  sheetId String
+
+  label    String
+  /// The day, when the slot is for one. Every meal-train slot has one.
+  on       DateTime? @db.Date
+  places   Int       @default(1)
+  position Int       @default(0)
+
+  entries SignupEntry[]
+
+  @@index([sheetId, position])
+  @@index([on])
+}
+
+model SignupEntry {
+  id     String     @id @default(cuid())
+  slot   SignupSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  slotId String
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  /// What they're bringing. Shown to everybody on the sheet, which is the
+  /// point: it's how a meal train avoids three lasagnes.
+  note String?
+
+  /// When the reminder for the day before went. Claimed before anything is
+  /// sent, so a second run of the job sends nothing.
+  remindedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@unique([slotId, userId])
+  @@index([userId])
+}
+
+/// A members' meeting: the annual meeting, a vote on a building project,
+/// electing deacons. Who may vote is whoever was on the membership roll on
+/// `rollDate`, worked out from MembershipEvent exactly as the roll page does.
+/// The rules are in lib/meetings.ts.
+model Meeting {
+  id    String @id @default(cuid())
+  slug  String @unique
+  title String
+
+  startsAt DateTime
+  place    String?
+  /// The agenda, as the notice prints it.
+  agenda   String?
+  /// `[{ title, url }]` — the accounts, the report, a proposal.
+  papers   Json?
+
+  /// Voting is for people on the roll on this day. Fixed when the notice goes
+  /// out, so somebody joining the night before doesn't change the quorum.
+  rollDate      DateTime @db.Date
+  /// The quorum: a share of the roll, a fixed number, or both (the larger
+  /// wins). Constitutions say either.
+  quorumPercent Int      @default(0)
+  quorumMinimum Int      @default(0)
+  /// Whether somebody represented by a proxy counts towards the quorum.
+  proxiesCount  Boolean  @default(true)
+  /// How many members one person may hold proxies for. Nought: no proxies.
+  maxProxies    Int      @default(2)
+  /// How many days' notice the constitution asks for. The app warns; the
+  /// church decides.
+  noticeDays    Int      @default(14)
+
+  /// When the notice went to the roll. A meeting is invisible to members
+  /// until then, and its roll date can't change after.
+  noticeSentAt DateTime?
+
+  minutes            String?
+  minutesPublishedAt DateTime?
+
+  createdByEmail String
+
+  attendance MeetingAttendance[]
+  proxies    MeetingProxy[]
+  motions    Motion[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startsAt])
+}
+
+enum MeetingPresence {
+  /// In the room, or on the call — recorded by whoever keeps the register.
+  PRESENT
+  /// Sent apologies, which minutes record by name.
+  APOLOGIES
+}
+
+model MeetingAttendance {
+  id         String          @id @default(cuid())
+  meeting    Meeting         @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  meetingId  String
+  person     Person          @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personId   String
+  status     MeetingPresence
+  /// "self" when a member sent their own apologies, otherwise who recorded it.
+  recordedBy String
+  updatedAt  DateTime        @updatedAt
+
+  @@unique([meetingId, personId])
+}
+
+/// One member asking another to vote for them. One proxy per member per
+/// meeting, and a holder can't pass one on.
+model MeetingProxy {
+  id        String  @id @default(cuid())
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  meetingId String
+  grantor   Person  @relation("ProxyGrantor", fields: [grantorId], references: [id], onDelete: Cascade)
+  grantorId String
+  holder    Person  @relation("ProxyHolder", fields: [holderId], references: [id], onDelete: Cascade)
+  holderId  String
+
+  createdAt DateTime @default(now())
+
+  @@unique([meetingId, grantorId])
+  @@index([meetingId, holderId])
+}
+
+enum MotionKind {
+  /// For, against or abstain.
+  RESOLUTION
+  /// Choose up to `seats` of the candidates.
+  ELECTION
+}
+
+enum MotionThreshold {
+  /// More for than against.
+  SIMPLE
+  /// At least two thirds of those voting for or against.
+  TWO_THIRDS
+}
+
+enum MotionStatus {
+  DRAFT
+  OPEN
+  CLOSED
+}
+
+model Motion {
+  id        String  @id @default(cuid())
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  meetingId String
+  position  Int     @default(0)
+
+  title      String
+  text       String?
+  kind       MotionKind      @default(RESOLUTION)
+  candidates String[]
+  seats      Int             @default(1)
+  threshold  MotionThreshold @default(SIMPLE)
+
+  status   MotionStatus @default(DRAFT)
+  openedAt DateTime?
+  closedAt DateTime?
+
+  /// Hands counted in the room, entered by the chair when the vote closes:
+  /// `{ FOR, AGAINST, ABSTAIN }` or a count per candidate.
+  roomCounts Json?
+  /// The result as it stood at close, frozen, so a later change to anything
+  /// can't rewrite it.
+  result     Json?
+
+  ballots BallotCast[]
+  tallies MotionTally[]
+
+  @@index([meetingId, position])
+}
+
+/// That a member's vote on a motion has been cast — theirs, or by their proxy.
+/// Never what it was: see MotionTally.
+model BallotCast {
+  id       String  @id @default(cuid())
+  motion   Motion  @relation(fields: [motionId], references: [id], onDelete: Cascade)
+  motionId String
+  person   Person  @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personId String
+  byProxy  Boolean @default(false)
+
+  @@unique([motionId, personId])
+}
+
+/// How many online votes each answer has. A running count and nothing else:
+/// there is no row per ballot, so there is nothing to match against
+/// BallotCast to find out how somebody voted.
+model MotionTally {
+  motion   Motion @relation(fields: [motionId], references: [id], onDelete: Cascade)
+  motionId String
+  answer   String
+  count    Int    @default(0)
+
+  @@id([motionId, answer])
+}
+
+/// One step on the path the church walks newcomers along: come to a
+/// newcomers' lunch, join a small group, start serving, become a member. One
+/// path for the whole church, in order. The rules are in lib/next-steps.ts.
+model NextStep {
+  id             String        @id @default(cuid())
+  position       Int           @default(0)
+  title          String
+  /// What it means and how to do it, shown to the newcomer.
+  detail         String?
+  /// How the app knows it's done without anybody ticking it.
+  check          NextStepCheck @default(MANUAL)
+  /// For an EVENT step, the event that counts. None: any event.
+  event          Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  eventId        String?
+  /// Days somebody may sit on this step before a follow-up is raised. None:
+  /// never — some steps take as long as they take.
+  nudgeAfterDays Int?
+
+  done NextStepDone[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([position])
+}
+
+enum NextStepCheck {
+  /// Ticked by whoever is walking with them.
+  MANUAL
+  /// Has an account here.
+  ACCOUNT
+  /// Signed up for the step's event, or any event.
+  EVENT
+  /// An active member of a small group.
+  GROUP
+  /// On a rota.
+  SERVING
+  /// On the membership roll.
+  MEMBER
+}
+
+/// Somebody on the path. A person, not an account: most newcomers have none
+/// to begin with.
+model Newcomer {
+  id        String   @id @default(cuid())
+  person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personId  String   @unique
+  startedOn DateTime @db.Date
+  /// How they came: "connect card", "first event", or whatever was typed.
+  cameBy    String?
+  /// Whoever is walking with them, if anybody has said.
+  guide     User?    @relation("NewcomerGuide", fields: [guideId], references: [id], onDelete: SetNull)
+  guideId   String?
+
+  /// Every step done. Set by the app, never typed.
+  finishedOn DateTime? @db.Date
+  /// Moved away, settled elsewhere, not interested. Kept, so the funnel
+  /// counts them as people who started rather than forgetting them.
+  stoppedOn  DateTime? @db.Date
+  stoppedWhy String?
+
+  done NextStepDone[]
+
+  createdByEmail String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([startedOn])
+  @@index([guideId])
+}
+
+model NextStepDone {
+  newcomer   Newcomer @relation(fields: [newcomerId], references: [id], onDelete: Cascade)
+  newcomerId String
+  step       NextStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  stepId     String
+  doneOn     DateTime @db.Date
+  /// "auto" when the app saw it happen, otherwise who ticked it.
+  by         String
+
+  @@id([newcomerId, stepId])
+  @@index([stepId])
+}
+
+/// Where a sermon draft has got to. READY means there is something to review,
+/// not that anything has been changed: nothing reaches members until a person
+/// applies it (see `appliedAt`).
+enum SermonDraftStatus {
+  QUEUED
+  RUNNING
+  READY
+  FAILED
+}
+
+/// A summary, chapters and discussion questions drafted from one video's
+/// transcript by Claude, waiting for a person to check them.
+///
+/// One per video: drafting again replaces the last draft, since two drafts of
+/// the same sermon side by side is a choice nobody asked to make. What Claude
+/// wrote is kept here, and only here, until somebody applies the parts they
+/// want — the summary into the description, the chapters into Chapter rows,
+/// the questions into an unpublished discussion guide. Applying copies; the
+/// draft stays as the record of what was suggested.
+model SermonDraft {
+  id      String            @id @default(cuid())
+  video   Video             @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  videoId String            @unique
+  status  SermonDraftStatus @default(QUEUED)
+  /// Why the last attempt failed, in words an admin can act on.
+  error   String?
+
+  /// A hash of the transcript it was drafted from, so the review page can say
+  /// when the transcript has been corrected since and the quotes may be off.
+  transcriptHash String?
+  /// The model that actually answered, which a fallback can make different
+  /// from the one asked.
+  model          String?
+
+  summary   String?
+  /// [{ title, quote, offset }]: each chapter's opening words as the
+  /// transcript has them, and where they were found (null if they weren't).
+  chapters  Json?
+  /// [{ question, quote, found }]: a question, and the words of the sermon it
+  /// hangs on if any, checked against the transcript.
+  questions Json?
+
+  inputTokens  Int?
+  outputTokens Int?
+  /// How many times it has been started, so one that keeps dying is given up
+  /// on rather than retried for ever.
+  attempts     Int  @default(0)
+
+  requestedByEmail String
+  requestedAt      DateTime  @default(now())
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  appliedAt        DateTime?
+  appliedByEmail   String?
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, requestedAt])
+}
+
+/// A part of town people travel to church from, as the church names them.
+/// A list rather than free text so that "Northside", "north side" and "N.
+/// side" are one place and a driver and a rider can find each other.
+model LiftArea {
+  id       String        @id @default(cuid())
+  name     String        @unique
+  position Int           @default(0)
+  offers   LiftOffer[]
+  requests LiftRequest[]
+}
+
+/// Somebody who can give lifts: one standing offer each.
+///
+/// `contact` is whatever they're happy for a rider to reach them on, and like
+/// the rider's pickup it is shown only inside an agreed lift — see lib/lifts.ts.
+model LiftOffer {
+  id      String   @id @default(cuid())
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId  String   @unique
+  area    LiftArea @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  areaId  String
+  /// Passengers they can take, not counting themselves.
+  seats   Int      @default(3)
+  /// "Sunday mornings only", "can't do steps". Shown to riders in the area.
+  note    String?
+  contact String?
+  /// Paused rather than deleted: away for a month, back after.
+  active  Boolean  @default(true)
+
+  matches   LiftMatch[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([areaId, active])
+}
+
+/// Somebody who needs a lift: one standing request each, for them and
+/// whoever travels with them.
+model LiftRequest {
+  id              String   @id @default(cuid())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          String   @unique
+  area            LiftArea @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  areaId          String
+  /// How many seats it takes.
+  passengers      Int      @default(1)
+  /// Whether anybody travelling is a child, or an adult who needs care. Either
+  /// means only a driver with the clearances in SafeguardingSettings may be
+  /// matched — said by the person asking, because nobody else knows.
+  withChild       Boolean  @default(false)
+  withAdultAtRisk Boolean  @default(false)
+  note            String?
+  /// Where to be picked up. Shown to a driver only once both have agreed.
+  pickup          String?
+  contact         String?
+  active          Boolean  @default(true)
+
+  matches   LiftMatch[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([areaId, active])
+}
+
+enum LiftMatchStatus {
+  /// One side has asked; the other hasn't answered.
+  PROPOSED
+  /// Both have said yes. The only state in which either sees the other's
+  /// pickup or contact.
+  AGREED
+  /// The one asked said no, or the one asking took it back.
+  DECLINED
+  /// Was agreed; one of them stopped it.
+  ENDED
+}
+
+/// A driver and a rider who have found each other. Who asked first is kept,
+/// because it decides who may answer: the one who didn't.
+model LiftMatch {
+  id        String          @id @default(cuid())
+  offer     LiftOffer       @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  offerId   String
+  request   LiftRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  requestId String
+  status    LiftMatchStatus @default(PROPOSED)
+  /// DRIVER or RIDER.
+  askedBy   String
+  agreedAt  DateTime?
+  endedAt   DateTime?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  /// One pairing per driver and rider: asking again reopens it.
+  @@unique([offerId, requestId])
+  @@index([requestId])
+}
+
+enum CheckinCallReason {
+  /// "Please come to the room" — no reason given, which is sometimes kinder.
+  COME
+  UPSET
+  CHANGING
+  UNWELL
+  HURT
+}
+
+/// A room leader asking a child's grown-ups to come.
+///
+/// Sent to the adults of the child's household — the same people check-in will
+/// release the child to — by an immediate notification and, where they gave a
+/// number and agreed to texts, by text. The security code goes with it, so the
+/// code on the screen in church and the one on their ticket match.
+///
+/// Open until the desk marks it sorted, the child is collected, or the room
+/// closes: the last two are read from the record and session rather than
+/// written here, so nothing has to remember to close it.
+model CheckinCall {
+  id       String            @id @default(cuid())
+  record   CheckinRecord     @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  recordId String
+  reason   CheckinCallReason
+
+  sentByEmail String
+  /// Pressing again after a couple of minutes re-sends rather than opening a
+  /// second call.
+  sends       Int      @default(1)
+  lastSentAt  DateTime @default(now())
+
+  /// Who it went to and how, as the desk is told it: names and channels, never
+  /// a number. `[{ name, notified, text }]`.
+  reached Json
+
+  /// A grown-up pressed "On my way".
+  answeredAt DateTime?
+  answeredBy String?
+
+  clearedAt      DateTime?
+  clearedByEmail String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([recordId, clearedAt])
+  @@index([createdAt])
+}
+
+enum CourseStatus {
+  /// Being written. Only whoever runs courses sees it.
+  DRAFT
+  /// Members can see it and sign up.
+  OPEN
+  /// Running, or about to, with sign-up closed. Still listed for the people on it.
+  CLOSED
+  /// Over. Kept, with who came and who finished.
+  FINISHED
+}
+
+/// A course that runs over several sessions: Alpha, a membership class,
+/// marriage preparation, a six-week study. Unlike a small group it ends, and
+/// unlike an event somebody can finish it.
+model Course {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  title       String
+  /// One line for the list.
+  summary     String?
+  /// Who it's for, what it asks of people, what happens at each.
+  description String?
+  /// Who leads it, as members should see it. Free text: it is often "Sam and
+  /// Ruth", and one of them may not have an account.
+  leaders     String?
+  /// Where it meets, unless a session says otherwise.
+  location    String?
+  /// Places, or null for no limit.
+  capacity    Int?
+  status      CourseStatus @default(DRAFT)
+
+  /// How many sessions somebody has to have been at to be suggested as having
+  /// finished. Null means all of them. The leader decides; this only suggests.
+  attendToFinish Int?
+
+  /// When set, people who finish can be added to the membership roll this way
+  /// — by whoever keeps the roll, one decision at a time, never automatically.
+  /// Only joining kinds make sense; lib/courses.ts refuses the rest.
+  joinsRollAs MembershipChange?
+
+  createdByEmail String
+  sessions       CourseSession[]
+  enrolments     CourseEnrolment[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([status])
+}
+
+/// One meeting of a course.
+model CourseSession {
+  id         String    @id @default(cuid())
+  course     Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseId   String
+  position   Int
+  title      String
+  startsAt   DateTime
+  /// Where, when it isn't where the course usually meets.
+  location   String?
+  /// Handouts, readings and links for this session. Shown to the people on the
+  /// course and its leaders, not to everybody.
+  materials  String?
+  /// Set when the reminder the day before has been sent, before it is sent,
+  /// so running the job twice reminds nobody twice.
+  remindedAt DateTime?
+
+  attendance CourseAttendance[]
+
+  @@unique([courseId, position])
+  @@index([startsAt])
+}
+
+/// Somebody on a course.
+model CourseEnrolment {
+  id       String    @id @default(cuid())
+  course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseId String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   String
+  /// Left rather than deleted, so the register for sessions they were at still adds up.
+  leftAt   DateTime?
+
+  /// Marked by a leader. Not derived from attendance: somebody who missed a
+  /// week and caught up has finished, and somebody who came to everything and
+  /// asked not to be counted hasn't.
+  finishedAt      DateTime?
+  finishedByEmail String?
+
+  /// The roll entry made from finishing, when there is one.
+  membershipEventId String? @unique
+
+  attendance CourseAttendance[]
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  @@unique([courseId, userId])
+  @@index([userId])
+}
+
+/// Whether somebody was at a session. A row means somebody took the register
+/// for them; no row means nobody did.
+model CourseAttendance {
+  session       CourseSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sessionId     String
+  enrolment     CourseEnrolment @relation(fields: [enrolmentId], references: [id], onDelete: Cascade)
+  enrolmentId   String
+  present       Boolean
+  markedByEmail String
+  markedAt      DateTime        @default(now())
+
+  @@id([sessionId, enrolmentId])
+  @@index([enrolmentId])
 }

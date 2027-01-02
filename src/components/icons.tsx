@@ -133,6 +133,55 @@ export function CardIcon({ className }: IconProps) {
   );
 }
 
+export function ClipboardIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <rect x="5" y="4.5" width="14" height="16" rx="2" />
+      <path d="M9 4.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v.5" />
+      <path d="M8.5 11l1.5 1.5 3-3M8.5 16.5h7" />
+    </Icon>
+  );
+}
+
+export function BallotIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4 13.5h16v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" />
+      <path d="M8 13.5V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v8.5" />
+      <path d="M10 8.5l1.5 1.5 2.5-2.5M8.5 17h7" />
+    </Icon>
+  );
+}
+
+export function StepsIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M4 19.5h4v-4h4v-4h4v-4h4" />
+      <circle cx="18" cy="4.5" r="1.5" />
+    </Icon>
+  );
+}
+
+export function CarIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M5 16.5V12l1.8-4.2A1.5 1.5 0 0 1 8.2 7h7.6a1.5 1.5 0 0 1 1.4.8L19 12v4.5" />
+      <path d="M4 16.5h16M5 12h14" />
+      <circle cx="8" cy="17.5" r="1.5" />
+      <circle cx="16" cy="17.5" r="1.5" />
+    </Icon>
+  );
+}
+
+export function CapIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M2.5 9.5L12 5l9.5 4.5L12 14z" />
+      <path d="M6.5 11.5v4c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4M21.5 9.5v5" />
+    </Icon>
+  );
+}
+
 export function HandsIcon({ className }: IconProps) {
   return (
     <Icon className={className}>

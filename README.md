@@ -37,6 +37,7 @@ quietly.
 | Web push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 | Automatic transcription | `TRANSCRIBE_API_URL` |
 | Search by meaning | `ANTHROPIC_API_KEY` (and the Transcripts plugin on) |
+| Sermon drafts | `ANTHROPIC_API_KEY` |
 | Importing from YouTube / Vimeo | `YOUTUBE_API_KEY` / `VIMEO_ACCESS_TOKEN` |
 | Rotas from a spreadsheet | a Google service account (see the Schedules section) |
 | Scheduled jobs | `CRON_SECRET` |
@@ -376,12 +377,48 @@ quietly.
     `manage_reading_plans`): a passage or two a day, ticked off in any
     order, with one nudge each morning. Starts switched off, since it adds a
     menu link and a daily notification. See FEATURES.md → Reading plans.
+  - **Sign-up sheets** (`/signups`, run at `/admin/signups` under
+    `manage_signups`): slots with places that members put their names
+    against, and meal trains for a family, with the delivery details shown
+    only to whoever is bringing food. Starts switched off. See FEATURES.md →
+    Sign-up sheets and meal trains.
+  - **Next steps for newcomers** (`/admin/next-steps` under
+    `manage_people`, and `/next-steps` for the newcomer): a path that ticks
+    itself from groups, rotas, events and the roll, raising follow-ups on a
+    stall. Starts switched off. See FEATURES.md → Next steps for newcomers.
+  - **Calling a parent** (from the check-in register under `run_checkin`, a
+    code screen at `/checkin/screen`): a room leader calls a child's
+    household adults by immediate notification and, where they agreed, by
+    text, and is told who was reached. Starts switched off, and needs
+    Children's check-in; texts need Twilio or `SMS_WEBHOOK_URL`. See
+    FEATURES.md → Children's check-in → Calling a parent.
+  - **Lifts to church** (`/lifts`, set up at `/admin/lifts` under
+    `manage_people`): members offer seats or ask for a lift by area; a pickup
+    and a number are shown only once both have said yes, and a child or an
+    adult who needs care rides only with a driver whose safeguarding
+    clearance is current. Starts switched off. See FEATURES.md → Lifts to
+    church.
+  - **Courses** (`/courses`, run at `/admin/courses` under `run_courses`):
+    sessions with dates and materials for the people on them, sign-up with a
+    place limit, a register each session, and who finished; finishing can
+    lead to the membership roll, added by whoever keeps it. Starts switched
+    off. See FEATURES.md → Courses.
+  - **Members' meetings** (`/meetings`, run at `/admin/meetings` under
+    `run_meetings`): notice to the roll, apologies and proxies, the quorum,
+    secret ballots alongside hands in the room, results and minutes. Starts
+    switched off, and needs the membership roll kept here. See FEATURES.md →
+    Members' meetings.
   - **Search by meaning** (on `/search`): the moments in sermons that speak
     to a question, in the preacher's own words, found with Claude. Starts
     switched off — it sends questions and transcript passages to a model,
     and a fresh search costs a little — and isn't offered without
     `ANTHROPIC_API_KEY` and the Transcripts plugin. See FEATURES.md →
     Search by meaning.
+  - **Sermon drafts** (`/admin/sermon-drafts` under `manage_videos`): a
+    summary, chapters and small-group questions drafted from a transcript
+    with Claude, checked against the transcript, and applied by a person —
+    nothing reaches members until then. Starts switched off, and needs
+    `ANTHROPIC_API_KEY`. See FEATURES.md → Sermon drafts.
   - **Tell us** (`/feedback`, answered at `/admin/feedback` under
     `manage_plugins`): report a problem or suggest something, and hear what
     happened. Comes with the app's first error page, which offers a report
@@ -767,6 +804,87 @@ quietly.
   are worked out from the video on every read, so a kept answer can't show a
   sermon taken down since. Transcripts have no timestamps, so the time is the
   quote's position in the text times the duration, less `LEAD_SECONDS`.
+- **A sermon draft is a suggestion the transcript has to agree with**
+  (`lib/sermon-drafts.ts` for the rules, `lib/sermon-drafts-api.ts` for the
+  one Claude call, `lib/sermon-drafts-query.ts` for the database). The call
+  streams (`client.beta.messages.stream` + `finalMessage()`) with structured
+  output from a Zod schema, effort `medium`, and the server-side fallback
+  for a declined request; `refusal`, `max_tokens` and
+  `schema_enforcement_failed` each become a `SermonDraftError` with words
+  for the admin. The default model is `claude-opus-5-6`, which needs the API
+  account to allow 30-day data retention — under zero data retention set
+  `SERMON_DRAFT_MODEL=claude-opus-5-5`. `findQuote` matches on letters and
+  digits only (`normalizeForMatch` keeps a map back to the original) and
+  refuses ellipses; `checkDraft` sorts chapters by where they're found.
+  The route queues a `SermonDraft` row and runs it with `after()`; `runDraft`
+  claims the row with a conditional `updateMany` so two runners can't both
+  pay for it. `applyDraft` re-checks every quote before writing anything.
+- **A newcomer's path is ticked, never unticked, by the app**
+  (`lib/next-steps.ts` for the rules, `lib/next-steps-query.ts` for the
+  database). `refresh()` gathers evidence for everybody still on the path in
+  a handful of queries (`evidenceFor`) and adds `NextStepDone` rows with
+  `createMany({ skipDuplicates })`, keyed on `[newcomerId, stepId]`; nothing
+  but `setTick(…, false)` deletes one. `stallOf` measures from the latest
+  tick or `startedOn`. Stall cards are `FollowUp`s with source `NEXT_STEP`
+  and `sourceRef` `newcomerId:stepId`, so the existing unique index makes
+  them one per person per step; `settleCards()` closes open ones whose step
+  is done or whose newcomer has finished, stopped or gone.
+- **A ballot is two writes that can't be matched** (`lib/meetings.ts` for the
+  rules, `lib/meetings-query.ts` for the database). `castVote` inserts a
+  `BallotCast` — motion, member, whether by proxy, and nothing else — and adds
+  one to each chosen answer's `MotionTally` row in the same transaction. The
+  unique key on `[motionId, personId]` is what stops a second vote. Neither
+  table has a timestamp, and nothing logs the answer; keep it that way.
+  Votes take the motion row `FOR SHARE` and closing takes it `FOR UPDATE`, so
+  none lands after the close. `closeMotion` adds the room's counts and
+  freezes the result as JSON on the motion. Who may vote is
+  `rollAt(allEvents(), rollDate)` from the membership roll, computed on each
+  request rather than copied, with `rollDate` fixed once `noticeSentAt` is
+  set.
+- **A sign-up place is a row under a lock** (`lib/signups.ts` for the rules,
+  `lib/signups-query.ts` for the database). `SignupEntry` is unique on
+  `[slotId, userId]`, and `takePlace` runs `SELECT … FOR UPDATE` on the slot
+  before counting its entries, the same way event capacity works. A meal
+  train's `deliveryDetails` and `dietaryNotes` live on the sheet, not the
+  household, and `sheetPage` leaves them out of its result entirely unless
+  `canSeeDetails` allows — the household, anyone with `manage_signups` or
+  `manage_people`, or somebody holding a place, until `DETAILS_KEPT_DAYS`
+  after the last slot. Slots are saved by id, so a slot that keeps its id
+  keeps its people; a missing id is a deletion, refused while anyone holds
+  it. The reminder claims each entry with `remindedAt` before sending.
+- **A call goes to the household, read at the time** (`lib/checkin-calls.ts`
+  for the rules, `lib/checkin-calls-query.ts` for the database).
+  `callParent` locks the child's `CheckinRecord` with `SELECT … FOR UPDATE`,
+  refuses within `CALL_AGAIN_AFTER_MS` of the last send and otherwise
+  re-sends the open `CheckinCall`, then sends outside the transaction:
+  `notifyUrgently` (new in `lib/push.ts`, which skips the digest and counts
+  the devices that accepted it) and `sendSms` to anyone with `smsOptIn`.
+  What reached whom is stored in `reached` as names and channels, never
+  numbers. Whether a call is open is computed from `clearedAt`, the record's
+  `checkedOutAt` and the session's `closedAt`, so releasing or closing needs
+  no extra write. The parent's page re-checks that the viewer is an active
+  adult of the child's household on every request.
+- **A course never writes the roll by itself** (`lib/courses.ts` for the
+  rules, `lib/courses-query.ts` for the database). Attendance only suggests
+  who has finished; `CourseEnrolment.finishedAt` is set by a leader.
+  `addToRoll` is behind `manage_people` and the membership plugin, and puts
+  each person through `recordChange`, so the roll's alternation check decides;
+  the event's id is kept on the enrolment so it is added once and "Not
+  finished" is refused after. Enrolling runs `SELECT … FOR UPDATE` on the
+  course before counting places; leaving sets `leftAt` rather than deleting,
+  so earlier registers still add up. Sessions are saved by id, so one that
+  keeps its id keeps its register.
+- **A lift's details leave one function** (`lib/lifts.ts` for the rules,
+  `lib/lifts-query.ts` for the database). A rider's `pickup` and either side's
+  `contact` reach another member only through `presentMatch`, which returns
+  them for an `AGREED` match to the other person in it, and not while the
+  match is paused. Paused is computed, not stored: a request with `withChild`
+  or `withAdultAtRisk` checks the driver against
+  `SafeguardingSettings.liftsRequire` with the same `mayServe` the rota uses,
+  on every read. `ask`, agreeing, and changing seats or passengers run
+  `SELECT … FOR UPDATE` on the offer before counting agreed passengers.
+  `LiftMatch` is unique on `[offerId, requestId]`, so asking again reopens the
+  same row.
 - **A reading plan is days, not dates** (`lib/reading-plans.ts` for the
   rules, `lib/reading-plans-query.ts` for the database). `ReadingPlanDay` is
   keyed by `[planId, day]` and a tick (`ReadingPlanDone`) by
@@ -1215,6 +1333,18 @@ a different minute so two never share a run. Among them:
   `/api/cron/broadcasts` overnight, since a weekly email is a kind of
   broadcast. Safe to run twice: `@@unique([kind, weekOf])` on `Broadcast`
   means a second run carries on with this week's instead of starting another.
+- `/api/cron/sermon-drafts`, 02:40 UTC. Writes drafts that died before they
+  were written (three tries each). Does nothing with the plugin off or no
+  `ANTHROPIC_API_KEY`.
+- `/api/cron/next-steps`, 05:10 UTC. Ticks the newcomers' path from the
+  records, raises follow-ups for stalls and closes the ones nobody needs.
+  Does nothing with the plugin off; safe to run twice.
+- `/api/cron/signup-reminders`, 16:10 UTC. Reminds everybody with a place
+  on a sign-up slot dated tomorrow. Does nothing with the plugin off; safe to
+  run twice.
+- `/api/cron/course-reminders`, 16:25 UTC. Reminds everybody on a course
+  about tomorrow's session. Does nothing with the plugin off; safe to run
+  twice.
 - `/api/cron/reading-reminders`, 06:40 UTC. Nudges everybody on a reading
   plan who hasn't read today's yet, one notification however many plans they
   are on. Does nothing with the plugin off; safe to run twice.

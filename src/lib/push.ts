@@ -128,3 +128,44 @@ export async function sendDigestToUser(userId: string, payload: { title: string;
   const subscriptions = await prisma.pushSubscription.findMany({ where: { userId } });
   await sendToSubscriptions(payload, subscriptions);
 }
+
+/**
+ * A push that can't wait: sent now to every device each person has, whatever
+ * their digest setting, and recorded in their notifications like any other.
+ * For something happening in the building this minute — a child's room asking
+ * for them — where "tomorrow morning's summary" is the wrong answer.
+ *
+ * Returns, per person, how many of their devices accepted it, so the caller
+ * can say who was actually reached rather than who was merely tried. Zero for
+ * everybody when push isn't configured.
+ */
+export async function notifyUrgently(
+  payload: { title: string; body: string; url?: string },
+  userIds: string[],
+): Promise<Map<string, number>> {
+  const delivered = new Map<string, number>(userIds.map((id) => [id, 0]));
+  if (userIds.length === 0) return delivered;
+  await recordNotifications(payload, userIds);
+
+  ensureConfigured();
+  if (!configured) return delivered;
+  const subscriptions = await prisma.pushSubscription.findMany({ where: { userId: { in: userIds } } });
+  const data = JSON.stringify(payload);
+  await Promise.all(
+    subscriptions.map(async (sub) => {
+      try {
+        await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, data, {
+          urgency: "high",
+          TTL: 15 * 60,
+        });
+        delivered.set(sub.userId, (delivered.get(sub.userId) ?? 0) + 1);
+      } catch (error) {
+        const statusCode = (error as { statusCode?: number }).statusCode;
+        if (statusCode === 404 || statusCode === 410) {
+          await prisma.pushSubscription.delete({ where: { id: sub.id } }).catch(() => {});
+        }
+      }
+    }),
+  );
+  return delivered;
+}

@@ -34,6 +34,14 @@ export const PLUGIN_META = [
   { slug: "forms", name: "Forms", description: "Connect cards and sign-up forms built here rather than in code, filled in at /forms, with the responses kept and exportable." },
   { slug: "households", name: "Households", description: "Family records: who lives with whom, birthdays and anniversaries, and the address the office keeps. What check-in and giving statements are both built on." },
   { slug: "checkin", name: "Children's check-in", description: "Signs children into a room and releases them only to an adult of their own household, against a code printed at check-in." },
+  // Off until somebody switches it on: it sends texts, which cost money, and
+  // the church should decide where the code screen goes first.
+  {
+    slug: "checkin-calls",
+    name: "Calling a parent",
+    description: "A room leader calls a child's grown-ups from the check-in register — a notification now, and a text if they gave a number — with the pickup code on a screen in church as well. Needs Children's check-in.",
+    defaultEnabled: false,
+  },
   { slug: "giving", name: "Giving", description: "Records gifts from a hosted payment page — no card number ever reaches this app — with funds, a reconciliation view and per-household statements." },
   { slug: "follow-ups", name: "Follow-ups", description: "Turns a connect card, a first-time sign-up or a member who has gone quiet into a job with somebody's name and a date on it." },
   { slug: "resources", name: "Rooms and resources", description: "Books the hall, the minibus and the projector against an event, and refuses a double booking at the moment of saving." },
@@ -74,6 +82,54 @@ export const PLUGIN_META = [
     slug: "meaning-search",
     name: "Search by meaning",
     description: "Finds the moments in sermons that speak to a question — \"what do I do with worry\" finding the sermon that says \"anxious\" — and shows the preacher's own words, never an answer written for them. Needs the Transcripts plugin and ANTHROPIC_API_KEY.",
+    defaultEnabled: false,
+  },
+  // Off until switched on, like reading plans: a menu link to an empty page is
+  // worse than no link.
+  {
+    slug: "signups",
+    name: "Sign-up sheets",
+    description: "Slots with places that members put their names against — bring a dessert, set up chairs — and meal trains for a family going through something, with the address shown only to whoever is bringing food.",
+    defaultEnabled: false,
+  },
+  // Off until switched on, like search by meaning: it sends transcripts to an
+  // outside service, which is a church's decision to make on purpose.
+  {
+    slug: "sermon-drafts",
+    name: "Sermon drafts",
+    description: "Drafts a summary, chapters and small-group questions from a sermon's transcript with Claude, for somebody to check and apply — quotes are checked against the transcript, and nothing reaches members until a person applies it. Needs ANTHROPIC_API_KEY.",
+    defaultEnabled: false,
+  },
+  // Off until switched on: it raises follow-ups by itself, and a path is worth
+  // agreeing as a church before the app starts walking people along it.
+  {
+    slug: "next-steps",
+    name: "Next steps for newcomers",
+    description: "A path for newcomers — a lunch, a small group, serving, membership — that ticks itself off from what the app already knows, raises a follow-up when somebody stalls, and shows how far people get.",
+    defaultEnabled: false,
+  },
+  // Off until switched on: a church needs its membership roll kept here before
+  // the app can say who may vote, and a constitution's rules set up.
+  {
+    slug: "meetings",
+    name: "Members' meetings",
+    description: "Notice to everybody on the membership roll, the agenda and papers, apologies and proxies, the quorum, secret ballots alongside hands in the room, results and minutes.",
+    defaultEnabled: false,
+  },
+  // Off until somebody switches it on: a church with no courses shouldn't
+  // have an empty page in everybody's menu.
+  {
+    slug: "courses",
+    name: "Courses",
+    description: "Courses that run over several sessions — Alpha, a membership class, marriage preparation — with sign-up, materials for the people on them, a register each week, and who finished.",
+    defaultEnabled: false,
+  },
+  // Off until somebody switches it on: it puts members in each other's cars,
+  // and the church should decide its areas and its clearance rule first.
+  {
+    slug: "lifts",
+    name: "Lifts to church",
+    description: "Members offer seats or ask for a lift by area; a pickup and a number are shown only once both have said yes, and a child or an adult who needs care rides only with a driver whose safeguarding clearance is current.",
     defaultEnabled: false,
   },
   // Off until somebody switches it on: it takes people's money, and needs a

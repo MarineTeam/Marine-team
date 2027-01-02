@@ -37,6 +37,12 @@ export type AdminAccess = {
   canManageNews: boolean;
   /** Daily reading plans — its own grant, see capabilities.ts. */
   canManageReadingPlans: boolean;
+  /** Sign-up sheets and meal trains — its own grant, see capabilities.ts. */
+  canManageSignups: boolean;
+  /** Members' meetings — its own grant, see capabilities.ts. */
+  canRunMeetings: boolean;
+  /** Courses — its own grant, see capabilities.ts. */
+  canRunCourses: boolean;
   /** Anyone who can manage something that lands in the trash can empty it. */
   canSeeTrash: boolean;
   /** The family records — households, birthdays, and the follow-up list. */
@@ -85,6 +91,8 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // Same gate as videos: an imported video is a video, and whoever may
       // manage those may decide where they come from.
       { href: "/admin/video-feeds", label: "Import from YouTube", visible: (a) => a.canManageVideosSiteWide },
+      // Site-wide only, like transcription: it sends a sermon to an outside service.
+      { href: "/admin/sermon-drafts", label: "Sermon drafts", visible: (a) => a.canManageVideosSiteWide },
       { href: "/admin/files", label: "Files", visible: always },
       // A plan is a list of files, so whoever may arrange the library may
       // arrange a service — see the services API for why that's the gate.
@@ -105,6 +113,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // organising itself. Its own grant — whoever writes the newsletter.
       { href: "/admin/news", label: "News", visible: (a) => a.canManageNews },
       { href: "/admin/reading-plans", label: "Reading plans", visible: (a) => a.canManageReadingPlans },
+      { href: "/admin/signups", label: "Sign-up sheets", visible: (a) => a.canManageSignups },
       // A different job from the media library, and a different gate: a
       // registration list carries names and phone numbers that /admin/videos
       // never does.
@@ -152,6 +161,12 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // The roll is the same sort of list as the household records and is kept
       // by the same person, so it shares their grant.
       { href: "/admin/membership", label: "Membership roll", visible: (a) => a.canManagePeople },
+      // Walking newcomers along the church's path: pastoral work on the same
+      // people list, so it shares the grant.
+      { href: "/admin/next-steps", label: "Next steps", visible: (a) => a.canManagePeople },
+      // The meetings the roll votes in, run by the secretary.
+      { href: "/admin/meetings", label: "Members' meetings", visible: (a) => a.canRunMeetings },
+      { href: "/admin/courses", label: "Courses", visible: (a) => a.canRunCourses },
       // Bringing those records in from elsewhere: people and the roll for
       // whoever keeps them, gifts for whoever keeps the money.
       { href: "/admin/import", label: "Import", visible: (a) => a.canManagePeople || a.canManageGiving },
@@ -160,6 +175,8 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // same person who keeps the household list, and by nobody else. In
       // particular not by whoever keeps the rota, who is told only yes or no.
       { href: "/admin/safeguarding", label: "Safeguarding", visible: (a) => a.canManagePeople },
+      // The areas, and the clearance a driver needs for a child: the same hands as safeguarding.
+      { href: "/admin/lifts", label: "Lifts to church", visible: (a) => a.canManagePeople },
       // Taking the count is keeping the diary: the person who knows which
       // services actually ran is the person who scheduled them.
       { href: "/admin/attendance", label: "Attendance", visible: (a) => a.canManageEvents || a.canViewAnalytics },

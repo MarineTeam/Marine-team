@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/current-user";
+import { hasCapability } from "@/lib/permissions";
 import { isPluginEnabled } from "@/lib/plugins";
 import { FollowUpsManager } from "@/components/follow-ups-manager";
 
@@ -16,6 +17,7 @@ export default async function AdminFollowUpsPage() {
   if (!(await isPluginEnabled("follow-ups"))) notFound();
   const user = await getCurrentUser();
   if (!user) redirect("/auth/login?returnTo=/admin/follow-ups");
+  const mealTrains = (await isPluginEnabled("signups")) && (await hasCapability(user, "manage_signups"));
 
   return (
     <div className="space-y-4">
@@ -27,7 +29,7 @@ export default async function AdminFollowUpsPage() {
           jobs marked done with nothing written teaches nobody anything.
         </p>
       </div>
-      <FollowUpsManager meId={user.id} />
+      <FollowUpsManager meId={user.id} mealTrains={mealTrains} />
     </div>
   );
 }

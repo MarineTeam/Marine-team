@@ -153,6 +153,10 @@ export function defaultDueDays(source: FollowUpSource): number {
       return 14;
     case "MANUAL":
       return 7;
+    // They've already been on the step for as long as it allows; the card is
+    // the nudge, and a week is time to find a moment for a coffee.
+    case "NEXT_STEP":
+      return 7;
   }
 }
 
@@ -170,6 +174,9 @@ export function titleFor(source: FollowUpSource, who: string): string {
     case "CLEARANCE":
       return who;
     case "MANUAL":
+      return who;
+    // A whole sentence from lib/next-steps.ts, which knows the step.
+    case "NEXT_STEP":
       return who;
   }
 }

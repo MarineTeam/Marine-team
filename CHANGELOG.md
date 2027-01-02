@@ -64,6 +64,77 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Courses.** Alpha, a membership class, marriage preparation: a course at
+  `/courses` has sessions with dates, a place limit, and handouts only the
+  people on it see. Visitors can see what's open. Leaders take a register at
+  each session and mark who finished; attendance only suggests it. A course
+  can lead to the membership roll, and whoever keeps the roll adds people
+  who finished, each through the roll's usual check. A reminder goes the
+  afternoon before each session. New "Run courses" grant; off until it is
+  switched on.
+- **Calling a parent from check-in.** A room leader presses "Call a parent"
+  on the register and picks a reason. The child's household adults get a
+  notification at once, whatever their digest setting, and a text if they
+  agreed to texts, with the room and their pickup code. The desk is told who
+  was reached and who couldn't be. A parent can answer "On my way", and a
+  screen for the projector at `/checkin/screen` shows the codes being
+  called, never names. A call closes when it's sorted, the child is
+  collected or the room closes. Off until it is switched on.
+- **Lifts to church.** Members offer seats or ask for a lift from an area the
+  office names, at `/lifts`, and find each other. Where somebody is picked up
+  and how to reach them is shown only to the person they agree a lift with,
+  once both have said yes. A request with a child or an adult who needs care
+  is shown only to drivers with a current safeguarding clearance (a
+  background check by default), and if one lapses the lift pauses until it's
+  renewed. Seats are counted so a car is never promised twice. Off until it
+  is switched on.
+- **Sermon drafts.** At `/admin/sermon-drafts`, a summary, chapters and
+  small-group questions drafted from a sermon's transcript with Claude, in
+  the background, for somebody to check. Chapters are placed by their
+  opening words and quotes are looked for in the transcript; anything not
+  found is flagged and left unticked, and a quote the preacher didn't say
+  can't go into a guide. The reviewer edits and applies what they want: the
+  summary as the description, the chapters in place of the old ones, the
+  questions as an unpublished discussion guide. Nothing reaches members
+  until then. Needs `ANTHROPIC_API_KEY`; off until it is switched on.
+- **Next steps for newcomers.** The church writes its path — a newcomers'
+  lunch, coffee with a pastor, a small group, serving, membership — and puts
+  newcomers on it at `/admin/next-steps`. Most steps tick themselves from
+  records the app already keeps: an account, signing up for a chosen event,
+  joining a small group, a rota, the membership roll. Ticks are never taken
+  away by the app, and steps can be done in any order. A step can say how
+  long somebody may sit on it; after that a follow-up goes to whoever is
+  walking with them, and closes itself once they move on. A bar chart shows
+  how far the people who started reached, counting those who stopped. A
+  newcomer sees their own path at `/next-steps`. Off until it is switched on.
+- **Members' meetings** at `/meetings`. The secretary calls a meeting for
+  the members on the roll on a chosen day, and the notice goes to each of
+  them with the agenda and papers, naming those with no account whose notice
+  has to go by post. Members send apologies or give a proxy beforehand,
+  under limits set per meeting. On the night the register shows whether the
+  meeting is quorate, counting a proxy only when its holder is there. Votes
+  are for or against (a simple majority or two thirds) or an election for a
+  number of places, cast on phones by secret ballot: the app keeps that a
+  vote was cast and a running count per answer, and never which answer was
+  whose. Nobody sees an online count until the vote closes, when the hands
+  counted in the room are added and the result is kept. A first draft of
+  the minutes is written from the register and the results. Run by the new
+  "Run members' meetings" permission; off until it is switched on.
+- **Sign-up sheets and meal trains** at `/signups`. A sheet is a list of
+  slots, each with a number of places — "bring a dessert (6)", "set up chairs
+  4–5pm (2)" — that members put their names against, with a note saying what
+  they'll bring that everybody on the sheet can see. A meal train is the same
+  thing over dates for one family after a birth, an illness or a death: pick
+  the days of the week and the span, and it lays out a meal a day. Where to
+  take it and what they can eat are shown only to the family, the office and
+  people with a place, and to those only until a week after the last day; the
+  organiser types them in with the family's agreement, with the household's
+  address offered for copying to whoever may already read it. A follow-up
+  about a household has a "Start a meal train" link. Two people can't both
+  get the last place, a slot somebody holds can't be deleted or shrunk under
+  them, and anybody taken off is told. Everyone with a place on a day is
+  reminded the afternoon before. Run by the new "Run sign-up sheets"
+  permission; off until it is switched on.
 - **Search by meaning.** Under the ordinary search results, a signed-in
   member can ask for the moments in sermons that speak to what they searched
   for, even in other words — "what do I do with worry" finding the sermon
