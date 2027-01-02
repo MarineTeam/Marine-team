@@ -3266,6 +3266,9 @@ model CheckinRecord {
   /// this whole feature exists to prevent.
   overrideReason String?
 
+  /// Times a leader called for this child's grown-ups. See CheckinCall.
+  calls CheckinCall[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -5116,4 +5119,53 @@ model LiftMatch {
   /// One pairing per driver and rider: asking again reopens it.
   @@unique([offerId, requestId])
   @@index([requestId])
+}
+
+enum CheckinCallReason {
+  /// "Please come to the room" — no reason given, which is sometimes kinder.
+  COME
+  UPSET
+  CHANGING
+  UNWELL
+  HURT
+}
+
+/// A room leader asking a child's grown-ups to come.
+///
+/// Sent to the adults of the child's household — the same people check-in will
+/// release the child to — by an immediate notification and, where they gave a
+/// number and agreed to texts, by text. The security code goes with it, so the
+/// code on the screen in church and the one on their ticket match.
+///
+/// Open until the desk marks it sorted, the child is collected, or the room
+/// closes: the last two are read from the record and session rather than
+/// written here, so nothing has to remember to close it.
+model CheckinCall {
+  id       String            @id @default(cuid())
+  record   CheckinRecord     @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  recordId String
+  reason   CheckinCallReason
+
+  sentByEmail String
+  /// Pressing again after a couple of minutes re-sends rather than opening a
+  /// second call.
+  sends       Int      @default(1)
+  lastSentAt  DateTime @default(now())
+
+  /// Who it went to and how, as the desk is told it: names and channels, never
+  /// a number. `[{ name, notified, text }]`.
+  reached Json
+
+  /// A grown-up pressed "On my way".
+  answeredAt DateTime?
+  answeredBy String?
+
+  clearedAt      DateTime?
+  clearedByEmail String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([recordId, clearedAt])
+  @@index([createdAt])
 }

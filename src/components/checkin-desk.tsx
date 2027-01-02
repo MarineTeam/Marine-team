@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CallControls, type DeskCall } from "@/components/checkin-call-controls";
 import { LoadState, Problem } from "@/components/load-state";
 
 type Member = { id: string; displayName: string; householdRole: "ADULT" | "CHILD"; active: boolean };
@@ -36,8 +37,10 @@ type Register = { session: { id: string; name: string; room: string | null; clos
  * component never decides who may collect anybody — it shows what it was told
  * and reports what was refused.
  */
-export function CheckinDesk({ sessionId }: { sessionId: string }) {
+export function CheckinDesk({ sessionId, calls = false }: { sessionId: string; calls?: boolean }) {
   const [register, setRegister] = useState<Register | null>(null);
+  const [callList, setCallList] = useState<DeskCall[]>([]);
+  const [nobodyReached, setNobodyReached] = useState(false);
   const [query, setQuery] = useState("");
   const [families, setFamilies] = useState<Family[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -52,12 +55,25 @@ export function CheckinDesk({ sessionId }: { sessionId: string }) {
     const response = await fetch(`/api/checkin/${sessionId}`);
     if (!response.ok) return setError("Couldn't load the register.");
     setRegister(await response.json());
-  }, [sessionId]);
+    if (calls) {
+      const callsResponse = await fetch(`/api/checkin/${sessionId}/calls`);
+      if (callsResponse.ok) setCallList((await callsResponse.json()).calls);
+    }
+  }, [sessionId, calls]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
+
+  // While a call is open, look again every fifteen seconds, so "on the way"
+  // shows up without anybody pressing anything.
+  const anyOpen = callList.some((call) => call.state === "open");
+  useEffect(() => {
+    if (!anyOpen) return;
+    const timer = setInterval(() => void load(), 15_000);
+    return () => clearInterval(timer);
+  }, [anyOpen, load]);
 
   async function post(body: unknown) {
     setBusy(true);
@@ -81,6 +97,7 @@ export function CheckinDesk({ sessionId }: { sessionId: string }) {
 
   async function search(event: React.FormEvent) {
     event.preventDefault();
+    setNobodyReached(false);
     setMessage(null);
     const found = await post({ action: "search", query });
     if (found) setFamilies(found.families);
@@ -89,6 +106,7 @@ export function CheckinDesk({ sessionId }: { sessionId: string }) {
   async function checkIn(family: Family, child: Member, broughtById: string | null) {
     const done = await post({ action: "check-in", childId: child.id, broughtById });
     if (!done) return;
+    setNobodyReached(false);
     setMessage(
       `${child.displayName} is in. Code ${done.labels.pickup.code}${done.note ? ` — ${done.note}` : ""}`,
     );
@@ -108,6 +126,7 @@ export function CheckinDesk({ sessionId }: { sessionId: string }) {
         : { code, collectorId: collectorId || null }),
     });
     if (!done) return;
+    setNobodyReached(false);
     setMessage(
       done.by === "override"
         ? `${collecting.child.name} released on an override. It has been recorded.`
@@ -124,7 +143,25 @@ export function CheckinDesk({ sessionId }: { sessionId: string }) {
 
   return (
     <div className="space-y-6">
-      {message && <p className="rounded-md border border-sep bg-hover px-3 py-2 text-sm text-ink">{message}</p>}
+      {message && (
+        <p
+          className={`rounded-md border px-3 py-2 text-sm ${
+            nobodyReached
+              ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+              : "border-sep bg-hover text-ink"
+          }`}
+        >
+          {message}
+          {nobodyReached && (
+            <>
+              {" "}
+              <a href="/checkin/screen" target="_blank" rel="noreferrer" className="font-medium underline">
+                Open the code screen
+              </a>
+            </>
+          )}
+        </p>
+      )}
       {error && <Problem>{error}</Problem>}
 
       {!register.session.closedAt && (
@@ -214,6 +251,21 @@ export function CheckinDesk({ sessionId }: { sessionId: string }) {
                     collected{entry.releasedTo ? ` by ${entry.releasedTo}` : ""}
                     {entry.overrideReason ? ` — override: ${entry.overrideReason}` : ""}
                   </span>
+                )}
+                {calls && !entry.checkedOutAt && !register.session.closedAt && (
+                  <CallControls
+                    sessionId={sessionId}
+                    childId={entry.childId}
+                    code={entry.code}
+                    call={callList.find((call) => call.childId === entry.childId)}
+                    onDone={(text, nobody) => {
+                      setError(null);
+                      setMessage(text);
+                      setNobodyReached(nobody);
+                      void load();
+                    }}
+                    onError={(text) => setError(text)}
+                  />
                 )}
               </span>
               {!entry.checkedOutAt && (

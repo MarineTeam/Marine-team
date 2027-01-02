@@ -45,6 +45,7 @@ wall it never asked for.
 | `/admin/next-steps` | the newcomers' path, who is on it, and how far people get |
 | `/admin/sermon-drafts` | a summary, chapters and discussion questions drafted from a sermon's transcript, to check and apply |
 | `/admin/meetings` | calling a members' meeting, the register and quorum, opening and closing votes, the minutes |
+| `/checkin/screen` | the code screen for the projector: which codes are being called, and to which room |
 | `/admin/lifts` | the areas people travel from, the clearance a driver needs to carry a child, and how lifts are going |
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/retention` | how long each kind of personal record is kept |
@@ -1605,6 +1606,42 @@ Signing a child in, and only letting the right person take them home, at
   door.
 - **Medical notes are written at registration and appear nowhere else** — not on
   the desk list, not in a search result.
+
+### Calling a parent
+
+A room leader asking a child's grown-ups to come (the **Calling a parent**
+plugin, off until switched on; needs check-in). The clipboard of mobile
+numbers and the volunteer sent to find somebody in the back row, replaced.
+
+- **From the register.** Each child in the room has "Call a parent", then a
+  reason: please come, upset, needs changing, unwell, hurt. "Please come"
+  gives none, which is sometimes kinder.
+- **To the people the desk would release to.** The active adults of the
+  child's household, read at the moment of calling — never whoever happened
+  to bring them in, and never anybody who has since left the household. Only
+  they can open the call or answer it.
+- **Now, and by text where agreed.** A notification goes to every device
+  they have at once, whatever their digest setting, and a text goes to
+  anyone who gave a number and agreed to texts. Both say the room, the
+  child's first name — siblings in different rooms share a code — why, and
+  the code from their ticket.
+- **The desk is told who was reached.** "Sent to Ruth Bell by text. Edith
+  Bell and Peter Bell have no way to be reached." A text the gateway refused
+  is said to have failed. When nobody could be reached the desk is told so
+  in amber, with a link to the code screen.
+- **"On my way."** The notification opens a page with the room, the reason,
+  the code and one button. The first grown-up to press it is shown on the
+  register; a second is told who already did.
+- **The code screen** (`/checkin/screen`), for the projector: each open
+  call's code and room, big enough for the back row, and never a child's
+  name. For whoever works the desk or runs the service.
+- **Not twice for one press.** Pressing again within two minutes is refused
+  with how long to wait; after that it re-sends the same call. Two leaders
+  pressing together send once.
+- **Closes itself.** A call ends when the desk marks it sorted, the child is
+  collected, or the room closes — the last two read from the register
+  rather than remembered. Each call, each re-send and each answer is in the
+  audit log.
 
 ## Giving
 

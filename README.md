@@ -386,6 +386,12 @@ quietly.
     `manage_people`, and `/next-steps` for the newcomer): a path that ticks
     itself from groups, rotas, events and the roll, raising follow-ups on a
     stall. Starts switched off. See FEATURES.md → Next steps for newcomers.
+  - **Calling a parent** (from the check-in register under `run_checkin`, a
+    code screen at `/checkin/screen`): a room leader calls a child's
+    household adults by immediate notification and, where they agreed, by
+    text, and is told who was reached. Starts switched off, and needs
+    Children's check-in; texts need Twilio or `SMS_WEBHOOK_URL`. See
+    FEATURES.md → Children's check-in → Calling a parent.
   - **Lifts to church** (`/lifts`, set up at `/admin/lifts` under
     `manage_people`): members offer seats or ask for a lift by area; a pickup
     and a number are shown only once both have said yes, and a child or an
@@ -841,6 +847,18 @@ quietly.
   after the last slot. Slots are saved by id, so a slot that keeps its id
   keeps its people; a missing id is a deletion, refused while anyone holds
   it. The reminder claims each entry with `remindedAt` before sending.
+- **A call goes to the household, read at the time** (`lib/checkin-calls.ts`
+  for the rules, `lib/checkin-calls-query.ts` for the database).
+  `callParent` locks the child's `CheckinRecord` with `SELECT … FOR UPDATE`,
+  refuses within `CALL_AGAIN_AFTER_MS` of the last send and otherwise
+  re-sends the open `CheckinCall`, then sends outside the transaction:
+  `notifyUrgently` (new in `lib/push.ts`, which skips the digest and counts
+  the devices that accepted it) and `sendSms` to anyone with `smsOptIn`.
+  What reached whom is stored in `reached` as names and channels, never
+  numbers. Whether a call is open is computed from `clearedAt`, the record's
+  `checkedOutAt` and the session's `closedAt`, so releasing or closing needs
+  no extra write. The parent's page re-checks that the viewer is an active
+  adult of the child's household on every request.
 - **A lift's details leave one function** (`lib/lifts.ts` for the rules,
   `lib/lifts-query.ts` for the database). A rider's `pickup` and either side's
   `contact` reach another member only through `presentMatch`, which returns

@@ -214,3 +214,82 @@ describe("the override", () => {
     expect(await screen.findByText(/released on an override. It has been recorded/i)).toBeInTheDocument();
   });
 });
+
+describe("calling a parent", () => {
+  let calls: unknown[] = [];
+  let callReply: { ok: boolean; payload: unknown } = { ok: true, payload: {} };
+
+  function mockCalls() {
+    posted = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/calls") && init?.method === "POST") {
+          posted.push(JSON.parse(String(init.body)));
+          return { ok: callReply.ok, json: async () => callReply.payload } as Response;
+        }
+        if (url.endsWith("/calls")) return { ok: true, json: async () => ({ calls }) } as Response;
+        return { ok: true, json: async () => register } as Response;
+      }),
+    );
+  }
+
+  beforeEach(() => {
+    calls = [];
+    callReply = { ok: true, payload: { line: "Sent to Ruth Bell by notification.", nobody: false } };
+    mockCalls();
+  });
+
+  it("isn't offered when calling is switched off", async () => {
+    render(<CheckinDesk sessionId="s1" />);
+    await screen.findByText("Jo Bell");
+    expect(screen.queryByRole("button", { name: "Call a parent" })).toBeNull();
+  });
+
+  it("sends the child and the reason, and says who was reached", async () => {
+    render(<CheckinDesk sessionId="s1" calls />);
+    await userEvent.click(await screen.findByRole("button", { name: "Call a parent" }));
+    await userEvent.click(screen.getByRole("button", { name: "Upset" }));
+    expect(posted).toEqual([{ childId: "p-kid", reason: "UPSET" }]);
+    expect(await screen.findByText("Sent to Ruth Bell by notification.")).toBeInTheDocument();
+  });
+
+  it("points at the code screen when nobody could be reached", async () => {
+    callReply = { ok: true, payload: { line: "Nobody could be reached.", nobody: true } };
+    render(<CheckinDesk sessionId="s1" calls />);
+    await userEvent.click(await screen.findByRole("button", { name: "Call a parent" }));
+    await userEvent.click(screen.getByRole("button", { name: "Unwell" }));
+    expect(await screen.findByText(/Nobody could be reached\. The code is 4KQ7\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the code screen" })).toHaveAttribute("href", "/checkin/screen");
+  });
+
+  it("shows a refusal from the server", async () => {
+    callReply = { ok: false, payload: { error: "You called just now. Give them a moment." } };
+    render(<CheckinDesk sessionId="s1" calls />);
+    await userEvent.click(await screen.findByRole("button", { name: "Call a parent" }));
+    await userEvent.click(screen.getByRole("button", { name: "Please come" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Give them a moment");
+  });
+
+  it("shows an open call, who is coming, and holds off calling again", async () => {
+    calls = [
+      {
+        id: "c1",
+        childId: "p-kid",
+        reason: "UPSET",
+        state: "open",
+        sends: 1,
+        sentAgo: "just now",
+        canCallAgainIn: 80,
+        answeredBy: "Ruth Bell",
+        answeredAgo: "just now",
+        line: "Sent to Ruth Bell by notification.",
+        nobody: false,
+      },
+    ];
+    render(<CheckinDesk sessionId="s1" calls />);
+    expect(await screen.findByText(/Ruth Bell is on the way/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Call again" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sorted" })).toBeEnabled();
+  });
+});

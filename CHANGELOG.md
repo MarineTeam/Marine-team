@@ -64,6 +64,14 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Calling a parent from check-in.** A room leader presses "Call a parent"
+  on the register and picks a reason. The child's household adults get a
+  notification at once, whatever their digest setting, and a text if they
+  agreed to texts, with the room and their pickup code. The desk is told who
+  was reached and who couldn't be. A parent can answer "On my way", and a
+  screen for the projector at `/checkin/screen` shows the codes being
+  called, never names. A call closes when it's sorted, the child is
+  collected or the room closes. Off until it is switched on.
 - **Lifts to church.** Members offer seats or ask for a lift from an area the
   office names, at `/lifts`, and find each other. Where somebody is picked up
   and how to reach them is shown only to the person they agree a lift with,

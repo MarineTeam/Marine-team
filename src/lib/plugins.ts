@@ -34,6 +34,14 @@ export const PLUGIN_META = [
   { slug: "forms", name: "Forms", description: "Connect cards and sign-up forms built here rather than in code, filled in at /forms, with the responses kept and exportable." },
   { slug: "households", name: "Households", description: "Family records: who lives with whom, birthdays and anniversaries, and the address the office keeps. What check-in and giving statements are both built on." },
   { slug: "checkin", name: "Children's check-in", description: "Signs children into a room and releases them only to an adult of their own household, against a code printed at check-in." },
+  // Off until somebody switches it on: it sends texts, which cost money, and
+  // the church should decide where the code screen goes first.
+  {
+    slug: "checkin-calls",
+    name: "Calling a parent",
+    description: "A room leader calls a child's grown-ups from the check-in register — a notification now, and a text if they gave a number — with the pickup code on a screen in church as well. Needs Children's check-in.",
+    defaultEnabled: false,
+  },
   { slug: "giving", name: "Giving", description: "Records gifts from a hosted payment page — no card number ever reaches this app — with funds, a reconciliation view and per-household statements." },
   { slug: "follow-ups", name: "Follow-ups", description: "Turns a connect card, a first-time sign-up or a member who has gone quiet into a job with somebody's name and a date on it." },
   { slug: "resources", name: "Rooms and resources", description: "Books the hall, the minibus and the projector against an event, and refuses a double booking at the moment of saving." },

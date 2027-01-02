@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { hasCapability } from "@/lib/permissions";
 import { isPluginEnabled } from "@/lib/plugins";
 import { CheckinDesk } from "@/components/checkin-desk";
+import { callsEnabled } from "@/lib/checkin-calls-guard";
 
 /** One room's desk. */
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function CheckinDeskPage(props: { params: Promise<{ session
           ← Check-in
         </Link>
       </p>
-      <CheckinDesk sessionId={sessionId} />
+      <CheckinDesk sessionId={sessionId} calls={await callsEnabled()} />
     </div>
   );
 }
