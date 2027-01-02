@@ -1453,6 +1453,50 @@ up driving, the family without a car on the far side of town.
   typed it and who they were paired with — not the other person's pickup or
   number, which are theirs.
 
+## Courses (`/courses`)
+
+Things that run over a few weeks with the same people (the **Courses**
+plugin, off until switched on): Alpha, a membership class, marriage
+preparation, a study. Unlike a small group a course ends, and unlike an event
+somebody can finish it. Set up at `/admin/courses` by whoever has the new
+**Run courses** grant.
+
+- **Sessions in order.** A course is a name, who leads it, where it meets,
+  how many places, and a list of sessions with dates. Adding a session starts
+  it a week after the one above. A session can meet somewhere else, and can
+  carry handouts, readings and links.
+- **Open to visitors.** `/courses` lists what's open for sign-up, with places
+  left, whether or not somebody is signed in — the people a course like Alpha
+  most wants haven't got an account yet. Signing up needs one. A draft is a
+  404 to everybody but its leaders.
+- **Materials for the people on it.** A session's handouts show to people
+  signed up and to leaders, not to the open page, which says they exist.
+- **Places counted under a lock.** Two people signing up for the last place
+  at once get one yes. A leader can't lower the places below the number
+  already signed up; closing sign-up is the way to stop more.
+- **The register.** From an hour before each session a leader ticks who came,
+  with an "Everybody's here" button. Somebody who left stays on the registers
+  for the sessions they were at. A session with a register taken can't be
+  removed, only renamed or moved; moving one re-arms its reminder.
+- **Finishing is the leader's call.** A course says how many sessions count
+  (all of them unless it says fewer), and the People tab marks who is there
+  "Ready to finish" and who can't reach it now. A leader marks somebody
+  finished — somebody who missed a week and caught up has, somebody who came
+  every week and asked not to be counted hasn't. The member is told, and
+  their page says so.
+- **The roll is never written by a course.** A course can say finishing it
+  leads to the roll by profession of faith, baptism, transfer or restoring.
+  Then whoever keeps the roll (`manage_people`, with the membership roll
+  switched on) picks who to add, dated the day each finished, and each goes
+  through the roll's own check: somebody already on it, or not in the people
+  list, is named and left off. A leader without that grant sees how many
+  are waiting. "Not finished" is refused once it has put somebody on the
+  roll — that's corrected on the roll.
+- **A reminder the afternoon before.** Everybody on the course is told about
+  tomorrow's session, where and when. Safe to run twice.
+- **Their own data.** A member's download has the courses they signed up to,
+  whether they left or finished, and the register for each session.
+
 ## Prayer wall
 
 Ask for prayer at `/prayer`, and pray for what others have asked.
@@ -2891,7 +2935,7 @@ link.
 
 ## Scheduled jobs
 
-All sixteen share one `CRON_SECRET` bearer-token guard, and in production an
+All seventeen share one `CRON_SECRET` bearer-token guard, and in production an
 unset secret makes them answer 503 rather than run unguarded. Times are the
 ones in `vercel.json`.
 
@@ -2948,6 +2992,9 @@ ones in `vercel.json`.
 - `/api/cron/signup-reminders` (16:10): reminds everybody with a place on a
   sign-up sheet or meal train tomorrow. Each place is marked before anything
   is sent, so a second run sends nothing more.
+- `/api/cron/course-reminders` (16:25): tells everybody on a course about
+  tomorrow's session. Each session is claimed before anything is sent, so a
+  second run sends nothing more.
 - `/api/cron/schedule-reminders` (18:00): tells people what they are on for
   tomorrow. It looks only at tomorrow, which is why it is a daily job rather
   than an hourly sweep — running it twice sends twice.

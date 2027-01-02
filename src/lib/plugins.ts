@@ -116,6 +116,14 @@ export const PLUGIN_META = [
     description: "Notice to everybody on the membership roll, the agenda and papers, apologies and proxies, the quorum, secret ballots alongside hands in the room, results and minutes.",
     defaultEnabled: false,
   },
+  // Off until somebody switches it on: a church with no courses shouldn't
+  // have an empty page in everybody's menu.
+  {
+    slug: "courses",
+    name: "Courses",
+    description: "Courses that run over several sessions — Alpha, a membership class, marriage preparation — with sign-up, materials for the people on them, a register each week, and who finished.",
+    defaultEnabled: false,
+  },
   // Off until somebody switches it on: it puts members in each other's cars,
   // and the church should decide its areas and its clearance rule first.
   {

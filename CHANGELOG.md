@@ -64,6 +64,14 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Courses.** Alpha, a membership class, marriage preparation: a course at
+  `/courses` has sessions with dates, a place limit, and handouts only the
+  people on it see. Visitors can see what's open. Leaders take a register at
+  each session and mark who finished; attendance only suggests it. A course
+  can lead to the membership roll, and whoever keeps the roll adds people
+  who finished, each through the roll's usual check. A reminder goes the
+  afternoon before each session. New "Run courses" grant; off until it is
+  switched on.
 - **Calling a parent from check-in.** A room leader presses "Call a parent"
   on the register and picks a reason. The child's household adults get a
   notification at once, whatever their digest setting, and a text if they

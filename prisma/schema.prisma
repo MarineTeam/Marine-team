@@ -120,6 +120,7 @@ enum ShareVisibility {
 // ADMIN on first login so there's always a way in.
 model User {
   id                    String                @id @default(cuid())
+  courseEnrolments      CourseEnrolment[]
   liftOffer             LiftOffer?
   liftRequest           LiftRequest?
   auth0Id               String?               @unique
@@ -5168,4 +5169,118 @@ model CheckinCall {
 
   @@index([recordId, clearedAt])
   @@index([createdAt])
+}
+
+enum CourseStatus {
+  /// Being written. Only whoever runs courses sees it.
+  DRAFT
+  /// Members can see it and sign up.
+  OPEN
+  /// Running, or about to, with sign-up closed. Still listed for the people on it.
+  CLOSED
+  /// Over. Kept, with who came and who finished.
+  FINISHED
+}
+
+/// A course that runs over several sessions: Alpha, a membership class,
+/// marriage preparation, a six-week study. Unlike a small group it ends, and
+/// unlike an event somebody can finish it.
+model Course {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  title       String
+  /// One line for the list.
+  summary     String?
+  /// Who it's for, what it asks of people, what happens at each.
+  description String?
+  /// Who leads it, as members should see it. Free text: it is often "Sam and
+  /// Ruth", and one of them may not have an account.
+  leaders     String?
+  /// Where it meets, unless a session says otherwise.
+  location    String?
+  /// Places, or null for no limit.
+  capacity    Int?
+  status      CourseStatus @default(DRAFT)
+
+  /// How many sessions somebody has to have been at to be suggested as having
+  /// finished. Null means all of them. The leader decides; this only suggests.
+  attendToFinish Int?
+
+  /// When set, people who finish can be added to the membership roll this way
+  /// — by whoever keeps the roll, one decision at a time, never automatically.
+  /// Only joining kinds make sense; lib/courses.ts refuses the rest.
+  joinsRollAs MembershipChange?
+
+  createdByEmail String
+  sessions       CourseSession[]
+  enrolments     CourseEnrolment[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([status])
+}
+
+/// One meeting of a course.
+model CourseSession {
+  id         String    @id @default(cuid())
+  course     Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseId   String
+  position   Int
+  title      String
+  startsAt   DateTime
+  /// Where, when it isn't where the course usually meets.
+  location   String?
+  /// Handouts, readings and links for this session. Shown to the people on the
+  /// course and its leaders, not to everybody.
+  materials  String?
+  /// Set when the reminder the day before has been sent, before it is sent,
+  /// so running the job twice reminds nobody twice.
+  remindedAt DateTime?
+
+  attendance CourseAttendance[]
+
+  @@unique([courseId, position])
+  @@index([startsAt])
+}
+
+/// Somebody on a course.
+model CourseEnrolment {
+  id       String    @id @default(cuid())
+  course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseId String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   String
+  /// Left rather than deleted, so the register for sessions they were at still adds up.
+  leftAt   DateTime?
+
+  /// Marked by a leader. Not derived from attendance: somebody who missed a
+  /// week and caught up has finished, and somebody who came to everything and
+  /// asked not to be counted hasn't.
+  finishedAt      DateTime?
+  finishedByEmail String?
+
+  /// The roll entry made from finishing, when there is one.
+  membershipEventId String? @unique
+
+  attendance CourseAttendance[]
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  @@unique([courseId, userId])
+  @@index([userId])
+}
+
+/// Whether somebody was at a session. A row means somebody took the register
+/// for them; no row means nobody did.
+model CourseAttendance {
+  session       CourseSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sessionId     String
+  enrolment     CourseEnrolment @relation(fields: [enrolmentId], references: [id], onDelete: Cascade)
+  enrolmentId   String
+  present       Boolean
+  markedByEmail String
+  markedAt      DateTime        @default(now())
+
+  @@id([sessionId, enrolmentId])
+  @@index([enrolmentId])
 }

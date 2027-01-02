@@ -29,6 +29,7 @@ export const es: Messages = {
     signups: "Hojas de inscripción",
     meetings: "Asambleas de miembros",
     lifts: "Transporte a la iglesia",
+    courses: "Cursos",
     readingPlans: "Planes de lectura",
     live: "En directo",
     services: "Cultos",

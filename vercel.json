@@ -59,6 +59,10 @@
       "schedule": "10 16 * * *"
     },
     {
+      "path": "/api/cron/course-reminders",
+      "schedule": "25 16 * * *"
+    },
+    {
       "path": "/api/cron/next-steps",
       "schedule": "10 5 * * *"
     },

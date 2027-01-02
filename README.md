@@ -398,6 +398,11 @@ quietly.
     adult who needs care rides only with a driver whose safeguarding
     clearance is current. Starts switched off. See FEATURES.md → Lifts to
     church.
+  - **Courses** (`/courses`, run at `/admin/courses` under `run_courses`):
+    sessions with dates and materials for the people on them, sign-up with a
+    place limit, a register each session, and who finished; finishing can
+    lead to the membership roll, added by whoever keeps it. Starts switched
+    off. See FEATURES.md → Courses.
   - **Members' meetings** (`/meetings`, run at `/admin/meetings` under
     `run_meetings`): notice to the roll, apologies and proxies, the quorum,
     secret ballots alongside hands in the room, results and minutes. Starts
@@ -859,6 +864,16 @@ quietly.
   `checkedOutAt` and the session's `closedAt`, so releasing or closing needs
   no extra write. The parent's page re-checks that the viewer is an active
   adult of the child's household on every request.
+- **A course never writes the roll by itself** (`lib/courses.ts` for the
+  rules, `lib/courses-query.ts` for the database). Attendance only suggests
+  who has finished; `CourseEnrolment.finishedAt` is set by a leader.
+  `addToRoll` is behind `manage_people` and the membership plugin, and puts
+  each person through `recordChange`, so the roll's alternation check decides;
+  the event's id is kept on the enrolment so it is added once and "Not
+  finished" is refused after. Enrolling runs `SELECT … FOR UPDATE` on the
+  course before counting places; leaving sets `leftAt` rather than deleting,
+  so earlier registers still add up. Sessions are saved by id, so one that
+  keeps its id keeps its register.
 - **A lift's details leave one function** (`lib/lifts.ts` for the rules,
   `lib/lifts-query.ts` for the database). A rider's `pickup` and either side's
   `contact` reach another member only through `presentMatch`, which returns
@@ -1327,6 +1342,9 @@ a different minute so two never share a run. Among them:
 - `/api/cron/signup-reminders`, 16:10 UTC. Reminds everybody with a place
   on a sign-up slot dated tomorrow. Does nothing with the plugin off; safe to
   run twice.
+- `/api/cron/course-reminders`, 16:25 UTC. Reminds everybody on a course
+  about tomorrow's session. Does nothing with the plugin off; safe to run
+  twice.
 - `/api/cron/reading-reminders`, 06:40 UTC. Nudges everybody on a reading
   plan who hasn't read today's yet, one notification however many plans they
   are on. Does nothing with the plugin off; safe to run twice.

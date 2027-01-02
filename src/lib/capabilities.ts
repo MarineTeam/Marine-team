@@ -32,6 +32,7 @@ export const CAPABILITIES = [
   // register and counting votes. Not folded into manage_people — reading the
   // roll isn't the same decision as running the meeting that votes on things.
   { key: "run_meetings", label: "Run members' meetings", hint: "Call members' meetings, send the notice, keep the register, and open and close votes" },
+  { key: "run_courses", label: "Run courses", hint: "Set up courses at /courses, take the register at each session, and mark who finished" },
   { key: "view_audit_log", label: "View audit log", hint: "See the history of admin/editor actions" },
   // Its own capability rather than folded into managing users or plugins: a
   // key is standing machine access to the catalogue and, if the scope is
@@ -72,6 +73,7 @@ export const SITE_WIDE_ONLY_CAPABILITIES: CapabilityKey[] = [
   "manage_reading_plans",
   "manage_signups",
   "run_meetings",
+  "run_courses",
   "manage_people",
   "run_checkin",
   "manage_giving",

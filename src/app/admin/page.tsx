@@ -85,6 +85,7 @@ export default async function AdminOverview() {
     canManageReadingPlans: true,
     canManageSignups: true,
     canRunMeetings: true,
+    canRunCourses: true,
     canSeeTrash: true,
     canManagePeople: true,
     canRunCheckin: true,
