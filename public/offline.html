@@ -122,6 +122,8 @@
  *   marine-downloads-index videos saved to this device (lib/offline-downloads.ts)
  *   marine-offline-services service orders saved here (lib/offline-services.ts)
  *   marine-offline-calendar the rota calendar (lib/offline-calendar.ts)
+ *   marine-offline-trips   trip registers a leader kept (lib/offline-trips.ts)
+ *   marine-offline-trip-counts headcounts waiting for signal (lib/offline-trips.ts)
  *   marine-device-settings this device's settings (lib/device-settings.ts)
  *   marine-toc-v1:<id>     a book's contents list (lib/reader-cache.ts)
  *
@@ -141,6 +143,8 @@ const SERVICE_INDEX_KEY = "marine-offline-services";
 const SERVICE_CACHE = "marine-team-services-v1";
 const CALENDAR_INDEX_KEY = "marine-offline-calendar";
 const CALENDAR_CACHE = "marine-team-calendar-v1";
+const TRIPS_KEY = "marine-offline-trips";
+const COUNTS_KEY = "marine-offline-trip-counts";
 const TABS_KEY = "marine-nav-tabs";
 const SETTINGS_KEY = "marine-device-settings";
 // The same bounds as MIN_READING_SCALE / MAX_READING_SCALE in
@@ -175,6 +179,11 @@ const ICONS = {
   calendar: '<rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/>',
   ticket: '<path d="M3.5 8.5V6.5a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v2a2.5 2.5 0 0 0 0 7v2a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-2a2.5 2.5 0 0 0 0-7z"/><path d="M14 5.5v13"/>',
   card: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7.5 10h5M7.5 14h9"/>',
+  key: '<path d="M14.5 3.5a6 6 0 0 0-5.7 7.9L3.5 16.7V20.5h3.8v-2.2h2.2v-2.2h2.2l1.2-1.2a6 6 0 1 0 1.6-11.4zM16.5 9a1.5 1.5 0 1 1 0-.01z"/>',
+  tent: '<path d="M3.5 21 14 3M20.5 21 10 3M15.5 21 12 15l-3.5 6M2 21h20"/>',
+  candle: '<path d="M9 21h6M10 21V10h4v11M12 10V8M12 8c-1.2-1-1.2-2.6 0-4.5 1.2 1.9 1.2 3.5 0 4.5z"/>',
+  heart: '<path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.4 0 5.7 3.3 4.5 6.6-1.7 4.8-9.2 9.4-9.2 9.4z"/>',
+  flag: '<path d="M5.5 21V4.5M5.5 4.5h11l-2.5 4 2.5 4h-11"/>',
   cap: '<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4M21.5 9.5v5"/>',
   car: '<path d="M5 16.5V12l1.8-4.2A1.5 1.5 0 0 1 8.2 7h7.6a1.5 1.5 0 0 1 1.4.8L19 12v4.5"/><path d="M4 16.5h16M5 12h14"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/>',
   ballot: '<path d="M4 13.5h16v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M8 13.5V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v8.5"/><path d="M10 8.5l1.5 1.5 2.5-2.5M8.5 17h7"/>',
@@ -474,6 +483,7 @@ function renderLibrary() {
   const videos = readVideos();
   const plans = readServices();
   const calendar = readCalendar();
+  const trips = readTrips();
   const scopeLabel = scoped.length > 0 ? labelFor(scoped[0], scopePath) : null;
 
   view.appendChild(el("h1", null, scopeLabel || "Saved on this device"));
@@ -481,11 +491,18 @@ function renderLibrary() {
     el(
       "p",
       "sub",
-      books.length > 0 || videos.length > 0 || plans.length > 0 || calendar
+      books.length > 0 || videos.length > 0 || plans.length > 0 || calendar || trips.length > 0
         ? "These open with no connection at all."
         : "Nothing is saved here yet.",
     ),
   );
+
+  if (trips.length > 0) {
+    view.appendChild(el("h2", null, trips.length === 1 ? "Trip" : "Trips"));
+    const list = el("ul");
+    trips.forEach((trip) => list.appendChild(tripRow(trip)));
+    view.appendChild(list);
+  }
 
   if (books.length > 0) {
     view.appendChild(el("h2", null, books.length === 1 ? "Book" : "Books"));
@@ -516,7 +533,7 @@ function renderLibrary() {
     view.appendChild(list);
   }
 
-  if (books.length === 0 && videos.length === 0 && plans.length === 0 && !calendar) {
+  if (books.length === 0 && videos.length === 0 && plans.length === 0 && !calendar && trips.length === 0) {
     view.appendChild(
       el(
         "p",
@@ -687,6 +704,209 @@ async function renderService(plan) {
   });
 
   view.appendChild(list);
+}
+
+// ---------------------------------------------------------- trips --
+// A trip register a leader kept on this phone (lib/offline-trips.ts): the
+// children, their medical details and who to ring, and headcounts that wait
+// here until there's signal. It removes itself on its keepUntil day, when the
+// server deletes those details too.
+function readTrips() {
+  const all = readJson(TRIPS_KEY, []);
+  const list = Array.isArray(all) ? all : [];
+  const today = todayIso();
+  const live = list.filter((trip) => trip && trip.keepUntil > today);
+  if (live.length !== list.length) {
+    try {
+      if (live.length === 0) localStorage.removeItem(TRIPS_KEY);
+      else localStorage.setItem(TRIPS_KEY, JSON.stringify(live));
+    } catch (e) {}
+  }
+  return live;
+}
+
+function readCounts() {
+  const all = readJson(COUNTS_KEY, []);
+  return Array.isArray(all) ? all : [];
+}
+
+function writeCounts(items) {
+  try {
+    if (items.length === 0) localStorage.removeItem(COUNTS_KEY);
+    else localStorage.setItem(COUNTS_KEY, JSON.stringify(items));
+  } catch (e) {}
+}
+
+function newCountId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
+}
+
+/** Sends the counts that are waiting. The same rules as sendQueued in lib/offline-trips.ts. */
+async function sendCounts() {
+  for (const count of readCounts()) {
+    try {
+      const response = await fetch("/api/trips/lead/" + count.tripId + "/headcounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId: count.clientId, label: count.label, takenAt: count.takenAt, present: count.present }),
+      });
+      const done = response.ok || (response.status >= 400 && response.status < 500 && response.status !== 401 && response.status !== 429);
+      if (done) writeCounts(readCounts().filter((row) => row.clientId !== count.clientId));
+    } catch (e) {
+      // Still no signal.
+    }
+  }
+}
+window.addEventListener("online", () => {
+  sendCounts();
+});
+
+function tripRow(trip) {
+  const li = el("li");
+  const open = el("button", "rowlink");
+  const meta = el("div", "meta");
+  meta.appendChild(el("div", "title", trip.title || "Trip"));
+  const waiting = readCounts().filter((row) => row.tripId === trip.id).length;
+  const bits = [trip.when, (trip.children || []).length + " children"];
+  if (waiting) bits.push(waiting + " " + (waiting === 1 ? "count" : "counts") + " waiting to send");
+  meta.appendChild(el("div", "detail", bits.join(" · ")));
+  open.appendChild(meta);
+  open.addEventListener("click", () => renderTrip(trip));
+  li.appendChild(open);
+  return li;
+}
+
+/** The register: tick who's here, save the count, and each child's details. */
+function renderTrip(trip) {
+  teardownReader();
+  view.innerHTML = "";
+  const back = el("button", null, "← Back");
+  back.addEventListener("click", renderLibrary);
+  view.appendChild(back);
+  view.appendChild(el("h1", null, trip.title || "Trip"));
+  view.appendChild(el("p", "sub", (trip.when || "") + (trip.venue ? " · " + trip.venue : "")));
+
+  const children = trip.children || [];
+  const present = new Set();
+
+  view.appendChild(el("h2", null, "Headcount"));
+  const where = el("input");
+  where.placeholder = "Where — leaving, the services, arrived";
+  where.setAttribute("aria-label", "Where");
+  where.style.cssText = "width:100%;padding:8px 10px;font:inherit;border:1px solid var(--sep);border-radius:8px;background:transparent;color:inherit;margin-bottom:10px";
+  view.appendChild(where);
+
+  const tally = el("p", "sub");
+  tally.setAttribute("aria-live", "polite");
+  view.appendChild(tally);
+
+  const grid = el("ul");
+  const buttons = [];
+  function draw() {
+    const missing = children.filter((child) => !present.has(child.id));
+    tally.textContent =
+      present.size + " of " + children.length + " here" +
+      (missing.length === 0 && children.length > 0 ? " — everyone" : missing.length <= 5 ? " · missing: " + missing.map((child) => child.name).join(", ") : "");
+    buttons.forEach(({ child, button }) => {
+      const here = present.has(child.id);
+      button.setAttribute("aria-pressed", here ? "true" : "false");
+      button.style.borderColor = here ? "#059669" : "";
+      button.style.background = here ? "rgba(5,150,105,0.12)" : "";
+      button.querySelector(".tick").textContent = here ? "✓" : "";
+    });
+  }
+  children.forEach((child) => {
+    const li = el("li");
+    const button = el("button");
+    button.style.cssText = "display:flex;width:100%;justify-content:space-between;padding:12px 14px;text-align:left";
+    const name = el("span", null, child.name + (child.details && child.details.allergies ? "  ⚠ allergy" : ""));
+    button.appendChild(name);
+    button.appendChild(el("span", "tick", ""));
+    button.addEventListener("click", () => {
+      if (present.has(child.id)) present.delete(child.id);
+      else present.add(child.id);
+      draw();
+    });
+    buttons.push({ child, button });
+    li.appendChild(button);
+    grid.appendChild(li);
+  });
+  view.appendChild(grid);
+
+  const actions = el("p");
+  const save = el("button", "primary", "Save count");
+  const all = el("button", null, "Tick everyone");
+  const status = el("p", "detail");
+  status.setAttribute("role", "status");
+  save.addEventListener("click", async () => {
+    const label = where.value.trim();
+    if (!label) {
+      status.textContent = "Say where the count was taken.";
+      return;
+    }
+    const missing = children.filter((child) => !present.has(child.id)).length;
+    writeCounts(readCounts().concat([{ tripId: trip.id, clientId: newCountId(), label: label, takenAt: new Date().toISOString(), present: Array.from(present) }]));
+    present.clear();
+    where.value = "";
+    draw();
+    status.textContent = "Saved" + (missing ? ": " + missing + " missing" : ": everyone's here") + ". It's sent when there's signal.";
+    await sendCounts();
+    drawWaiting();
+  });
+  all.addEventListener("click", () => {
+    children.forEach((child) => present.add(child.id));
+    draw();
+  });
+  actions.appendChild(save);
+  actions.appendChild(document.createTextNode(" "));
+  actions.appendChild(all);
+  view.appendChild(actions);
+  view.appendChild(status);
+  const waiting = el("p", "detail");
+  view.appendChild(waiting);
+  function drawWaiting() {
+    const queued = readCounts().filter((row) => row.tripId === trip.id);
+    waiting.textContent = queued.length ? queued.length + " " + (queued.length === 1 ? "count" : "counts") + " waiting to send." : "";
+  }
+  drawWaiting();
+  draw();
+
+  view.appendChild(el("h2", null, "The children"));
+  const list = el("ul");
+  children.forEach((child) => {
+    const li = el("li");
+    const box = el("details");
+    box.style.width = "100%";
+    box.appendChild(el("summary", null, child.name + (child.age !== null && child.age !== undefined ? " · " + child.age : "") + (child.photoConsent ? "" : " · no photos")));
+    const d = child.details;
+    const lines = [];
+    if (d && d.allergies) lines.push("Allergies: " + d.allergies);
+    if (d && d.medical) lines.push("Conditions: " + d.medical);
+    if (d && d.medication) lines.push("Medication: " + d.medication);
+    if (d && d.dietary) lines.push("Diet: " + d.dietary);
+    if (d && d.doctor) lines.push("Doctor: " + d.doctor);
+    if (child.note) lines.push(child.note);
+    lines.forEach((line) => box.appendChild(el("p", "detail", line)));
+    const phones = [[child.parentName, "", child.parentPhone]].concat(
+      ((d && d.contacts) || []).map((contact) => [contact.name, contact.relation, contact.phone]),
+    );
+    phones.forEach(([who, relation, phone]) => {
+      if (!phone) return;
+      const p = el("p", "detail", who + (relation ? " (" + relation + ")" : "") + " · ");
+      const a = el("a", null, phone);
+      a.href = "tel:" + phone;
+      p.appendChild(a);
+      box.appendChild(p);
+    });
+    li.appendChild(box);
+    list.appendChild(li);
+  });
+  view.appendChild(list);
+  if ((trip.leaders || []).length) {
+    view.appendChild(el("p", "detail", "Leaders: " + trip.leaders.map((leader) => leader.name + (leader.phone ? " (" + leader.phone + ")" : "")).join(", ")));
+  }
+  view.appendChild(el("p", "detail", "Kept on this phone until " + trip.keepUntil + ", then removed."));
 }
 
 // ------------------------------------------------------- the calendar --

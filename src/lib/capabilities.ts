@@ -33,6 +33,40 @@ export const CAPABILITIES = [
   // roll isn't the same decision as running the meeting that votes on things.
   { key: "run_meetings", label: "Run members' meetings", hint: "Call members' meetings, send the notice, keep the register, and open and close votes" },
   { key: "run_courses", label: "Run courses", hint: "Set up courses at /courses, take the register at each session, and mark who finished" },
+  // The vicar's or the parish administrator's job, often neither the
+  // treasurer's nor the diary keeper's: it carries names, dates of birth and
+  // fees, and the registers are the church's permanent record.
+  {
+    key: "arrange_occasions",
+    label: "Arrange baptisms, weddings and funerals",
+    hint: "Answer enquiries, book the date, the minister and the church, record preparation and fees, and keep the registers",
+  },
+  // Whoever takes the bookings for the hall — often a caretaker or a
+  // bookings secretary, not the treasurer: it carries outside groups'
+  // contact details, invoices and who holds the keys.
+  {
+    key: "manage_hire",
+    label: "Hire out rooms",
+    hint: "Answer hire enquiries, set prices, confirm bookings, take deposits, raise invoices and keep track of the keys",
+  },
+  // Whoever organises the youth trips. It carries children's medical
+  // details and their parents' payments, so it is site-wide only; the
+  // leaders going on a trip see its register without it, once cleared.
+  {
+    key: "run_trips",
+    label: "Run youth trips",
+    hint: "Set up trips and weekends away, see every sign-up with its medical details and payments, choose the leaders and take the money",
+  },
+  // Pastoral care is two grants, not one, because the care team and the
+  // minister need different things: a visitor needs to know who, where and
+  // when; only the leads need to know why. And the lead grant is the one
+  // capability an admin doesn't get by being an admin — see pastoral-query.
+  { key: "pastoral_visiting", label: "Visit for the care team", hint: "See the care list — who needs a visit, where, and whose turn it is — and record visits" },
+  {
+    key: "lead_pastoral_care",
+    label: "Lead pastoral care",
+    hint: "Put people on the care list, set who visits, and read and write the private notes. Admins need this granted too",
+  },
   { key: "view_audit_log", label: "View audit log", hint: "See the history of admin/editor actions" },
   // Its own capability rather than folded into managing users or plugins: a
   // key is standing machine access to the catalogue and, if the scope is
@@ -74,6 +108,11 @@ export const SITE_WIDE_ONLY_CAPABILITIES: CapabilityKey[] = [
   "manage_signups",
   "run_meetings",
   "run_courses",
+  "arrange_occasions",
+  "manage_hire",
+  "run_trips",
+  "pastoral_visiting",
+  "lead_pastoral_care",
   "manage_people",
   "run_checkin",
   "manage_giving",

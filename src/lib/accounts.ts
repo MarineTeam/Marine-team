@@ -46,6 +46,14 @@ export type FundInfo = { id: string; name: string; restricted: boolean };
 
 export type GiftIn = { fundId: string; amount: number; givenAt: IsoDate };
 
+/**
+ * Money in that isn't a gift — a wedding fee, a hall hire — on a line of its
+ * own named for what it was, in the column of the fund it went to (no fund,
+ * unrestricted). Kept apart from gifts so it can never reach a giving
+ * statement or a Gift Aid claim.
+ */
+export type OtherReceiptIn = { fundId: string | null; amount: number; receivedOn: IsoDate; line: string };
+
 export type PaymentOut = {
   fundId: string | null;
   categoryName: string;
@@ -225,6 +233,7 @@ export function receiptsAndPayments(input: {
   payments: readonly PaymentOut[];
   transfers: readonly TransferIn[];
   claims: readonly TaxClaim[];
+  otherReceipts?: readonly OtherReceiptIn[];
 }): ReceiptsAndPayments {
   const { from, to } = input;
   const restrictedFunds = new Set(input.funds.filter((fund) => fund.restricted).map((fund) => fund.id));
@@ -251,9 +260,18 @@ export function receiptsAndPayments(input: {
     }
   }
 
-  const receipts: AccountLine[] = [...byFund.entries()]
-    .map(([name, amounts]) => ({ name, amounts }))
-    .sort((a, b) => b.amounts.total - a.amounts.total || a.name.localeCompare(b.name));
+  const byLine = new Map<string, Column>();
+  for (const receipt of input.otherReceipts ?? []) {
+    if (!within(receipt.receivedOn, from, to)) continue;
+    const amounts = isRestricted(receipt.fundId) ? column(receipt.amount, 0) : column(0, receipt.amount);
+    byLine.set(receipt.line, add(byLine.get(receipt.line) ?? column(0, 0), amounts));
+  }
+
+  const sorted = (lines: Map<string, Column>) =>
+    [...lines.entries()]
+      .map(([name, amounts]) => ({ name, amounts }))
+      .sort((a, b) => b.amounts.total - a.amounts.total || a.name.localeCompare(b.name));
+  const receipts: AccountLine[] = [...sorted(byFund), ...sorted(byLine)];
   if (tax.total !== 0) receipts.push({ name: GIFT_AID_LINE, amounts: tax });
 
   // Payments, by category, on the day the money left.
@@ -334,6 +352,7 @@ function netAt(
     payments: readonly PaymentOut[];
     transfers: readonly TransferIn[];
     claims: readonly TaxClaim[];
+    otherReceipts?: readonly OtherReceiptIn[];
   },
   when: (date: IsoDate) => boolean,
   restrictedFunds: ReadonlySet<string>,
@@ -344,6 +363,11 @@ function netAt(
   for (const gift of input.gifts) {
     if (!when(gift.givenAt)) continue;
     net = add(net, isRestricted(gift.fundId) ? column(gift.amount, 0) : column(0, gift.amount));
+  }
+
+  for (const receipt of input.otherReceipts ?? []) {
+    if (!when(receipt.receivedOn)) continue;
+    net = add(net, isRestricted(receipt.fundId) ? column(receipt.amount, 0) : column(0, receipt.amount));
   }
 
   for (const claim of input.claims) {

@@ -57,8 +57,8 @@ export function AdminNav({ groups }: { groups: ResolvedAdminGroup[] }) {
 
   return (
     <>
-      {/* Phone: one button that says where you are. */}
-      <div className="sm:hidden">
+      {/* Phone: one button that says where you are. Neither menu is printed. */}
+      <div className="no-print sm:hidden">
         <button
           type="button"
           ref={openerRef}
@@ -89,7 +89,7 @@ export function AdminNav({ groups }: { groups: ResolvedAdminGroup[] }) {
       */}
       <nav
         aria-label="Admin sections"
-        className="sticky top-24 hidden max-h-[calc(100vh-8rem)] w-52 shrink-0 flex-col gap-2 self-start overflow-y-auto sm:flex"
+        className="no-print sticky top-24 hidden max-h-[calc(100vh-8rem)] w-52 shrink-0 flex-col gap-2 self-start overflow-y-auto sm:flex"
       >
         {groupList()}
       </nav>

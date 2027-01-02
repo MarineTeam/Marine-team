@@ -42,6 +42,14 @@ export const PLUGIN_META = [
     description: "A room leader calls a child's grown-ups from the check-in register — a notification now, and a text if they gave a number — with the pickup code on a screen in church as well. Needs Children's check-in.",
     defaultEnabled: false,
   },
+  // Off until somebody switches it on: it needs a tablet and a label printer
+  // by the door, and the rooms set up in check-in first.
+  {
+    slug: "checkin-kiosk",
+    name: "Self check-in at the door",
+    description: "Families check their children in on a tablet by the door, with a QR code or their phone number, and a label printer prints a name label for each child and a collection slip with the same code. Needs Children's check-in.",
+    defaultEnabled: false,
+  },
   { slug: "giving", name: "Giving", description: "Records gifts from a hosted payment page — no card number ever reaches this app — with funds, a reconciliation view and per-household statements." },
   { slug: "follow-ups", name: "Follow-ups", description: "Turns a connect card, a first-time sign-up or a member who has gone quiet into a job with somebody's name and a date on it." },
   { slug: "resources", name: "Rooms and resources", description: "Books the hall, the minibus and the projector against an event, and refuses a double booking at the moment of saving." },
@@ -84,6 +92,14 @@ export const PLUGIN_META = [
     description: "Finds the moments in sermons that speak to a question — \"what do I do with worry\" finding the sermon that says \"anxious\" — and shows the preacher's own words, never an answer written for them. Needs the Transcripts plugin and ANTHROPIC_API_KEY.",
     defaultEnabled: false,
   },
+  // Off until switched on: each fresh question costs the church a call to the
+  // model, and an answer in the church's name is a decision for the church.
+  {
+    slug: "ask-sermons",
+    name: "Ask the sermons",
+    description: "A member asks a question — \"what has our church taught about anxiety?\" — and gets a short answer drawn only from the church's own sermons, with each point linked to the moment it was said. Every citation is checked against the transcript; an answer that cites nothing isn't shown. Needs the Transcripts plugin and ANTHROPIC_API_KEY.",
+    defaultEnabled: false,
+  },
   // Off until switched on, like reading plans: a menu link to an empty page is
   // worse than no link.
   {
@@ -114,6 +130,46 @@ export const PLUGIN_META = [
     slug: "meetings",
     name: "Members' meetings",
     description: "Notice to everybody on the membership roll, the agenda and papers, apologies and proxies, the quorum, secret ballots alongside hands in the room, results and minutes.",
+    defaultEnabled: false,
+  },
+  // Off until switched on, and useless until somebody has been named to
+  // receive concerns at /admin/concerns.
+  {
+    slug: "safeguarding-concerns",
+    name: "Raising a concern",
+    description: "Any member can raise a worry about a child or an adult with the safeguarding leads the church names. Only those leads can read it — not admins — and each concern keeps its own record of what was done.",
+    defaultEnabled: false,
+  },
+  // Off until switched on: a church without youth trips shouldn't have a
+  // page inviting sign-ups.
+  {
+    slug: "trips",
+    name: "Youth trips and weekends away",
+    description: "Sign-up for trips with parental consent and medical details that are deleted after the trip, payment in instalments, leader ratios worked out from safeguarding checks, a headcount that works with no signal, and an emergency contact sheet.",
+    defaultEnabled: false,
+  },
+  // Off until switched on, and it needs Rooms and resources: that's where
+  // the rooms are, and what stops a hire landing on top of choir practice.
+  {
+    slug: "hall-hire",
+    name: "Hiring out the hall",
+    description: "A public page showing when rooms are free — without saying who has them — and a form for outside groups to ask. Prices with a community rate, deposits, invoices into the accounts, the hire agreement, regular hirers and who holds the keys.",
+    defaultEnabled: false,
+  },
+  // Off until switched on: a church that doesn't want enquiries online
+  // shouldn't have a form inviting them.
+  {
+    slug: "occasions",
+    name: "Baptisms, weddings and funerals",
+    description: "An enquiry form for baptisms, weddings and funerals, and everything after it: booking the date, the minister and the church, preparation, fees into the accounts, and the church's own registers with certificates.",
+    defaultEnabled: false,
+  },
+  // Off until switched on, and then only for the care team: the list names
+  // people who are ill or grieving, so it's in nobody else's menu at all.
+  {
+    slug: "pastoral-care",
+    name: "Pastoral care list",
+    description: "Who is in hospital, housebound or bereaved, with a visiting rota, home communion and reminders after a death. The care team sees who needs a visit; only the pastoral leads see why.",
     defaultEnabled: false,
   },
   // Off until somebody switches it on: a church with no courses shouldn't

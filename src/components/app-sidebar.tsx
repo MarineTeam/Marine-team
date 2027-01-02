@@ -26,12 +26,18 @@ import {
   BallotIcon,
   CarIcon,
   CapIcon,
+  FlagIcon,
+  HeartIcon,
+  CandleIcon,
+  KeyIcon,
+  TentIcon,
   ClipboardIcon,
   HandsIcon,
   NewsIcon,
   PeopleIcon,
   TvIcon,
   TicketIcon,
+  MessageIcon,
 } from "@/components/icons";
 
 /**
@@ -57,6 +63,11 @@ export const NAV_ICONS: Record<NavIcon, (props: { className?: string }) => React
   ballot: BallotIcon,
   car: CarIcon,
   cap: CapIcon,
+  flag: FlagIcon,
+  heart: HeartIcon,
+  candle: CandleIcon,
+  key: KeyIcon,
+  tent: TentIcon,
   hands: HandsIcon,
   news: NewsIcon,
   people: PeopleIcon,
@@ -66,6 +77,7 @@ export const NAV_ICONS: Record<NavIcon, (props: { className?: string }) => React
   download: DownloadIcon,
   calendar: CalendarIcon,
   shield: ShieldIcon,
+  message: MessageIcon,
 };
 
 /**

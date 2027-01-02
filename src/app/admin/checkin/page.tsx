@@ -6,6 +6,7 @@ import { isPluginEnabled } from "@/lib/plugins";
 import { listSessions } from "@/lib/checkin-query";
 import { todayIso, formatIsoDate } from "@/lib/dates";
 import { CheckinSessions } from "@/components/checkin-sessions";
+import { kioskEnabled } from "@/lib/checkin-kiosk-guard";
 
 /** The rooms open today. */
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export default async function AdminCheckinPage() {
   }
 
   const today = todayIso();
-  const sessions = await listSessions(today);
+  const [sessions, kiosks] = await Promise.all([listSessions(today), kioskEnabled()]);
 
   return (
     <div className="space-y-4">
@@ -54,6 +55,15 @@ export default async function AdminCheckinPage() {
       )}
 
       <CheckinSessions today={today} hasSessions={sessions.length > 0} />
+
+      {kiosks && (
+        <p className="text-sm text-sec">
+          <Link href="/admin/checkin/kiosks" className="text-accent hover:underline">
+            Tablets at the door
+          </Link>{" "}
+          — families check themselves in, and labels print by the door. Family cards are there too.
+        </p>
+      )}
     </div>
   );
 }

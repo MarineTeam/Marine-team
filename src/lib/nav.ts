@@ -6,8 +6,11 @@ import { getUnreadNotificationCount } from "@/lib/inbox";
 import { messagesFor } from "@/lib/i18n";
 import { currentLocale } from "@/lib/i18n/locale";
 import { getPluginStates } from "@/lib/plugins";
+import { isLead } from "@/lib/concerns-query";
+import { careRole } from "@/lib/pastoral-query";
 import { isStaff } from "@/lib/permissions";
 import { getDisplayName } from "@/lib/profile";
+import { sermonAnswerConfig } from "@/lib/sermon-answers-api";
 
 /**
  * Everything the app's chrome needs, resolved once per request.
@@ -33,6 +36,11 @@ export type NavIcon =
   | "ballot"
   | "car"
   | "cap"
+  | "flag"
+  | "heart"
+  | "candle"
+  | "key"
+  | "tent"
   | "folder"
   | "playlist"
   | "book"
@@ -46,7 +54,8 @@ export type NavIcon =
   | "news"
   | "people"
   | "tv"
-  | "shield";
+  | "shield"
+  | "message";
 
 export type NavItem = {
   href: string;
@@ -99,9 +108,11 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   // *not* translated: they are content an admin typed, not chrome.
   const t = messagesFor(locale).nav;
 
-  const [staff, unreadCount] = await Promise.all([
+  const [staff, unreadCount, lead, care] = await Promise.all([
     user ? isStaff(user) : Promise.resolve(false),
     user ? getUnreadNotificationCount(user.id) : Promise.resolve(0),
+    user && plugins["safeguarding-concerns"] ? isLead(user.id) : Promise.resolve(false),
+    user && plugins["pastoral-care"] ? careRole(user) : Promise.resolve(null),
   ]);
 
   const browse: NavItem[] = [
@@ -120,6 +131,11 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   // The connect card, and whatever else there is to fill in.
   if (plugins.forms) browse.push({ href: "/forms", label: t.forms, icon: "card" });
   if (plugins.prayer) browse.push({ href: "/prayer", label: t.prayer, icon: "hands" });
+  // Signed in only, like search by meaning: each fresh question is counted
+  // against a person, and costs the church a call to the model.
+  if (plugins["ask-sermons"] && plugins.transcripts && user && sermonAnswerConfig()) {
+    browse.push({ href: "/ask", label: t.askSermons, icon: "message" });
+  }
   if (plugins["reading-plans"]) browse.push({ href: "/plans", label: t.readingPlans, icon: "book" });
   // Members only: a sheet is who is doing what, and a meal train is a family's hard week.
   if (plugins.signups && user) browse.push({ href: "/signups", label: t.signups, icon: "clipboard" });
@@ -130,6 +146,13 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   // Public: the people a course like Alpha most wants are the ones not yet signed in.
   if (plugins.courses) browse.push({ href: "/courses", label: t.courses, icon: "cap" });
   if (plugins.groups) browse.push({ href: "/groups", label: t.groups, icon: "people" });
+  // Public: most people asking for a wedding or a funeral have no account.
+  if (plugins.occasions) browse.push({ href: "/occasions", label: t.occasions, icon: "candle" });
+  // Public: it's for outside groups, who have no account.
+  if (plugins["hall-hire"]) browse.push({ href: "/hire", label: t.hire, icon: "key" });
+  if (plugins.trips) browse.push({ href: "/trips", label: t.trips, icon: "tent" });
+  // Signed in only, and last: easy to find for the one person a year who needs it.
+  if (plugins["safeguarding-concerns"] && user) browse.push({ href: "/concern", label: t.raiseConcern, icon: "flag" });
 
   const library: NavItem[] = categories.map((category) => ({
     href: `/categories/${category.slug}`,
@@ -169,9 +192,13 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   const sections: NavSection[] = [{ label: null, items: browse }];
   if (library.length > 0) sections.push({ label: t.library, items: library });
   if (mine.length > 0) sections.push({ label: t.yourLibrary, items: mine });
-  if (staff) {
-    sections.push({ label: null, items: [{ href: "/admin", label: t.admin, icon: "shield" }] });
-  }
+  const own: NavItem[] = [];
+  // Only for the named leads, who may not be staff at all.
+  if (lead) own.push({ href: "/safeguarding", label: t.safeguardingConcerns, icon: "flag" });
+  // The care team's list. Visitors are often not otherwise staff.
+  if (care) own.push({ href: "/care", label: t.careList, icon: "heart" });
+  if (staff) own.push({ href: "/admin", label: t.admin, icon: "shield" });
+  if (own.length > 0) sections.push({ label: null, items: own });
 
   // The tab strip is the installed app's only navigation, so it leads with
   // what someone opens the app to do and ends at the account area — where the

@@ -37,6 +37,7 @@ quietly.
 | Web push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 | Automatic transcription | `TRANSCRIBE_API_URL` |
 | Search by meaning | `ANTHROPIC_API_KEY` (and the Transcripts plugin on) |
+| Ask the sermons | `ANTHROPIC_API_KEY` (and the Transcripts plugin on) |
 | Sermon drafts | `ANTHROPIC_API_KEY` |
 | Importing from YouTube / Vimeo | `YOUTUBE_API_KEY` / `VIMEO_ACCESS_TOKEN` |
 | Rotas from a spreadsheet | a Google service account (see the Schedules section) |
@@ -398,6 +399,43 @@ quietly.
     adult who needs care rides only with a driver whose safeguarding
     clearance is current. Starts switched off. See FEATURES.md → Lifts to
     church.
+  - **Pastoral care list** (`/care`, for holders of `pastoral_visiting` and
+    `lead_pastoral_care`): who is in hospital, housebound or bereaved, a
+    visiting rota that takes turns, home communion, and reminders when a
+    visit is due and a month, six months and a year after a death. The care
+    team sees who and where; only pastoral leads read why. Starts switched
+    off. See FEATURES.md → Pastoral care.
+  - **Baptisms, weddings and funerals** (`/occasions`, arranged at
+    `/admin/occasions` under `arrange_occasions`): a public enquiry form, then
+    the date, the minister and a room held through Rooms and resources,
+    preparation sessions, fees that go into Receipts and payments, and the
+    church's registers — numbered, never edited, with margin notes and
+    certificates. Starts switched off. See FEATURES.md → Baptisms, weddings
+    and funerals.
+  - **Self check-in at the door** (`/kiosk` on a tablet, set up at
+    `/admin/checkin/kiosks` under `run_checkin`): families find themselves by
+    a QR code or phone number and check their children in; a label printer
+    prints a name label per child, with a medical flag but never the note,
+    and a collection slip with the same code. Needs Children's check-in.
+    Starts switched off. See FEATURES.md → Self check-in at the door.
+  - **Youth trips and weekends away** (`/trips`, organised at `/admin/trips`
+    under `run_trips`): sign-up with parental consent and medical details
+    that are deleted after the trip, payment in instalments with funded
+    places, leader ratios worked out from safeguarding records on the trip's
+    last day, a headcount register that works with no signal, and a
+    printable emergency sheet. Starts switched off. See FEATURES.md → Youth
+    trips and weekends away.
+  - **Hiring out the hall** (`/hire`, managed at `/admin/hire` under
+    `manage_hire`): a public page of rooms, prices and when they're free —
+    without whose bookings — and an enquiry form; confirming holds every date
+    through Rooms and resources, all or none; numbered invoices into Receipts
+    and payments, deposits, the hire agreement, regular hirers and who holds
+    the keys. Starts switched off. See FEATURES.md → Hiring out the hall.
+  - **Raising a concern** (`/concern`; leads named at `/admin/concerns` under
+    `manage_people`, and read concerns at `/safeguarding`): any member tells
+    the safeguarding leads about a worry; only the named leads can read it —
+    not admins — and each concern keeps an add-only record. Starts switched
+    off. See FEATURES.md → Raising a concern.
   - **Courses** (`/courses`, run at `/admin/courses` under `run_courses`):
     sessions with dates and materials for the people on them, sign-up with a
     place limit, a register each session, and who finished; finishing can
@@ -414,6 +452,12 @@ quietly.
     and a fresh search costs a little — and isn't offered without
     `ANTHROPIC_API_KEY` and the Transcripts plugin. See FEATURES.md →
     Search by meaning.
+  - **Ask the sermons** (`/ask`): a question answered in a few paragraphs
+    from the church's own sermons, each point cited and linked to where it
+    was said, every citation checked against the transcript. Starts switched
+    off — a model writes in the church's name, and each fresh question costs
+    a few cents — and isn't offered without `ANTHROPIC_API_KEY` and the
+    Transcripts plugin. See FEATURES.md → Ask the sermons.
   - **Sermon drafts** (`/admin/sermon-drafts` under `manage_videos`): a
     summary, chapters and small-group questions drafted from a transcript
     with Claude, checked against the transcript, and applied by a person —
@@ -803,7 +847,27 @@ quietly.
   `MeaningSearch` keeps `{ videoId, quote }` only; title, visibility and time
   are worked out from the video on every read, so a kept answer can't show a
   sermon taken down since. Transcripts have no timestamps, so the time is the
-  quote's position in the text times the duration, less `LEAD_SECONDS`.
+  quote's position in the text times the duration, less `LEAD_SECONDS`; a
+  moment also keeps `near`, where its passage started, so `positionOf` takes
+  the nearest occurrence of a sentence the preacher said more than once.
+- **Asking the sermons cites or says nothing** (`lib/sermon-answers.ts` for
+  the rules, `lib/sermon-answers-api.ts` for the one call,
+  `lib/sermon-answers-query.ts` for the rest). It reuses Search by meaning's
+  retrieval (`suggestTerms`, then `passagesFor`, capped at twenty passages),
+  then sends each passage as a `search_result` block — `source` is its ref,
+  `content` one text block per sentence (`sentencesOf`), citations on — with
+  the question as the last block. The call streams
+  (`client.beta.messages.stream` + `finalMessage()`) at effort `medium` with
+  the server-side fallback; `refusal` and `max_tokens` become a
+  `SermonAnswerError`, a refusal told to the member as a question for a
+  person. Citations can't be combined with structured output and aren't
+  needed: `answerFrom` walks the text blocks, keeps a
+  `search_result_location` citation only if its `source` was offered and
+  `verifiedQuote` finds its `cited_text` in that passage, numbers sources in
+  first-cited order, and returns null — shown as "nothing found" — if no
+  citation survives. `SermonAnswer` keeps segments and `{ videoId, quote }`
+  sources; `withSources` renumbers them from the videos as they are on each
+  read (`momentViews`, shared with Search by meaning).
 - **A sermon draft is a suggestion the transcript has to agree with**
   (`lib/sermon-drafts.ts` for the rules, `lib/sermon-drafts-api.ts` for the
   one Claude call, `lib/sermon-drafts-query.ts` for the database). The call
@@ -864,6 +928,70 @@ quietly.
   `checkedOutAt` and the session's `closedAt`, so releasing or closing needs
   no extra write. The parent's page re-checks that the viewer is an active
   adult of the child's household on every request.
+- **The pastoral lead grant ignores the admin role** (`lib/pastoral.ts` for
+  the rules, `lib/pastoral-query.ts` for the database). `careRole` answers
+  "lead" only for a site-wide `GroupAssignment` whose group carries
+  `lead_pastoral_care` — unlike `hasCapability`, it doesn't pass
+  `role: ADMIN` — and "team" for anybody `hasCapability(…,
+  "pastoral_visiting")` passes, admins included. `CareNote` rows are read only
+  through `careCase` with the lead role, and only ever inserted. Whose turn it
+  is comes from the rota order and the last visit, not stored; the daily job
+  claims `remindedForDue` and `milestonesSent` before it notifies. Opening,
+  changing and closing a case are audited by id only.
+- **Register entries are numbered under a lock and never updated**
+  (`lib/occasions.ts` for the rules, `lib/occasions-query.ts` for the
+  database). `makeEntry` takes `pg_advisory_xact_lock` for the register's kind,
+  then numbers from the larger of `RegisterSettings.nextNumber` and the highest
+  number used plus one; `@@unique([kind, number])` backs it up. Nothing updates
+  a `RegisterEntry` — corrections are `RegisterNote` rows. A room is held with
+  `book()` from `resources-query` before the occasion is saved (and put back if
+  the save fails); the minister clash check runs again inside the save's
+  transaction under an advisory lock on the minister's id. Paid `OccasionFee`
+  rows reach the accounts through `receiptsAndPayments`' `otherReceipts`, a
+  line of their own per fund column — never a `Gift`.
+- **A check-in tablet is a device, not a session** (`lib/checkin-kiosk.ts`
+  for the rules, `lib/checkin-kiosk-query.ts` for the database). A setup
+  code made in admin is exchanged once at `/api/kiosk/setup` for a random
+  token, stored hashed on `CheckinKiosk` and held in an httpOnly,
+  `SameSite=Strict` cookie scoped to `/api/kiosk`. Lookups are counted in one
+  `UPDATE` like API keys, and return an HMAC-signed ticket naming the
+  household, which `/api/kiosk/checkin` requires; each child then goes
+  through `checkIn` in `lib/checkin-query.ts`. Family QR codes are
+  `Household.checkinCode`, drawn with `qrcode` and read with the browser's
+  `BarcodeDetector` or, where there isn't one, `jsqr`. Labels are
+  `components/label-sheet.tsx`, one `@page` per label.
+- **A youth trip's medical details have a fixed life** (`lib/trips.ts` for
+  the rules, `lib/trips-query.ts` for the database). `/api/cron/trip-details`
+  clears `TripSignup`'s medical, dietary and `contacts` fields once
+  `wipeDay(trip)` comes, and stamps `Trip.detailsWipedAt` so it happens
+  once; it isn't a retention setting. Leaders are judged with `mayServe` on
+  `clearanceDay(trip)` — the last day, until it's past. The offline register
+  is `lib/offline-trips.ts`: two localStorage keys, read by the React page
+  and by `public/offline.html` alike, with headcounts carrying a client-made
+  `clientId` so `saveHeadcount` is idempotent. Online payments share the
+  payments webhook: `metadata.kind = "trip"` checkouts are read by
+  `readTripCheckout` before gifts, and `readCheckout` skips them.
+- **A hire holds its dates all or none** (`lib/hire.ts` for the rules,
+  `lib/hire-query.ts` for the database). An enquiry's `HireSession` rows hold
+  nothing; confirming calls `book()` for each, and if any refuses, cancels the
+  ones just made and answers 409 with every clash. Weekly sessions are built
+  with `zonedInstant` in the zone the enquiry came from (`Hire.timeZone`,
+  checked with `Intl`), which is also the zone emails and the invoice are
+  written in. Invoice numbers come from `HireSettings.nextInvoiceNumber` under
+  `pg_advisory_xact_lock`, and `invoiceAmount` is fixed then. The accounts
+  take paid invoices and kept deposits through `hireReceipts`. The public
+  availability is `busySpans` over `ResourceBooking` — merged, clipped, and
+  with no titles.
+- **A safeguarding concern is read through one function** (`lib/concerns.ts`
+  for the rules, `lib/concerns-query.ts` for the database). Every read and
+  write of a concern goes through `readable`, which answers 404 unless the
+  user is in `SafeguardingLead` now and `mayRead` says yes: not excluded on
+  `ConcernAccess`, and either a recipient or — when no recipient is still a
+  lead — any lead. `role: ADMIN` is never consulted. Opening is recorded in
+  `ConcernView`, not the read audit, and raising, reading and adding to a
+  concern write nothing to `AuditLog`; naming or removing a lead and deleting
+  a concern after review do. References are numbered under
+  `pg_advisory_xact_lock`. `ConcernEntry` rows are only ever inserted.
 - **A course never writes the roll by itself** (`lib/courses.ts` for the
   rules, `lib/courses-query.ts` for the database). Attendance only suggests
   who has finished; `CourseEnrolment.finishedAt` is set by a leader.
@@ -1342,6 +1470,12 @@ a different minute so two never share a run. Among them:
 - `/api/cron/signup-reminders`, 16:10 UTC. Reminds everybody with a place
   on a sign-up slot dated tomorrow. Does nothing with the plugin off; safe to
   run twice.
+- `/api/cron/concern-chase`, 07:40 and 19:40 UTC. Reminds the safeguarding
+  leads about concerns nobody has opened in twelve hours. Does nothing with
+  the plugin off; safe to run twice.
+- `/api/cron/pastoral-reminders`, 08:10 UTC. Visit-due reminders to whoever's
+  turn it is, and bereavement reminders at a month, six months and a year.
+  Does nothing with the plugin off; safe to run twice.
 - `/api/cron/course-reminders`, 16:25 UTC. Reminds everybody on a course
   about tomorrow's session. Does nothing with the plugin off; safe to run
   twice.

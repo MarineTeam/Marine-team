@@ -189,6 +189,8 @@ export type Candidate = Passage & {
   ref: string;
   videoId: string;
   score: number;
+  /** How far through its transcript the passage starts, from 0 to 1 — see `positionOf`. */
+  near?: number;
 };
 
 /**
@@ -204,11 +206,18 @@ export function pickCandidates(
   terms: readonly string[],
   { max = MAX_CANDIDATES, perSermon = PER_SERMON } = {},
 ): Candidate[] {
-  const scored: (Passage & { videoId: string; score: number; order: number })[] = [];
+  const scored: (Passage & { videoId: string; score: number; order: number; near: number })[] = [];
   let order = 0;
   for (const sermon of sermons) {
+    const length = Math.max(1, sermon.transcript.length);
     const best = passagesOf(sermon.transcript)
-      .map((passage) => ({ ...passage, videoId: sermon.id, score: scorePassage(passage.text, terms), order: order++ }))
+      .map((passage) => ({
+        ...passage,
+        videoId: sermon.id,
+        score: scorePassage(passage.text, terms),
+        order: order++,
+        near: passage.start / length,
+      }))
       .filter((passage) => passage.score > 0)
       .sort((a, b) => b.score - a.score || a.order - b.order)
       .slice(0, perSermon);
@@ -224,6 +233,7 @@ export function pickCandidates(
       end: passage.end,
       text: passage.text,
       score: passage.score,
+      near: passage.near,
     }));
 }
 
@@ -284,13 +294,25 @@ export function openingOf(passage: string, words = 30): string {
 /**
  * Where a quote falls in the whole transcript, from 0 to 1, or null if it
  * isn't there — a transcript corrected since the answer was kept.
+ *
+ * A preacher may say the same sentence more than once — a refrain, a verse
+ * read twice — so `near`, where the passage it was quoted from starts, picks
+ * the nearest of them rather than the first. It is only a hint: the quote is
+ * still found in today's transcript, so an edit since can't misplace it.
  */
-export function positionOf(quote: string, transcript: string): number | null {
+export function positionOf(quote: string, transcript: string, near?: number): number | null {
   const source = folded(transcript).toLowerCase();
   const wanted = folded(quote).replace(/…$/, "").toLowerCase();
   if (!wanted || !source) return null;
-  const at = source.indexOf(wanted);
-  return at < 0 ? null : at / source.length;
+  let at = source.indexOf(wanted);
+  if (at < 0) return null;
+  if (near === undefined || !Number.isFinite(near)) return at / source.length;
+  let best = at;
+  while (at >= 0) {
+    if (Math.abs(at / source.length - near) < Math.abs(best / source.length - near)) best = at;
+    at = source.indexOf(wanted, at + 1);
+  }
+  return best / source.length;
 }
 
 /**
@@ -319,7 +341,8 @@ export function whenLabel(seconds: number | null): string | null {
 }
 
 export type Choice = { ref: string; quote: string };
-export type Moment = { videoId: string; quote: string };
+/** `near` is where the quoted passage starts, for `positionOf`; absent in answers kept before it was. */
+export type Moment = { videoId: string; quote: string; near?: number };
 
 /** A moment as a member sees it. */
 export type MomentView = {
@@ -352,6 +375,7 @@ export function momentsFrom(choices: readonly Choice[], candidates: readonly Can
     moments.push({
       videoId: candidate.videoId,
       quote: verifiedQuote(choice.quote, candidate.text) ?? openingOf(candidate.text),
+      ...(candidate.near === undefined ? {} : { near: candidate.near }),
     });
     if (moments.length === MAX_MOMENTS) break;
   }

@@ -13,6 +13,7 @@ wall it never asked for.
 | --- | --- |
 | `/` `/categories` `/series` `/videos` | the library |
 | `/search` | one search across titles, descriptions, transcripts and hymn text — and, with Search by meaning, the moments in sermons that speak to a question |
+| `/ask` | Ask the sermons: a question answered from the church's own sermons, each point linked to where it was said |
 | `/services` | the running order for a service, and the hymns in it |
 | `/calendar` | the rota, for people with no account |
 | `/news` | what's happening — dated posts, with a feed at `/news/feed.xml` |
@@ -25,6 +26,16 @@ wall it never asked for.
 | `/next-steps` | a newcomer's own path into church life, and where they are on it |
 | `/meetings` | members' meetings: the notice and papers, apologies and proxies, voting, and the minutes |
 | `/lifts` | lifts to church: offering a seat, asking for one, and the lifts you've agreed |
+| `/courses` | courses: what's running, signing up, and the sessions |
+| `/concern` | telling the safeguarding leads about a worry |
+| `/safeguarding` | the concerns raised, for the safeguarding leads only |
+| `/care` | the pastoral care list, for the care team only |
+| `/occasions` | asking for a baptism, a wedding or a funeral, and following the request |
+| `/hire` | hiring a room: prices, when it's free (without whose bookings), and asking |
+| `/kiosk` | the check-in tablet by the door: families find themselves by a QR code or phone number, and labels print |
+| `/checkin/family` | a parent's family QR code for the tablet, with a card to print |
+| `/trips` | youth trips and weekends away: signing a child up with consent and medical details, and paying in instalments |
+| `/trips/lead/[id]` | a trip's register for its leaders: headcounts that work with no signal, each child's details, and the emergency sheet |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
 | `/tv` | the same library, for a remote control |
@@ -49,6 +60,11 @@ wall it never asked for.
 | `/admin/lifts` | the areas people travel from, the clearance a driver needs to carry a child, and how lifts are going |
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/retention` | how long each kind of personal record is kept |
+| `/admin/concerns` | naming the safeguarding leads, and who to contact outside the church |
+| `/admin/occasions` | baptisms, weddings and funerals: enquiries, booking, preparation, fees, and the registers with certificates |
+| `/admin/hire` | hiring out the hall: enquiries, confirming, invoices and deposits, rooms and prices, the agreement, regular hirers and keys |
+| `/admin/checkin/kiosks` | the tablets at the door: setting one up with a code, its label printer, signing it out, and family cards for families without the app |
+| `/admin/trips` | youth trips: setting them up, leaders and ratios from safeguarding records, sign-ups, the waiting list, funded places and payments |
 | `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
 | `/admin/feedback` | problems and ideas people have sent, and answering them |
 | `/admin/video-feeds` | importing from YouTube or Vimeo |
@@ -122,6 +138,58 @@ wall it never asked for.
     door. Without either it isn't offered anywhere. When the model declines a
     question or can't be reached, the member is told it isn't working just
     now, never that nothing matched.
+- **Ask the sermons** (plugin, off until switched on) — at `/ask`, and
+  offered under search results: a member asks "What has our church taught
+  about anxiety?" and gets a few short paragraphs drawn only from the
+  church's own sermons, each point numbered and linked to the moment it was
+  said.
+  - **An answer, where Search by meaning gives only moments.** That is the
+    difference between the two, and why this is a plugin of its own: a
+    church switches it on knowing a model will be writing in its name. The
+    model is told to report what was preached ("In *Consider the lilies*,
+    Ruth said…") rather than preach, to add no teaching, verses or stories
+    that aren't in the passages, and to say so where preachers differ.
+  - **Every citation is checked.** The passages go to Claude as search
+    results, a sentence to a block, with citations on, so each point comes
+    back with the sentences it rests on. A citation must name a passage that
+    was sent and appear in it word for word, or it is dropped. **An answer
+    that cites nothing that checks out isn't shown**: the member is told the
+    sermons don't seem to speak to it, with a link to search instead.
+  - **Sources are the preacher's words**, under the answer, each linked into
+    its video at about the moment ("about 14 min in", estimated as in Search
+    by meaning). The page says the answer was written by an AI model, can get
+    the emphasis wrong, and that anything that matters is worth talking to
+    a pastor about.
+  - **Hard questions.** If a question suggests somebody may be in danger, the
+    answer starts by encouraging them to talk to someone today. If the model
+    declines a question, the member is pointed to a pastor rather than told
+    it's broken; the server-side fallback re-runs a declined request on
+    another model first, since people bring grief and despair to a page like
+    this and a safety check sometimes declines exactly those.
+  - **How it finds the passages**: as Search by meaning does — words a
+    preacher might use, the newest sixty sermons using them, the best twenty
+    passages of about a minute, no more than three from one sermon. No
+    passages means no call for an answer. Draft, hidden and scheduled
+    sermons are never read.
+  - **Cost and limits.** A fresh question makes two calls (words to look for,
+    then the answer), a few cents together at the default model. Signed-in
+    members only, a button rather than a link, 10 fresh questions an hour
+    each, and a daily ceiling for the whole site (`ASK_SERMONS_DAILY_LIMIT`,
+    100 by default). An answer is kept for a week, so the same question,
+    however it is typed, costs nothing the second time; each is shown from
+    the videos as they are, so a sermon taken down since drops out of it. The
+    kept answer records which model wrote it and the tokens used.
+  - **What leaves the building**: the question, and passages of published
+    sermons' transcripts with their titles and preachers, to Anthropic's
+    API. Nothing about who asked. The kept answer holds the question, not who
+    asked; the count used for the hourly limit holds who and when, never
+    what, and goes after a day.
+  - **Model**: `ASK_SERMONS_MODEL`. The default is the most capable Opus,
+    which needs the API account to allow 30-day data retention;
+    `.env.example` names the one to use under zero data retention.
+  - **Needs** `ANTHROPIC_API_KEY` and the Transcripts plugin. Without either
+    it isn't offered anywhere, and the menu link appears only for signed-in
+    members when it will work.
 - **Speakers** — an admin-managed directory of preachers/presenters
   (`/speakers`, `/speakers/[slug]`), attachable to a video from the video
   manager; a speaker's page lists their published, viewable videos.
@@ -1687,6 +1755,63 @@ numbers and the volunteer sent to find somebody in the back row, replaced.
   rather than remembered. Each call, each re-send and each answer is in the
   audit log.
 
+### Self check-in at the door
+
+Families check their own children in on a tablet by the door, and a label
+printer beside it prints the labels (the **Self check-in at the door**
+plugin, off until switched on; needs check-in). The queue at the desk on a
+Sunday morning, taken away.
+
+- **The tablet isn't anybody's account.** Whoever works the desk adds it at
+  `/admin/checkin/kiosks` and gets a setup code, good once for fifteen
+  minutes. Typed on the tablet at `/kiosk`, it gives the tablet a secret of
+  its own — in a cookie the page can't read, sent only to the tablet's own
+  API — that opens self check-in and nothing else. Nobody signs in on it, so
+  a tablet left unattended opens nothing but this; one that goes missing is
+  signed out from admin and stops working at once.
+- **A QR code or a phone number.** A parent shows their family code — in the
+  app under their profile, at `/checkin/family`, or on a card the desk
+  prints for families without the app — to the tablet's front camera or a
+  handheld scanner. Or they type the number they gave the church; it's
+  compared by its last nine digits, so `07700 900123` and `+44 7700 900123`
+  are the same number. A parent can replace their family's code, and the
+  old one stops working.
+- **Only on check-in days, and not too fast.** A lookup shows a family's
+  children's first names, so the tablet answers only while a room is open
+  today, and thirty lookups a minute per tablet at most.
+- **Who's coming in.** The family sees their children by first name and taps
+  who's here. Each child is offered only the rooms open today that their age
+  fits; where one fits it's chosen, where several do the family picks, and a
+  child no room takes is sent to the desk with the reason. A child already in
+  says where.
+- **The desk's own rules.** Each child goes through the same check-in as at
+  the desk — a room that's closed, the wrong age or somebody already signed
+  in is refused the same way — and is recorded as brought in by whoever's
+  number it was, checked in by the tablet. One child refused doesn't stop the
+  others going in.
+- **What the tablet is told, it can only use on that family.** A lookup
+  hands back a signed ticket for that family on that tablet, good for ten
+  minutes; checking in takes the ticket, so the page can't add a child from
+  another family.
+- **The labels.** A name label for each child — first name, room, code and
+  date — and a collection slip for each room with the same code, because
+  codes are per family per room. It's the code on the register, on the desk's
+  release screen and, with Calling a parent on, on the screen in church; the
+  slip says so.
+- **A flag, never the note.** A child with a medical note gets "✚ Medical
+  note: see the register" on their label, so the room leader knows to look;
+  what the note says stays on the register.
+- **A jammed printer.** A child's label can be printed again from the tablet.
+  A collection slip can't: anybody who knows a family's number could print
+  one. A lost slip is for the desk.
+- **The printer.** Labels are laid out at the stock's own size — Dymo,
+  Brother and 4 × 2 inch stocks are listed — with each label a page. In
+  Chrome started with `--kiosk --kiosk-printing`, they print with no dialog.
+  "Test print here" prints a sample at a tablet's stock from the admin page.
+- **Nothing left on screen.** The tablet goes back to the start after a
+  minute untouched, and twenty seconds after a family is done, so the next
+  family never sees the last one's children.
+
 ## Giving
 
 Recording what came in, at `/admin/giving`.
@@ -1835,6 +1960,121 @@ What is booked and when, at `/admin/resources`.
   on two soft numbers is how people stop recording either.
 - A refusal names what it clashed with and when, because "the hall is booked" is
   not a useful message.
+
+## Youth trips and weekends away (`/trips`)
+
+Residentials, days out and summer camps, from the sign-up form to the coach
+home (the **Youth trips and weekends away** plugin, off until switched on).
+Whoever organises them holds *Run youth trips*; the leaders going on a trip
+don't need it.
+
+- **Signing up** is for a parent or carer with an account, because consent
+  needs somebody to give it. They pick a child from their household — name,
+  birthday and any medical note come with them — or type one in; give
+  medical conditions, medication, allergies, dietary needs and the doctor,
+  up to two people to ring, their own number for the trip, and whether
+  photos may be used. They tick that they agree to the trip's consent text
+  and type their name. The text is copied onto the sign-up as it stood, so
+  changing it later doesn't change what anybody agreed to.
+- **Ages** are taken on the first day of the trip, which is what a venue's
+  rules mean; a child outside the range is told their age on that day.
+- **Places** go first come, first served, under a lock, so the last place
+  goes to one child. After that, sign-ups go on a waiting list. When a
+  parent withdraws a child, the organisers are told who's next; giving the
+  place is their decision, and the parent can be told.
+- **Payment in instalments.** The organiser splits the price into up to
+  twelve payments with dates, adding up to the price exactly; with no plan,
+  it's due on signing up. Each parent sees what's paid, what's due now and
+  what's next. Money is applied to the earliest payments first, so paying
+  ahead clears the next one. A **funded place** at a lower price pays the
+  same plan scaled down, the last payment taking the pennies. The page says
+  plainly that nobody misses out for money.
+- **Paying online**, where payments are set up, opens a card checkout for
+  any amount up to what's owed; the payment is recorded from the processor's
+  webhook, once, and never as a gift. Cash, cheques and transfers are
+  recorded by the organiser. Refunds — at the processor or by hand — are
+  kept with their date. See Receipts and payments.
+- **Leaders and ratios.** Leaders are added by email. One counts only if
+  their safeguarding records hold on the trip's **last day** — a check that
+  runs out on the Wednesday of a week away doesn't cover the week — against
+  the kinds the trip requires (a criminal-records check by default). The
+  trip says how many children it has, how many cleared leaders that needs
+  (one per the chosen ratio, never fewer than two), and how many it's
+  short. A leader who isn't counted is told why, in the trip's words.
+- **Only cleared leaders see the children.** The register and the emergency
+  sheet are open to the organisers and to leaders whose records cover the
+  trip; a leader whose check has lapsed sees the trip but not the children.
+- **The register works with no signal.** A leader can keep it on their
+  phone; it then opens from the offline screen too. They tick each child
+  present, say where ("Leaving", "The services", "Lights out"), and save;
+  the count says who's missing. Counts wait on the phone until there's
+  signal, and each carries an id made on the phone, so one sent twice is
+  kept once. Each count keeps who was missing at the time.
+- **The emergency sheet** prints each child with their allergies, medical
+  details and who to ring, with the leaders' numbers and the venue — the
+  paper copy for when every phone is flat. It says to shred it afterwards.
+- **The details are deleted after the trip.** A fortnight after the last day
+  by default (set per trip), a nightly job clears every child's medical,
+  dietary and contact details, whatever the retention settings say. Who went,
+  their consent and the money stay. A copy kept on a leader's phone removes
+  itself the same day.
+- **Retention**: the sign-ups themselves can be given a period, counted
+  from the trip's last day. Payments stay: they're in the accounts.
+- **Their own data**: a parent's export includes their sign-ups, with the
+  consent they gave and what they paid.
+
+## Hiring out the hall (`/hire`)
+
+Letting rooms to outside groups — the yoga class, the Brownies, a child's
+birthday party — from the first enquiry to the deposit coming back (the
+**Hiring out the hall** plugin, off until switched on; rooms come from Rooms
+and resources). Whoever takes the bookings holds *Hire out rooms*.
+
+- **The public page** lists the rooms offered, with the usual hourly rate,
+  the rate for charities and community groups, the deposit and a line about
+  each. A week at a time, it shows when each room is free and when it's taken,
+  08:00 to 23:00 in the visitor's own time — never whose booking it is, or
+  what for. The times are written out too, for a screen reader.
+- **Asking**: the room, who it's for and what, a date and times, optionally
+  every week for up to 52 weeks, roughly how many, and whether they're a
+  charity or community group. They tick that they've read the hire agreement,
+  which is on the page, and the time they did is kept. They're emailed to say
+  it arrived and that it isn't a booking yet. Three an hour from one address,
+  thirty across the site, and a hidden field for scripts.
+- **An enquiry doesn't hold the room.** Anybody can send one, and a form that
+  held the hall would be a way to block it. Weekly dates keep their wall-clock
+  time across the clocks changing, in the zone they were asked from.
+- **Confirming holds every date, or none.** Each date is booked through Rooms
+  and resources; if any clashes — choir practice on the third Tuesday — none
+  is held, and the refusal names the clashing dates and what's in the way.
+  Take those dates off, or move them, and confirm again. A date added to a
+  confirmed hire is held at once, on the same terms.
+- **The price** is the rate times the hours, rounded to the penny once. The
+  rate is suggested from the room's prices — the community rate for a group
+  that said it's one, or that's saved as one — and set by whoever takes the
+  bookings.
+- **The invoice** is numbered in order (HIRE-0001, …) under a lock, with its
+  amount fixed from the dates and rate at that moment; after it, neither can
+  change. It can be emailed with the church's payment details, and prints.
+  Marked paid with a date and how, it's in Receipts and payments (see there);
+  marked unpaid again, to put a mistake right, it comes out, and both are
+  audited.
+- **The deposit** is taken, then returned or kept, with a reason for keeping
+  it. Each step can be stepped back. Only a kept deposit is income.
+- **Declining or cancelling** lets go of the room for every date still to
+  come, and can email them, with the reason. Either can be opened again —
+  except an invoiced hire, which starts afresh.
+- **Regular hirers**: a hire can be saved as a regular hirer, or linked to
+  one, so the contact, the community rate and their history are in one place.
+- **Keys**: each key to the building, and who has it — a hirer or a named
+  person — since when. A key still with a hirer a fortnight after their last
+  booking, with nothing more booked, is flagged at the top of the hire list.
+- **The agreement** is written once under Rooms and prices, shown on the
+  public page, and printed for each hire with its details and the dates,
+  with lines for both sides to sign.
+- **Retention**: hire that came to nothing — declined or cancelled, with no
+  invoice and no deposit held or kept — can be given a retention period.
+  Anything with money on it stays.
 
 ## Attendance
 
@@ -2049,6 +2289,175 @@ Who has been checked, at `/admin/safeguarding`.
   schedules a service is told yes or no; they are not shown the register behind
   it.
 
+## Pastoral care (`/care`)
+
+The care list: who is in hospital, housebound, in a care home or bereaved,
+who visits them and when (the **Pastoral care list** plugin, off until
+switched on). In most churches it lives in the minister's head and a few
+volunteers' diaries, and the person who hasn't been visited in six weeks is
+the one nobody noticed.
+
+- **Two grants, because the two jobs need different things.** *Visit for the
+  care team* shows the list and lets somebody record visits. *Lead pastoral
+  care* puts people on the list, sets who visits, and reads and writes the
+  private notes. Nobody else sees the list or the menu link, and anybody else
+  asking for it gets a 404. Admins are on the care team like anybody granted
+  it, but the lead grant has to be given to them like anybody else — an admin
+  doesn't read the minister's notes by being the person who set up the site.
+- **What the care team sees**: the person, their situation (in hospital,
+  housebound, in a care home, bereaved, unwell at home), where to visit —
+  a ward and visiting hours as well as the household's address — what the
+  lead wants visitors to know, and the visits so far with each visitor's note
+  for the next one.
+- **What only the leads see**: why. The notes are added to, never changed,
+  and say who wrote each. A visitor recording a visit can add one — anything
+  the minister should know — and the leads are told; the visitor can't read
+  it back, or anybody else's.
+- **A rota, in turns.** The lead ticks who visits, in order; the list shows
+  whose turn it is next, round and round, starting after whoever visited
+  last. The minister calling in counts as a visit without taking anybody's
+  turn. When a visit comes due, whoever's turn it is is told that morning —
+  or the leads, if nobody is on the rota. Visits are weekly, fortnightly,
+  four-weekly or eight-weekly; the list is ordered by the next one due, with
+  overdue ones marked.
+- **Home communion**, fortnightly or four-weekly, for those who receive it at
+  home: when it was last brought and when it's next due, on the list and in
+  the reminder. A visitor ticks "Brought communion" when they record a visit.
+- **After a death.** For somebody bereaved, the lead gives the date of the
+  death, and the leads and the rota are reminded a month, six months and a
+  year on — the last of those long after most visiting has stopped, so it
+  comes even once they're off the list. A reminder missed by a night catches
+  up within the week; a date typed in months late doesn't fire the ones
+  already past.
+- **Nothing that means much on a lock screen.** Reminders name the person and
+  say a visit is due, or that it's six months since the bereavement. None
+  says why, or where.
+- **Taking somebody off the list** stops visits and reminders; a note of why
+  goes in the pastoral notes. They can be put back. A closed record stays
+  until the retention rule for pastoral care, if one is chosen, takes it with
+  its visits and notes — and never before a bereavement's year is up.
+- **The audit log** records that a case was opened, changed or closed, by
+  whom — but not whose it was, since the audit log is read by people who
+  aren't on the care team.
+- **Their own data.** A member's download says when they were on the care
+  list and lists the visits they made — not what anybody wrote, which is
+  asked for from the minister.
+
+## Baptisms, weddings and funerals (`/occasions`)
+
+From the first enquiry to the entry in the church's register (the **Baptisms,
+weddings and funerals** plugin, off until switched on). Most of the people
+asking have never been to church and have no account, and a funeral is
+usually asked for by the funeral director, so the form at `/occasions` is open
+to anybody.
+
+- **Asking.** Somebody picks a baptism, a wedding or a funeral, says who it's
+  for, any dates in mind and anything else, and leaves a name, an email and
+  optionally a phone number. They're thanked, and emailed to say it arrived.
+  Whoever arranges them — holders of *Arrange baptisms, weddings and
+  funerals*, and admins — is told at once. Three enquiries an hour from one
+  address, and thirty across the site, is the limit; a hidden field catches
+  form-filling scripts without a puzzle for people.
+- **Following it.** Somebody signed in sees what they've asked for on the same
+  page — by their account, or the address they gave — with where it's got to,
+  the date, place and minister once it's booked, the preparation sessions and
+  the fees. Never the arranger's notes.
+- **Booking** (`/admin/occasions/<id>`): the date and time, how long, the
+  minister — chosen from anybody with a staff grant — and where. If Rooms and
+  resources is on, a room can be held through it, so the church isn't promised
+  twice: choir practice in the way is a refusal that names it, and the old
+  booking stays as it was. A minister already down for another service at an
+  overlapping time is refused, by name. Then **Book it** — which needs a date,
+  a time and a minister — with an email to say so, and a notification too if
+  they have an account.
+- **Where it's got to**: enquiry, booked, done, declined or withdrawn. A
+  service can't be marked done before its day; declining or a withdrawal lets
+  go of any room held and keeps a reason; either can be opened again. New
+  enquiries are at the top of the list, then what's coming up; what's over is
+  folded away, with a flag on any service done and not yet in the register.
+- **Preparation**: sessions with a date and time — the baptism visit, the
+  marriage course, meeting the family — ticked off as they happen.
+- **Fees**: organist, bells, verger, whatever the church charges. Added
+  unpaid; marked paid with a date, how, and which fund it went into. A paid
+  fee is in Receipts and payments (see there) and can't be deleted; it can be
+  marked unpaid to put a mistake right, which the audit log records.
+- **The registers.** Once a service is done, it's entered in the register of
+  baptisms, of weddings or of funerals, with its own details: date of birth,
+  parents, godparents and address for a baptism; the couple and witnesses for
+  a wedding; date of death, age, burial or cremation and resting place for a
+  funeral. Entries are numbered in order under a lock, so two made together
+  never share a number, and a church moving from paper carries on its book's
+  numbering — upwards only. Old entries can be copied in from the paper book.
+  **An entry is never changed**: a correction is a note in the margin, with
+  who wrote it and when, as in a paper register. Each register prints, and
+  downloads as a spreadsheet (with anything that looks like a formula
+  defused).
+- **Certificates.** Every entry prints a certificate with the church's name,
+  the entry number, and lines to sign and date. A wedding's says plainly that
+  it's the church's record of the service, not a legal certificate of
+  marriage — that comes from the civil registration.
+- **Kept for good.** The registers are the church's permanent record, so the
+  retention screen lists them as not covered. A member's data download has
+  the enquiries they made; the registers and the arranger's notes aren't
+  theirs to take.
+
+## Raising a concern (`/concern`)
+
+A way for anybody to tell the safeguarding lead about a worry (the **Raising a
+concern** plugin, off until switched on). In most churches this is a paper
+form in a drawer, and the volunteer who heard something at the crèche door on
+Sunday doesn't know where the drawer is.
+
+- **Only named leads read a concern.** Whoever manages people names the
+  safeguarding leads and deputies at `/admin/concerns`, by the email they sign
+  in with. Being an admin isn't enough, and no permission grants it: admins
+  can't read concerns, and nothing on that page reads one. Every change to the
+  list is told to everybody who was a lead before or is one after, with who
+  made it, and goes in the audit log — so nobody can quietly add themselves.
+- **The form.** Who they're worried about (a child, an adult, not sure, and a
+  name if they know it); whether somebody may be in danger now, which tells
+  them to call the emergency services first; whether somebody who works or
+  volunteers with the church may have caused harm; what they saw or heard, in
+  the words used, with a line asking them not to investigate or promise
+  secrecy; when, where, who else knows, and how to reach them.
+- **The reporter can leave a lead off.** Every lead is ticked; if the worry is
+  about one of them, the reporter unticks them, and that lead can never be
+  shared in. An optional contact outside the church — the denomination's
+  safeguarding adviser, say — is shown on the form for the times the right
+  person isn't one of the church's own. With no leads named, the form isn't
+  shown; the outside contact is.
+- **Leads are told at once, and nothing leaks.** The notification goes to
+  every device whatever their digest setting, and says only "A safeguarding
+  concern has been raised" — nothing that means anything on a lock screen. A
+  concern nobody has opened after twelve hours is chased twice a day.
+- **A record that is added to, never changed.** `/safeguarding` lists what a
+  lead can read, unread first. Each concern shows what was written, exactly as
+  written, then its record: notes, actions, who was spoken to, referrals
+  (with who it went to) and decisions, each with who and when. To correct an
+  entry, add another. Status changes and sharing are recorded the same way.
+- **Who opened it.** Every opening is recorded on the concern, for the other
+  leads to see — and kept there rather than in the audit log, because the
+  audit log is read by admins, and "somebody opened SC-2027-004" is already
+  more than they should know.
+- **The reporter hears that it was read, and no more.** `/concern` lists what
+  they've raised, with "Sent. It hasn't been opened yet." or "A safeguarding
+  lead has read this.", what they wrote, and a box to add to it. The leads are
+  told when they do. Nothing of the leads' record is shown to them.
+- **When the leads change.** A concern stays with the leads it went to. If
+  none of them is a lead any more, it passes to whoever is, so a record never
+  becomes unreadable because people moved on. A lead can share a concern with
+  another lead, never one the reporter left off.
+- **Nothing is deleted on its own.** Closing a concern needs a date it comes
+  up for review, suggested from who it's about: 25 years for a child, 6 for an
+  adult, at least 10 for an allegation against a worker — a starting point,
+  with a note to follow the denomination's guidance. On that date it's marked
+  for review, and a lead keeps it longer or deletes it with its record; the
+  deletion, as the reference and nothing more, is the one thing about a
+  concern that goes in the audit log.
+- **Their own data.** A member's download lists the references and dates of
+  concerns they raised; a copy of the record is asked for from a lead, who can
+  weigh what in it belongs to other people.
+
 ## Text replies
 
 Somewhere for an answer to land, at `/admin/sms`.
@@ -2176,10 +2585,13 @@ How long each kind of personal record is kept — because data protection law
 expects personal data not to be kept longer than it's needed, and until now
 the app kept everything for ever.
 
-- **Ten kinds**: prayer requests, form responses, event sign-ups, small group
-  messages, live chat, text messages, who announcements went to, members'
-  inboxes, dealt-with Tell us reports, and finished follow-ups. Each says in a
-  sentence exactly what it deletes and from when it counts.
+- **Thirteen kinds**: prayer requests, form responses, event sign-ups, small
+  group messages, live chat, text messages, who announcements went to,
+  members' inboxes, dealt-with Tell us reports, finished follow-ups, people
+  taken off the pastoral care list, hall hire enquiries that came to nothing,
+  and youth trip sign-ups. (A trip's medical details don't wait for this:
+  they go a fortnight or so after each trip, whatever is set here.) Each says in a sentence exactly
+  what it deletes and from when it counts.
 - **Nothing goes until somebody decides.** Every kind starts at "keep". While
   it is, the screen says what the suggested period would delete, so the
   decision is made knowing its size; once a period is chosen it says what
@@ -2190,7 +2602,8 @@ the app kept everything for ever.
   announcement went to keeps the announcement.
 - **Some things are not on the list, on purpose**, and the screen says why:
   gifts and Gift Aid, children's check-in records, safeguarding clearances,
-  the membership roll, people and households, and the audit log.
+  the membership roll, the registers of baptisms, weddings and funerals,
+  people and households, and the audit log.
 - Deleted overnight, or by **Delete now** on one kind at a time after being
   told how many. Every deletion is recorded — kind, cutoff, how many, and who
   — and is in the audit log. Admins only: when the church deletes people's
@@ -2935,7 +3348,7 @@ link.
 
 ## Scheduled jobs
 
-All seventeen share one `CRON_SECRET` bearer-token guard, and in production an
+All nineteen share one `CRON_SECRET` bearer-token guard, and in production an
 unset secret makes them answer 503 rather than run unguarded. Times are the
 ones in `vercel.json`.
 
@@ -2992,6 +3405,13 @@ ones in `vercel.json`.
 - `/api/cron/signup-reminders` (16:10): reminds everybody with a place on a
   sign-up sheet or meal train tomorrow. Each place is marked before anything
   is sent, so a second run sends nothing more.
+- `/api/cron/concern-chase` (07:40 and 19:40): reminds the safeguarding leads
+  about any concern nobody has opened in twelve hours. Each concern is claimed
+  before anything is sent, so a second run sends nothing more.
+- `/api/cron/pastoral-reminders` (08:10): tells whoever's turn it is when a
+  pastoral visit comes due, and the leads and the rota a month, six months
+  and a year after a death. Each reminder is claimed before it's sent, so a
+  second run sends nothing more.
 - `/api/cron/course-reminders` (16:25): tells everybody on a course about
   tomorrow's session. Each session is claimed before anything is sent, so a
   second run sends nothing more.
@@ -3179,6 +3599,22 @@ which is the whole difficulty of the thing.
 
 Also:
 
+- **Youth trips are a receipt on their own line.** Each payment towards a
+  trip counts on the day it came, in the column of the trip's fund, and each
+  refund comes off on the day it went back — so a refund in January doesn't
+  rewrite the year before.
+- **Hall hire is a receipt on its own line.** A hire invoice marked paid counts
+  on the day it was paid, as Hall hire, in the column of the fund chosen for
+  the hire. A deposit is not income while it's held, and not when it's
+  returned; one kept — for a broken window, say — is Hall hire on the day it
+  was kept. Deposits held are totalled on the hire screen, for reconciling
+  against the bank.
+- **Fees for baptisms, weddings and funerals are receipts, not gifts.** A fee
+  marked paid at `/admin/occasions` counts on the day it was paid, on its own
+  line after the funds' gifts, in the column of the fund it was paid into —
+  unrestricted unless one was chosen. It never becomes a `Gift`, so it is
+  never on a giving statement or a Gift Aid claim. Marking it unpaid again,
+  to put right a mistake, takes it back out and is audited.
 - **The financial year is not the tax year.** Gift Aid runs on HMRC's, fixed at
   6 April; the accounts run on whatever year the church adopted, often 1
   January and often not. Treating them as one is how a statement ends up

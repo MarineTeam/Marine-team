@@ -120,6 +120,13 @@ enum ShareVisibility {
 // ADMIN on first login so there's always a way in.
 model User {
   id                    String                @id @default(cuid())
+  safeguardingLead      SafeguardingLead?
+  concernsRaised        SafeguardingConcern[]
+  concernAccess         ConcernAccess[]
+  careRota              CareVisitor[]
+  careVisits            CareVisit[]
+  occasionsEnquired     Occasion[]            @relation("OccasionEnquirer")
+  occasionsMinistered   Occasion[]            @relation("OccasionMinister")
   courseEnrolments      CourseEnrolment[]
   liftOffer             LiftOffer?
   liftRequest           LiftRequest?
@@ -193,6 +200,9 @@ model User {
   serviceAssignments    ServiceAssignment[]
   coveredForAssignments ServiceAssignment[]    @relation("AssignmentCoveredFor")
   clearances            VolunteerClearance[]
+  tripSignups           TripSignup[]
+  tripsLed              TripLeader[]
+  sermonAnswerUses      SermonAnswerUse[]
   clearancesVerified    VolunteerClearance[]   @relation("ClearanceVerifiedBy")
   expenseClaims         Expense[]              @relation("ExpenseClaimant")
   expensesApproved      Expense[]              @relation("ExpenseApprover")
@@ -2074,6 +2084,8 @@ model Person {
   giftAidDeclarations GiftAidDeclaration[]
   pledges             Pledge[]
   membership          MembershipEvent[]
+  careCases           CareCase[]
+  tripSignups         TripSignup[]
   meetingAttendance   MeetingAttendance[]
   proxiesGiven        MeetingProxy[]        @relation("ProxyGrantor")
   proxiesHeld         MeetingProxy[]        @relation("ProxyHolder")
@@ -2135,7 +2147,14 @@ model Household {
   /// Anything the office needs on the family rather than on a person.
   notes String?
 
-  members      Person[]      @relation("HouseholdMembers")
+  members Person[] @relation("HouseholdMembers")
+
+  /// The family's code for the check-in tablet, shown as a QR code on a
+  /// parent's phone or a printed card. Kept in the clear because it has to be
+  /// shown again, like a check-in security code: it finds the family at the
+  /// door on a day rooms are open, and nothing else. A parent can replace it.
+  checkinCode String? @unique
+
   gifts        Gift[]
   followUps    FollowUp[]
   pledges      Pledge[]
@@ -3227,6 +3246,44 @@ model CheckinSession {
   @@index([closedAt, date])
 }
 
+/// A tablet at the door that families check their own children in on.
+///
+/// Set up without anybody signing in on it. Whoever runs check-in makes a
+/// short setup code, types it on the tablet within a few minutes, and the
+/// tablet gets a long secret of its own, held in a cookie, that opens self
+/// check-in and nothing else. A tablet left in a cupboard or walked off with
+/// is signed out from the admin screen; it was never anybody's account.
+model CheckinKiosk {
+  id   String @id @default(cuid())
+  /// What the church calls it: "Front door", "Hall entrance".
+  name String
+
+  /// The label printer's stock, so labels come out the size they're printed
+  /// on. One of LABEL_STOCKS in lib/checkin-kiosk.ts.
+  labelStock String @default("dymo-30256")
+
+  /// The setup code, hashed, and until when it works. One use.
+  setupCodeHash  String?   @unique
+  setupExpiresAt DateTime?
+
+  /// The tablet's own secret, hashed. Replaced if it is set up again.
+  tokenHash  String?   @unique
+  linkedAt   DateTime?
+  lastSeenAt DateTime?
+
+  /// Family lookups this minute, counted in one UPDATE (see countLookup):
+  /// typing phone numbers at a tablet is how a stranger would go fishing for
+  /// children's names.
+  windowStartedAt DateTime @default(now())
+  windowCount     Int      @default(0)
+
+  revokedAt      DateTime?
+  createdByEmail String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 /// One child, in one room, on one day.
 model CheckinRecord {
   id        String         @id @default(cuid())
@@ -3312,6 +3369,9 @@ model GivingFund {
   campaigns    GivingCampaign[]
   expenses     Expense[]
   transfersOut FundTransfer[]   @relation("TransferFrom")
+  occasionFees OccasionFee[]
+  hires        Hire[]
+  trips        Trip[]
   transfersIn  FundTransfer[]   @relation("TransferTo")
   holdings     Holding[]
 
@@ -3516,6 +3576,10 @@ model Resource {
 
   bookings ResourceBooking[]
 
+  /// Prices for hiring it out, when it is hired out.
+  hireRoom HireRoom?
+  hires    Hire[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -3532,6 +3596,12 @@ model ResourceBooking {
   /// frees the hall, which is the only sensible reading of deleting it.
   event   Event?  @relation(fields: [eventId], references: [id], onDelete: Cascade)
   eventId String?
+
+  /// The baptism, wedding or funeral it is for, when it is for one.
+  occasion Occasion?
+
+  /// The hire it is for, when an outside group has it.
+  hireSession HireSession?
 
   /// What it is for, when it isn't an event — "PAT testing", "deep clean".
   title String
@@ -3683,6 +3753,11 @@ model SafeguardingSettings {
 
   /// How many days ahead an expiry starts being chased.
   warnDays Int @default(60)
+
+  /// Who to go to outside the church — the denomination's safeguarding
+  /// adviser, say, with a number. Shown on the page for raising a concern,
+  /// for the times the right person to tell is not one of the church's own.
+  concernsOutsideContact String?
 
   updatedAt DateTime @updatedAt
 }
@@ -4449,6 +4524,9 @@ enum RetentionKind {
   INBOX
   FEEDBACK
   FOLLOW_UPS
+  PASTORAL_CARE
+  HIRE_ENQUIRIES
+  TRIP_SIGNUPS
 }
 
 /// How long one kind of record is kept. No row, or no months, is "keep":
@@ -4621,6 +4699,45 @@ model MeaningSearch {
 /// Rows older than a day are no use to either and are deleted as new ones
 /// are written.
 model MeaningSearchUse {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+/// An answer to a question asked of the sermons, kept a week for the next
+/// person to ask the same thing — a fresh one costs the church a call to the
+/// model. Filed by question, never by who asked.
+///
+/// What's kept is what the model wrote, in pieces, each with the numbers of
+/// the sources it rests on, and each source as a sermon and the preacher's
+/// words checked against its transcript. Shown afresh each time from the
+/// videos as they are (see lib/sermon-answers-query.ts), so a sermon taken
+/// down drops out of an answer kept before it was.
+model SermonAnswer {
+  id           String   @id @default(cuid())
+  /// The question as `questionKey` folds it.
+  key          String   @unique
+  question     String
+  /// `[{ text, cites: number[] }]`.
+  segments     Json
+  /// `[{ videoId, quote }]`, numbered from 1 in order.
+  sources      Json
+  /// The model that answered, and what it cost, for whoever pays the bill.
+  model        String?
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// That somebody asked the sermons a question, and when — not what. Only for
+/// the limits, like MeaningSearchUse.
+model SermonAnswerUse {
   id        String   @id @default(cuid())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    String
@@ -5283,4 +5400,766 @@ model CourseAttendance {
 
   @@id([sessionId, enrolmentId])
   @@index([enrolmentId])
+}
+
+/// Somebody who reads safeguarding concerns. Named one by one by whoever
+/// manages people, and the only route to a concern: not the admin role, not
+/// any grant. Every change is told to every lead, so nobody can quietly make
+/// themselves one.
+model SafeguardingLead {
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String   @id
+  /// A deputy reads the same concerns; the word is for the person raising one.
+  deputy       Boolean  @default(false)
+  addedByEmail String
+  createdAt    DateTime @default(now())
+}
+
+enum ConcernAbout {
+  CHILD
+  ADULT
+  UNSURE
+}
+
+enum ConcernStatus {
+  OPEN
+  /// Passed to somebody outside the church: social care, the police, the
+  /// denomination's safeguarding team.
+  REFERRED
+  /// Nothing to pass on now, but worth watching.
+  MONITORING
+  CLOSED
+}
+
+enum ConcernEntryKind {
+  NOTE
+  ACTION
+  CONTACT
+  REFERRAL
+  DECISION
+  /// More from the person who raised it.
+  REPORTER
+  /// Written by the app: a status change, sharing, a new keep-until date.
+  SYSTEM
+}
+
+/// A worry about a child or an adult, raised by a member for the
+/// safeguarding leads.
+///
+/// **Nothing here goes in the audit log** except a lead being named or removed
+/// and a concern being deleted after review: the audit log is read by whoever
+/// has `view_audit_log`, and "Nia raised SC-2027-004" is exactly what must not
+/// reach them. Who opened a concern is kept in `ConcernView`, read by leads.
+model SafeguardingConcern {
+  id        String @id @default(cuid())
+  /// SC-2027-004: what it is called in a phone call to social care.
+  reference String @unique
+
+  reporter        User?   @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  reporterId      String?
+  /// As it was when raised, because an account can be deleted and the record can't.
+  reporterName    String
+  /// How a lead can reach them, if they'd rather not be rung at home.
+  reporterContact String?
+
+  about           ConcernAbout
+  /// Who it's about, as the reporter wrote it. Free text: the person may not
+  /// be in the app, and the reporter may not know their surname.
+  subjectName     String?
+  /// About somebody who works or volunteers with the church. Changes who a
+  /// lead must tell, and for how long the record is kept.
+  aboutWorker     Boolean      @default(false)
+  immediateDanger Boolean      @default(false)
+  happenedOn      DateTime?    @db.Date
+  place           String?
+  /// What was seen or heard, in the reporter's words. Never edited: a
+  /// correction or an addition is an entry.
+  account         String
+  othersAware     String?
+
+  status         ConcernStatus @default(OPEN)
+  /// The first time a lead who can read it opened it. What the reporter is told.
+  acknowledgedAt DateTime?
+  closedAt       DateTime?
+  /// When a closed concern comes up for review. Nothing is deleted on its own.
+  keepUntil      DateTime?     @db.Date
+  lastChasedAt   DateTime?
+
+  entries   ConcernEntry[]
+  access    ConcernAccess[]
+  views     ConcernView[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([status])
+  @@index([reporterId])
+}
+
+/// Which leads a concern went to, and which the reporter left off — because
+/// it was about them. A lead left off can never be shared in.
+model ConcernAccess {
+  concern   SafeguardingConcern @relation(fields: [concernId], references: [id], onDelete: Cascade)
+  concernId String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  excluded  Boolean             @default(false)
+  createdAt DateTime            @default(now())
+
+  @@id([concernId, userId])
+  @@index([userId])
+}
+
+/// One line of a concern's record. Added, never changed.
+model ConcernEntry {
+  id          String              @id @default(cuid())
+  concern     SafeguardingConcern @relation(fields: [concernId], references: [id], onDelete: Cascade)
+  concernId   String
+  kind        ConcernEntryKind
+  body        String
+  /// For a referral: who it went to.
+  referredTo  String?
+  authorEmail String
+  authorName  String
+  createdAt   DateTime            @default(now())
+
+  @@index([concernId, createdAt])
+}
+
+/// Who opened a concern, and when. Read by the leads, nobody else.
+model ConcernView {
+  id        String              @id @default(cuid())
+  concern   SafeguardingConcern @relation(fields: [concernId], references: [id], onDelete: Cascade)
+  concernId String
+  email     String
+  name      String
+  at        DateTime            @default(now())
+
+  @@index([concernId, at])
+}
+
+// ─── Pastoral care ──────────────────────────────────────────────────────────
+
+/// Why somebody is on the care list, in the words the care team sees. The
+/// reasons behind it are the pastoral leads' notes, never this.
+enum CareSituation {
+  HOSPITAL
+  HOUSEBOUND
+  CARE_HOME
+  BEREAVED
+  ILLNESS
+  OTHER
+}
+
+/// Somebody the church is looking after: who, where to find them, how often
+/// they're visited and by whom. One open case per person; a closed one stays
+/// until the retention rule for pastoral care, if any, takes it.
+model CareCase {
+  id String @id @default(cuid())
+
+  /// `Cascade`: removing a person removes what was written about them.
+  person   Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personId String
+
+  situation CareSituation
+  startedOn DateTime      @db.Date
+
+  /// "Ward 7, St Mary's. Visiting 2–4pm." Shown to the care team with the
+  /// household's address.
+  whereToVisit String?
+  /// What the lead wants every visitor to know — chosen, unlike the notes.
+  forVisitors  String?
+
+  visitEveryDays     Int  @default(14)
+  /// Null when they don't receive communion at home.
+  communionEveryDays Int?
+
+  /// The date of the death, for the bereaved: the one-month, six-month and
+  /// one-year reminders are counted from it.
+  bereavementOn DateTime? @db.Date
+
+  closedAt DateTime?
+
+  /// The due date the last visit reminder was sent for, claimed before
+  /// sending so a second run of the job sends nothing more.
+  remindedForDue DateTime? @db.Date
+  /// Bereavement reminders already sent: "month", "six-months", "year".
+  milestonesSent String[]  @default([])
+
+  openedByEmail String
+
+  visitors CareVisitor[]
+  visits   CareVisit[]
+  notes    CareNote[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([personId])
+  @@index([closedAt])
+}
+
+/// The visiting rota for one case, in turn order.
+model CareVisitor {
+  case     CareCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   String
+  position Int
+
+  @@id([caseId, userId])
+  @@index([userId])
+}
+
+/// A visit, as the visitor recorded it. The note is for the next visitor and
+/// the whole care team reads it.
+model CareVisit {
+  id     String   @id @default(cuid())
+  case   CareCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId String
+
+  /// `SetNull`: a visitor leaving the church doesn't unmake the visit.
+  visitor     User?    @relation(fields: [visitorId], references: [id], onDelete: SetNull)
+  visitorId   String?
+  visitorName String
+  visitedOn   DateTime @db.Date
+  communion   Boolean  @default(false)
+  note        String?
+
+  createdAt DateTime @default(now())
+
+  @@index([caseId, visitedOn])
+}
+
+/// The pastoral leads' notes: why somebody is on the list and what is
+/// happening. Only leads read them; a visitor can write one from a visit but
+/// never reads any. Added to, never changed.
+model CareNote {
+  id     String   @id @default(cuid())
+  case   CareCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId String
+
+  body        String
+  authorEmail String
+  authorName  String
+  /// Written by a visitor when recording a visit.
+  fromVisit   Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([caseId, createdAt])
+}
+
+// ─── Baptisms, weddings and funerals ────────────────────────────────────────
+
+enum OccasionKind {
+  BAPTISM
+  WEDDING
+  FUNERAL
+}
+
+/// Where a request has got to. DONE is the service having happened; the
+/// register entry is made from it.
+enum OccasionStatus {
+  ENQUIRY
+  BOOKED
+  DONE
+  DECLINED
+  WITHDRAWN
+}
+
+/// A request for a baptism, a wedding or a funeral, from the enquiry to the
+/// service. Never deleted: a declined or withdrawn one stays as a record that
+/// the church was asked.
+model Occasion {
+  id     String         @id @default(cuid())
+  kind   OccasionKind
+  status OccasionStatus @default(ENQUIRY)
+
+  /// Who asked. Most enquirers have no account, so the contact details are
+  /// the record; the link, when there is one, lets them follow it.
+  enquirer     User?   @relation("OccasionEnquirer", fields: [enquirerId], references: [id], onDelete: SetNull)
+  enquirerId   String?
+  contactName  String
+  contactEmail String
+  contactPhone String?
+
+  /// Who it's for: the child, the couple, the person who has died.
+  names          String
+  /// What they said about dates, in their words.
+  preferredDates String?
+  message        String?
+
+  startsAt   DateTime?
+  endsAt     DateTime?
+  minister   User?            @relation("OccasionMinister", fields: [ministerId], references: [id], onDelete: SetNull)
+  ministerId String?
+  /// "St Mary's", or "The crematorium, then the churchyard".
+  place      String?
+  /// The room it holds, through Rooms and resources, when it holds one.
+  booking    ResourceBooking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  bookingId  String?          @unique
+
+  /// For whoever arranges it; never shown to the enquirer.
+  notes        String?
+  closedReason String?
+
+  sessions      OccasionSession[]
+  fees          OccasionFee[]
+  registerEntry RegisterEntry?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, startsAt])
+  @@index([contactEmail])
+}
+
+/// A preparation session: a baptism visit, a marriage preparation evening, a
+/// visit to plan the funeral.
+model OccasionSession {
+  id         String   @id @default(cuid())
+  occasion   Occasion @relation(fields: [occasionId], references: [id], onDelete: Cascade)
+  occasionId String
+  title      String
+  startsAt   DateTime
+  done       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([occasionId, startsAt])
+}
+
+/// A fee for a service. Once paid it is a receipt in the accounts, under
+/// its fund; a paid fee can't be deleted, because the accounts mustn't change
+/// behind the treasurer's back.
+model OccasionFee {
+  id          String      @id @default(cuid())
+  occasion    Occasion    @relation(fields: [occasionId], references: [id], onDelete: Cascade)
+  occasionId  String
+  description String
+  /// Minor units, as everywhere money is kept.
+  amount      Int
+  fund        GivingFund? @relation(fields: [fundId], references: [id], onDelete: SetNull)
+  fundId      String?
+  paidOn      DateTime?   @db.Date
+  method      GiftSource?
+
+  recordedByEmail String
+  createdAt       DateTime @default(now())
+
+  @@index([paidOn])
+}
+
+/// One entry in the church's own register of baptisms, weddings or funerals.
+/// Numbered in order within each register and never changed afterwards: a
+/// correction is a note in the margin, as it is in the paper book.
+model RegisterEntry {
+  id     String       @id @default(cuid())
+  kind   OccasionKind
+  number Int
+
+  /// `SetNull`: the register outlives everything else.
+  occasion   Occasion? @relation(fields: [occasionId], references: [id], onDelete: SetNull)
+  occasionId String?   @unique
+
+  on        DateTime @db.Date
+  /// The child or adult baptised, the couple, the person who died.
+  name      String
+  /// The rest, which differs by register: see lib/occasions.ts.
+  details   Json
+  officiant String
+
+  recordedByEmail String
+  recordedByName  String
+  createdAt       DateTime @default(now())
+
+  notes RegisterNote[]
+
+  @@unique([kind, number])
+}
+
+/// A note in the margin of a register entry — a correction, or a later fact.
+model RegisterNote {
+  id        String        @id @default(cuid())
+  entry     RegisterEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  entryId   String
+  body      String
+  byEmail   String
+  byName    String
+  createdAt DateTime      @default(now())
+
+  @@index([entryId])
+}
+
+/// Where each register's numbering has got to, so a church moving from a
+/// paper book carries on from the number it had reached.
+model RegisterSettings {
+  kind           OccasionKind @id
+  nextNumber     Int          @default(1)
+  updatedByEmail String?
+  updatedAt      DateTime     @updatedAt
+}
+
+/// Hiring rooms out to outside groups: lib/hire.ts for the rules.
+enum HireStatus {
+  ENQUIRY
+  CONFIRMED
+  DECLINED
+  CANCELLED
+}
+
+/// A deposit is held, then returned — or kept, when something was broken or
+/// the hall was left in a state. Only a kept deposit is income.
+enum DepositState {
+  NONE
+  HELD
+  RETURNED
+  KEPT
+}
+
+/// What a room costs to hire. A room with no row isn't offered.
+model HireRoom {
+  resourceId String   @id
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  /// Pence an hour: the usual rate, and the one for charities and community groups.
+  hourlyRate    Int
+  communityRate Int
+  /// Pence, taken before and returned after.
+  deposit       Int     @default(0)
+  /// A line for the public page: "Seats 80, kitchen, step-free".
+  blurb         String?
+
+  updatedAt DateTime @updatedAt
+}
+
+/// An outside group that hires — kept so a regular hirer isn't typed in afresh each time.
+model Hirer {
+  id           String  @id @default(cuid())
+  name         String
+  contactName  String
+  contactEmail String
+  contactPhone String?
+  /// Charges the community rate.
+  community    Boolean @default(false)
+  notes        String?
+
+  hires Hire[]
+  keys  HireKey[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([contactEmail])
+}
+
+model Hire {
+  id     String     @id @default(cuid())
+  status HireStatus @default(ENQUIRY)
+
+  hirer   Hirer?  @relation(fields: [hirerId], references: [id], onDelete: SetNull)
+  hirerId String?
+
+  /// As they typed it on the form.
+  organisation    String
+  contactName     String
+  contactEmail    String
+  contactPhone    String?
+  claimsCommunity Boolean  @default(false)
+  purpose         String
+  expected        Int?
+  message         String?
+  /// When they ticked that they'd read the hire agreement.
+  agreedTermsAt   DateTime
+  /// The zone the times were asked in — the enquirer's own — for writing
+  /// them out in emails and on the invoice.
+  timeZone        String   @default("Europe/London")
+
+  /// Restrict: a room with hires — and the money on them — is closed, not deleted.
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  resourceId String
+
+  /// Pence an hour, once the church has decided; null until then.
+  rate    Int?
+  deposit Int  @default(0)
+
+  depositState     DepositState @default(NONE)
+  depositPaidOn    DateTime?    @db.Date
+  depositSettledOn DateTime?    @db.Date
+  depositNote      String?
+
+  /// Where the hire money goes in the accounts. Null is unrestricted, general.
+  fund   GivingFund? @relation(fields: [fundId], references: [id], onDelete: SetNull)
+  fundId String?
+
+  invoiceNumber Int?        @unique
+  invoiceAmount Int?
+  invoicedOn    DateTime?   @db.Date
+  paidOn        DateTime?   @db.Date
+  method        GiftSource?
+
+  closedReason String?
+  notes        String?
+
+  sessions HireSession[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([contactEmail, createdAt])
+}
+
+/// One stretch of time in the room. A regular hirer's term is several.
+model HireSession {
+  id     String @id @default(cuid())
+  hire   Hire   @relation(fields: [hireId], references: [id], onDelete: Cascade)
+  hireId String
+
+  startsAt DateTime
+  endsAt   DateTime
+
+  /// The room held through Rooms and resources, once confirmed.
+  booking   ResourceBooking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  bookingId String?          @unique
+
+  @@index([hireId, startsAt])
+}
+
+/// A key to the building, and who has it.
+model HireKey {
+  id         String    @id @default(cuid())
+  label      String    @unique
+  hirer      Hirer?    @relation(fields: [hirerId], references: [id], onDelete: SetNull)
+  hirerId    String?
+  /// Somebody who isn't a hirer: the caretaker, the Brownies' leader.
+  holderName String?
+  since      DateTime? @db.Date
+  notes      String?
+
+  updatedAt DateTime @updatedAt
+}
+
+model HireSettings {
+  id                String  @id @default("hire")
+  /// The hire agreement, as the public page shows it and the printed copy carries it.
+  agreement         String  @default("")
+  /// How to pay, printed on invoices: the account name, sort code, number.
+  paymentDetails    String?
+  nextInvoiceNumber Int     @default(1)
+
+  updatedAt DateTime @updatedAt
+}
+
+/// A youth trip or weekend away: a residential, a day at a theme park, a
+/// summer camp.
+///
+/// **The children's medical details are kept only as long as the trip needs
+/// them.** `wipeAfterDays` after the last day, a nightly sweep clears every
+/// sign-up's medical, dietary and emergency-contact fields, whatever the
+/// retention settings say. What stays is who went, that consent was given and
+/// what was paid — the record a church is asked for years later.
+model Trip {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  title       String
+  summary     String?
+  description String?
+
+  /// Calendar days — see lib/dates.ts.
+  startsOn DateTime @db.Date
+  endsOn   DateTime @db.Date
+  /// Where and when it leaves from and gets back, as the church would say it.
+  departs  String?
+  returns  String?
+  venue    String?
+  address  String?
+
+  /// Ages on the first day of the trip, both ends counting.
+  minAge    Int?
+  maxAge    Int?
+  /// How many children can go. Null for no limit.
+  places    Int?
+  /// The last day to sign up. Null for up to the day before.
+  closesOn  DateTime? @db.Date
+  /// Shown at /trips. A trip being planned isn't.
+  published Boolean   @default(false)
+
+  /// In minor units, per child. Zero for a free trip.
+  price  Int         @default(0)
+  /// Which fund the money goes into, in the accounts. Null for general funds.
+  fund   GivingFund? @relation(fields: [fundId], references: [id], onDelete: SetNull)
+  fundId String?
+
+  /// What a parent agrees to, copied onto each sign-up as it was agreed.
+  consentText String @default("")
+
+  /// Children per cleared adult: 8 means 1:8. Never fewer than two adults.
+  ratio          Int             @default(8)
+  /// What a leader must hold, on the last day of the trip, to be counted.
+  leadersRequire ClearanceKind[] @default([BACKGROUND_CHECK])
+  /// How long after the last day the medical details go.
+  wipeAfterDays  Int             @default(14)
+  /// When the sweep cleared them, so it is done once and the screen can say.
+  detailsWipedAt DateTime?
+
+  instalments TripInstalment[]
+  leaders     TripLeader[]
+  signups     TripSignup[]
+  payments    TripPayment[]
+  headcounts  TripHeadcount[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, startsOn])
+  @@index([endsOn])
+}
+
+/// One payment in a trip's plan: a deposit on booking, the rest by June. The
+/// amounts add up to the trip's price; a child on a reduced price pays the
+/// same plan scaled down.
+model TripInstalment {
+  id     String   @id @default(cuid())
+  trip   Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId String
+  dueOn  DateTime @db.Date
+  amount Int
+
+  @@index([tripId, dueOn])
+}
+
+/// An adult going on the trip. Counted towards the ratio only while their
+/// clearances hold on the trip's last day; only then do they see the
+/// children's details.
+model TripLeader {
+  id     String  @id @default(cuid())
+  trip   Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId String
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  /// A number to reach them on during the trip, for the emergency sheet.
+  phone  String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([tripId, userId])
+}
+
+enum TripPlaceStatus {
+  PLACE
+  WAITING
+  WITHDRAWN
+}
+
+/// A child signed up for a trip, by a parent with an account.
+model TripSignup {
+  id     String @id @default(cuid())
+  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId String
+
+  /// The parent. Their name and contact are copied in, so the emergency sheet
+  /// still reads if the account goes.
+  parent      User?   @relation(fields: [parentId], references: [id], onDelete: SetNull)
+  parentId    String?
+  parentName  String
+  parentEmail String
+  parentPhone String?
+
+  /// The child in the church's records, when picked from the household.
+  person      Person?   @relation(fields: [personId], references: [id], onDelete: SetNull)
+  personId    String?
+  childName   String
+  dateOfBirth DateTime? @db.Date
+
+  status    TripPlaceStatus @default(PLACE)
+  /// What this child pays, frozen at sign-up and lowered for a funded place.
+  amountDue Int
+
+  /// The details wiped after the trip (see Trip).
+  medical    String?
+  medication String?
+  allergies  String?
+  dietary    String?
+  doctor     String?
+  /// Up to two people to ring: [{ name, relation, phone }].
+  contacts   Json?
+
+  photoConsent Boolean  @default(false)
+  /// What they agreed to, the name they typed, and when.
+  consentText  String
+  consentBy    String
+  consentAt    DateTime
+
+  /// A leader's note — "collected early on Sunday by Gran".
+  note        String?
+  withdrawnAt DateTime?
+
+  payments TripPayment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tripId, status, createdAt])
+  @@index([parentId])
+}
+
+/// Money paid towards a place on a trip.
+///
+/// Kept like a ticket payment: `SetNull` on both links, with the trip and
+/// child copied in, because tidying away old sign-ups must never change what
+/// the accounts say came in.
+model TripPayment {
+  id       String      @id @default(cuid())
+  signup   TripSignup? @relation(fields: [signupId], references: [id], onDelete: SetNull)
+  signupId String?
+  trip     Trip?       @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  tripId   String?
+
+  tripTitle  String
+  childName  String
+  amount     Int
+  /// How much of it has gone back, and when it last did: a refund counts
+  /// against the year it was made in, not the year the money came.
+  refunded   Int        @default(0)
+  refundedOn DateTime?  @db.Date
+  method     GiftSource
+  /// A calendar day — see lib/dates.ts.
+  paidOn     DateTime   @db.Date
+  note       String?
+
+  /// For one paid online: the checkout's id, which makes the webhook
+  /// idempotent, and the payment's, which a refund names.
+  externalId      String? @unique
+  paymentRef      String? @unique
+  recordedByEmail String?
+
+  createdAt DateTime @default(now())
+
+  @@index([tripId])
+  @@index([signupId])
+  @@index([paidOn])
+}
+
+/// A headcount on the trip: leaving church, the service station, arriving.
+///
+/// Taken on a phone that may have no signal, so the phone makes the id and the
+/// server takes the same count once however many times it is sent.
+model TripHeadcount {
+  id           String   @id @default(cuid())
+  trip         Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId       String
+  clientId     String   @unique
+  label        String
+  takenAt      DateTime
+  takenByEmail String
+  /// The sign-ups counted present, and how many there should have been.
+  present      String[]
+  expected     Int
+  /// Who wasn't counted, by name, as it stood when it was taken: a child who
+  /// gets a place next week wasn't missing from last week's coach.
+  missing      String[]
+
+  createdAt DateTime @default(now())
+
+  @@index([tripId, takenAt])
 }

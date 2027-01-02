@@ -1,6 +1,7 @@
 import type { RetentionKind } from "@prisma/client";
 import { logAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
+import { MILESTONE_GRACE_DAYS } from "@/lib/pastoral";
 import { cutoffFor, periodLabel, RETENTION_KINDS } from "@/lib/retention";
 
 /**
@@ -70,6 +71,35 @@ function olderThan(kind: RetentionKind, cutoff: Date) {
         model: prisma.followUp,
         where: { status: { in: ["DONE" as const, "DISMISSED" as const] }, updatedAt: { lt: cutoff } },
       };
+    case "HIRE_ENQUIRIES":
+      // Sessions go with the hire (cascade); their room bookings were let go
+      // when it was declined or cancelled.
+      return {
+        model: prisma.hire,
+        where: {
+          status: { in: ["DECLINED" as const, "CANCELLED" as const] },
+          invoiceNumber: null,
+          depositState: { in: ["NONE" as const, "RETURNED" as const] },
+          updatedAt: { lt: cutoff },
+        },
+      };
+    case "TRIP_SIGNUPS":
+      // Counted from the trip's last day. Payments stay — they keep the trip
+      // and the child's name themselves, and they're in the accounts.
+      return { model: prisma.tripSignup, where: { trip: { endsOn: { lt: cutoff } } } };
+    case "PASTORAL_CARE": {
+      // Visits and notes go with their case (cascade). A bereavement is kept
+      // past its first anniversary, whatever the period, so the last
+      // reminder isn't deleted before it's sent.
+      const anniversaryPassed = new Date(Date.now() - (366 + MILESTONE_GRACE_DAYS + 1) * 86_400_000);
+      return {
+        model: prisma.careCase,
+        where: {
+          closedAt: { lt: cutoff },
+          OR: [{ bereavementOn: null }, { bereavementOn: { lt: anniversaryPassed } }],
+        },
+      };
+    }
   }
 }
 

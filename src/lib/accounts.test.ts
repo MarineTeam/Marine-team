@@ -8,6 +8,7 @@ import {
   toCsv,
   type FundInfo,
   type GiftIn,
+  type OtherReceiptIn,
   type PaymentOut,
   type TaxClaim,
   type TransferIn,
@@ -56,6 +57,7 @@ const run = (input: {
   payments?: PaymentOut[];
   transfers?: TransferIn[];
   claims?: TaxClaim[];
+  otherReceipts?: OtherReceiptIn[];
   from?: string;
   to?: string;
 }) =>
@@ -67,6 +69,7 @@ const run = (input: {
     payments: input.payments ?? [],
     transfers: input.transfers ?? [],
     claims: input.claims ?? [],
+    otherReceipts: input.otherReceipts,
   });
 
 const line = (lines: readonly AccountLine[], name: string) => lines.find((row) => row.name === name);
@@ -481,5 +484,36 @@ describe("what reconciling means", () => {
 
   it("refuses a total that does not match its own parts", () => {
     expect(columnsMatch({ restricted: 1, unrestricted: 1, total: 2 }, { restricted: 1, unrestricted: 1, total: 3 })).toBe(false);
+  });
+});
+
+describe("money in that isn't a gift", () => {
+  const fee = (over: Partial<OtherReceiptIn> = {}): OtherReceiptIn => ({
+    fundId: "general",
+    amount: 250_00,
+    receivedOn: "2026-06-19",
+    line: "Fees for baptisms, weddings and funerals",
+    ...over,
+  });
+
+  it("is a receipt on its own line, named for what it was", () => {
+    const accounts = run({ gifts: [{ fundId: "general", amount: 100_00, givenAt: "2026-03-01" }], otherReceipts: [fee(), fee({ amount: 50_00 })] });
+    expect(line(accounts.receipts, "Fees for baptisms, weddings and funerals")?.amounts).toEqual({ restricted: 0, unrestricted: 300_00, total: 300_00 });
+    expect(line(accounts.receipts, "General fund")?.amounts.total).toBe(100_00);
+    expect(accounts.totalReceipts.total).toBe(400_00);
+  });
+
+  it("goes in the column of its fund, and with no fund it's unrestricted", () => {
+    const accounts = run({ otherReceipts: [fee({ fundId: "building" }), fee({ fundId: null, line: "Hall hire", amount: 40_00 })] });
+    expect(line(accounts.receipts, "Fees for baptisms, weddings and funerals")?.amounts.restricted).toBe(250_00);
+    expect(line(accounts.receipts, "Hall hire")?.amounts.unrestricted).toBe(40_00);
+  });
+
+  it("counts by the day the money arrived, carries into the balances, and still reconciles", () => {
+    const accounts = run({ otherReceipts: [fee({ receivedOn: "2025-12-31" }), fee({ receivedOn: "2027-01-01" })] });
+    expect(accounts.totalReceipts.total).toBe(0);
+    expect(accounts.opening.unrestricted).toBe(250_00);
+    expect(accounts.closing.unrestricted).toBe(250_00);
+    expect(accounts.reconciles).toBe(true);
   });
 });

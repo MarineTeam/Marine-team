@@ -64,6 +64,65 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Ask the sermons.** A member asks a question at `/ask` and gets a short
+  answer drawn only from the church's own sermons, each point numbered and
+  linked to about the moment it was said, with the preacher's words shown
+  under the answer. The passages go to Claude as search results with
+  citations on; every citation is checked against the transcript, and an
+  answer that cites nothing that checks out isn't shown. Kept a week per
+  question, 10 fresh questions an hour per person and a daily ceiling
+  (`ASK_SERMONS_DAILY_LIMIT`). The model is `ASK_SERMONS_MODEL` (the default
+  is in `.env.example`), asked with the server-side refusal fallback. A
+  plugin, off until switched on; needs `ANTHROPIC_API_KEY` and Transcripts.
+- **Self check-in at the door.** Families check their children in on a
+  tablet by the door, by a family QR code from the app or a card, or by their
+  phone number, and a label printer prints a name label for each child and a
+  collection slip with the same code the desk and the calls screen use. A
+  child with a medical note gets a flag on their label, never the note. The
+  tablet is set up with a one-time code from admin and isn't anybody's
+  account; it can be signed out from there. Off until it is switched on.
+- **Youth trips and weekends away.** Parents sign children up at `/trips`
+  with consent, medical and dietary details and emergency contacts, and pay
+  in instalments — online where payments are set up. The medical details are
+  deleted automatically a fortnight after the trip. Organisers see leader
+  ratios worked out from safeguarding records on the trip's last day, run a
+  waiting list and funded places, and record payments into Receipts and
+  payments. Cleared leaders get a headcount register that works with no
+  signal and a printable emergency contact sheet. Off until it is switched
+  on.
+- **Hiring out the hall.** Outside groups see at `/hire` which rooms are
+  offered, what they cost — with a community rate — and when they're free,
+  without anybody's bookings being named, and send an enquiry, weekly if they
+  like. Confirming holds every date in Rooms and resources, or none if any
+  clashes. Invoices are numbered and go into Receipts and payments as Hall
+  hire once paid; deposits are taken, returned or kept. The hire agreement,
+  regular hirers and who holds each key are kept too, with a flag for a key
+  still out after a hirer's last booking. Off until it is switched on.
+- **Baptisms, weddings and funerals.** Anybody can ask at `/occasions`, with or
+  without an account, and follow their request there if signed in. Whoever
+  arranges them books the date and the minister — who can't be in two places
+  — holds the church through Rooms and resources, records preparation
+  sessions and fees, and enters the service in the church's register once it
+  has happened. Registers number on from a paper book, are never edited (a
+  correction is a note in the margin), print, download as a spreadsheet, and
+  produce certificates. Paid fees appear in Receipts and payments on their own
+  line, never as gifts. Off until it is switched on.
+- **Pastoral care list.** Who is in hospital, housebound, in a care home or
+  bereaved, at `/care`. Pastoral leads put people on the list and set a
+  visiting rota that takes turns; whoever's turn it is is reminded when a
+  visit comes due. Home communion is tracked, and after a death the leads and
+  the rota are reminded at a month, six months and a year. The care team
+  sees who, where and when; only the leads read the notes on why — a grant
+  admins don't get by being admins. Closed records can be given a retention
+  period. Off until it is switched on.
+- **Raising a concern.** Any member can tell the church's safeguarding leads
+  about a worry for a child or an adult at `/concern`. Only the leads named at
+  `/admin/concerns` can read it — not admins — and the reporter can leave a
+  lead off if it's about them. Leads are told at once with a notification
+  that says nothing on a lock screen, and reminded if nobody has opened it in
+  twelve hours. Each concern keeps what was written as it was written, an
+  add-only record of what was done, and who opened it. Closed concerns come
+  up for review rather than being deleted. Off until it is switched on.
 - **Courses.** Alpha, a membership class, marriage preparation: a course at
   `/courses` has sessions with dates, a place limit, and handouts only the
   people on it see. Visitors can see what's open. Leaders take a register at
@@ -274,6 +333,10 @@ All notable changes to this project are documented here. Format follows
 
 ### Fixed
 
+- **Search by meaning placed a sentence said more than once at the first time
+  it was said.** A refrain or a verse read twice linked to the wrong part of
+  the video. A moment now remembers where its passage was and takes the
+  nearest occurrence; searches kept from before still show as they did.
 - **Refunded gifts were never marked refunded.** The processor's refund names
   the payment, but a gift was filed only under its checkout, so every refund
   was acknowledged and none was matched — and refunded gifts went on counting

@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { GiftSource, GiftStatus } from "@prisma/client";
 import { toIsoDate, type IsoDate } from "@/lib/dates";
 import { isTicketSession } from "@/lib/tickets";
+import { isTripSession } from "@/lib/trips";
 
 /**
  * Giving — the rules, with no database and no payment processor near them.
@@ -257,7 +258,7 @@ export function readCheckout(event: unknown): IncomingGift | null {
 
   const session = outer.data?.object;
   if (typeof session !== "object" || session === null) return null;
-  if (isTicketSession(session)) return null;
+  if (isTicketSession(session) || isTripSession(session)) return null;
   const row = session as {
     id?: unknown;
     amount_total?: unknown;

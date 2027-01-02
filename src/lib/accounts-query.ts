@@ -1,5 +1,8 @@
 import { toIsoDate, type IsoDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { hireReceipts } from "@/lib/hire";
+import { tripReceipts } from "@/lib/trips";
+import { FEES_LINE } from "@/lib/occasions";
 import {
   financialYear,
   receiptsAndPayments,
@@ -28,7 +31,7 @@ export async function annualAccounts(
 ): Promise<ReceiptsAndPayments> {
   const span = financialYear(year, startMonth, startDay);
 
-  const [funds, gifts, expenses, transfers, claims] = await Promise.all([
+  const [funds, gifts, expenses, transfers, claims, fees, hires, tripPayments] = await Promise.all([
     prisma.givingFund.findMany({ select: { id: true, name: true, restricted: true } }),
     prisma.gift.findMany({
       where: { status: "SETTLED" },
@@ -52,6 +55,17 @@ export async function annualAccounts(
       // date to put it under, so there is nothing for the rules to weigh.
       where: { settledOn: { not: null } },
       select: { claimTotal: true, settledOn: true, gifts: { select: { fundId: true, amount: true } } },
+    }),
+    // Fees for baptisms, weddings and funerals: money in, but never a gift.
+    prisma.occasionFee.findMany({ where: { paidOn: { not: null } }, select: { fundId: true, amount: true, paidOn: true } }),
+    // Hall hire: paid invoices, and deposits kept. A deposit held or returned isn't income.
+    prisma.hire.findMany({
+      where: { OR: [{ paidOn: { not: null } }, { depositState: "KEPT" }] },
+      select: { fundId: true, invoiceAmount: true, paidOn: true, deposit: true, depositState: true, depositSettledOn: true },
+    }),
+    // Youth trips: each payment on the day it came, each refund on the day it went back.
+    prisma.tripPayment.findMany({
+      select: { amount: true, refunded: true, paidOn: true, refundedOn: true, trip: { select: { fundId: true } } },
     }),
   ]);
 
@@ -88,6 +102,11 @@ export async function annualAccounts(
         gifts: claim.gifts.map((gift) => ({ fundId: gift.fundId, amount: gift.amount })),
       }),
     ),
+    otherReceipts: [
+      ...fees.map((fee) => ({ fundId: fee.fundId, amount: fee.amount, receivedOn: toIsoDate(fee.paidOn!), line: FEES_LINE })),
+      ...hireReceipts(hires),
+      ...tripReceipts(tripPayments),
+    ],
   });
 }
 
@@ -99,12 +118,15 @@ export async function annualAccounts(
  * year anything was recorded, to the current one.
  */
 export async function yearsWithActivity(startMonth = 1, startDay = 1): Promise<number[]> {
-  const [firstGift, firstExpense] = await Promise.all([
+  const [firstGift, firstExpense, firstFee, firstHire, firstTrip] = await Promise.all([
     prisma.gift.findFirst({ orderBy: { givenAt: "asc" }, select: { givenAt: true } }),
     prisma.expense.findFirst({ orderBy: { incurredOn: "asc" }, select: { incurredOn: true } }),
+    prisma.occasionFee.findFirst({ where: { paidOn: { not: null } }, orderBy: { paidOn: "asc" }, select: { paidOn: true } }),
+    prisma.hire.findFirst({ where: { paidOn: { not: null } }, orderBy: { paidOn: "asc" }, select: { paidOn: true } }),
+    prisma.tripPayment.findFirst({ orderBy: { paidOn: "asc" }, select: { paidOn: true } }),
   ]);
 
-  const earliest = [firstGift?.givenAt, firstExpense?.incurredOn]
+  const earliest = [firstGift?.givenAt, firstExpense?.incurredOn, firstFee?.paidOn, firstHire?.paidOn, firstTrip?.paidOn]
     .filter((date): date is Date => date instanceof Date)
     .sort((a, b) => a.getTime() - b.getTime())[0];
 

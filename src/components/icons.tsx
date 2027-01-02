@@ -124,6 +124,17 @@ export function TicketIcon({ className }: IconProps) {
   );
 }
 
+export function QrIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <rect x="3.5" y="3.5" width="6" height="6" rx="1" />
+      <rect x="14.5" y="3.5" width="6" height="6" rx="1" />
+      <rect x="3.5" y="14.5" width="6" height="6" rx="1" />
+      <path d="M14.5 14.5h2.5v2.5M20.5 14.5v0M14.5 20.5h6v-3M17 17h0" />
+    </Icon>
+  );
+}
+
 export function CardIcon({ className }: IconProps) {
   return (
     <Icon className={className}>
@@ -169,6 +180,49 @@ export function CarIcon({ className }: IconProps) {
       <path d="M4 16.5h16M5 12h14" />
       <circle cx="8" cy="17.5" r="1.5" />
       <circle cx="16" cy="17.5" r="1.5" />
+    </Icon>
+  );
+}
+
+export function HeartIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.4 0 5.7 3.3 4.5 6.6-1.7 4.8-9.2 9.4-9.2 9.4z" />
+    </Icon>
+  );
+}
+
+/** A key: hiring the hall, and who holds the keys to it. */
+export function KeyIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M14.5 3.5a6 6 0 0 0-5.7 7.9L3.5 16.7V20.5h3.8v-2.2h2.2v-2.2h2.2l1.2-1.2a6 6 0 1 0 1.6-11.4zM16.5 9a1.5 1.5 0 1 1 0-.01z" />
+    </Icon>
+  );
+}
+
+/** A tent: trips and weekends away. */
+export function TentIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M3.5 21 14 3M20.5 21 10 3M15.5 21 12 15l-3.5 6M2 21h20" />
+    </Icon>
+  );
+}
+
+/** A candle: baptisms, weddings and funerals all light one. */
+export function CandleIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M9 21h6M10 21V10h4v11M12 10V8M12 8c-1.2-1-1.2-2.6 0-4.5 1.2 1.9 1.2 3.5 0 4.5z" />
+    </Icon>
+  );
+}
+
+export function FlagIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M5.5 21V4.5M5.5 4.5h11l-2.5 4 2.5 4h-11" />
     </Icon>
   );
 }

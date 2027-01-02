@@ -12,6 +12,7 @@ import {
   READING_SCALE_STEP,
 } from "./device-settings";
 import { NAV_TABS_SNAPSHOT_KEY } from "./nav-tabs";
+import { COUNTS_KEY, TRIPS_KEY } from "./offline-trips";
 import { hymnNumberOf } from "./toc-nav";
 
 /**
@@ -51,6 +52,10 @@ describe("the offline shell's copied constants", () => {
     expect(shell).toContain(`"${NAV_TABS_SNAPSHOT_KEY}"`);
     expect(shell).toContain('"marine-toc-v1:"');
     expect(shell).toContain(`"${DEVICE_SETTINGS_KEY}"`);
+    // A trip register, and the headcounts waiting to send: the shell reads
+    // and writes both, so a count taken here is one the app sends later.
+    expect(shell).toContain(`"${TRIPS_KEY}"`);
+    expect(shell).toContain(`"${COUNTS_KEY}"`);
   });
 
   // The other setting the shell writes: whose calendar it is showing. A

@@ -48,10 +48,12 @@ export async function meaningSearchAvailable(): Promise<boolean> {
 /** A kept answer's moments, or none if it isn't the shape this code writes. */
 function storedMoments(value: unknown): Moment[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(
-    (item): item is Moment =>
-      typeof item === "object" && item !== null && typeof item.videoId === "string" && typeof item.quote === "string",
-  );
+  return value
+    .filter(
+      (item): item is Moment =>
+        typeof item === "object" && item !== null && typeof item.videoId === "string" && typeof item.quote === "string",
+    )
+    .map((item) => ({ videoId: item.videoId, quote: item.quote, ...(typeof item.near === "number" ? { near: item.near } : {}) }));
 }
 
 /**
@@ -61,6 +63,15 @@ function storedMoments(value: unknown): Moment[] {
  * against today's transcript too.
  */
 async function present(moments: readonly Moment[]): Promise<MomentView[]> {
+  return (await momentViews(moments)).filter((view): view is MomentView => view !== null);
+}
+
+/**
+ * Each moment as a member would see it, or null where it can't be shown any
+ * more — in the same order, so a caller that numbered them can tell which
+ * went. Shared with asking the sermons (lib/sermon-answers-query.ts).
+ */
+export async function momentViews(moments: readonly Moment[]): Promise<(MomentView | null)[]> {
   if (moments.length === 0) return [];
   const videos = await prisma.video.findMany({
     where: { id: { in: [...new Set(moments.map((moment) => moment.videoId))] }, status: "READY", ...publishedNow() },
@@ -75,12 +86,14 @@ async function present(moments: readonly Moment[]): Promise<MomentView[]> {
     },
   });
   const byId = new Map(videos.map((video) => [video.id, video]));
-  const views: MomentView[] = [];
+  const views: (MomentView | null)[] = [];
   for (const moment of moments) {
     const video = byId.get(moment.videoId);
-    if (!video?.transcript) continue;
-    const position = positionOf(moment.quote, video.transcript);
-    if (position === null) continue;
+    const position = video?.transcript ? positionOf(moment.quote, video.transcript, moment.near) : null;
+    if (!video || position === null) {
+      views.push(null);
+      continue;
+    }
     const startSeconds = startSecondsFor(position, video.durationSeconds);
     views.push({
       slug: video.slug,
@@ -123,6 +136,32 @@ async function spend(userId: string) {
 }
 
 /**
+ * The newest published sermons whose transcripts use any of `terms`, by the
+ * trigram index, and their best passages. Shared with asking the sermons.
+ */
+export async function passagesFor(terms: readonly string[], max?: number) {
+  const sermons =
+    terms.length === 0
+      ? []
+      : await prisma.video.findMany({
+          where: {
+            ...publishedNow(),
+            status: "READY",
+            OR: terms.map((term) => ({ transcript: { contains: term, mode: "insensitive" as const } })),
+          },
+          select: { id: true, title: true, transcript: true, speaker: { select: { name: true } } },
+          orderBy: { createdAt: "desc" },
+          take: SERMONS_READ,
+        });
+  const candidates = pickCandidates(
+    sermons.map((sermon) => ({ id: sermon.id, transcript: sermon.transcript ?? "" })),
+    terms,
+    max ? { max } : undefined,
+  );
+  return { sermons, candidates };
+}
+
+/**
  * Moments in sermons that speak to `question`, for a signed-in member.
  *
  * A question asked in the last week is answered from what was kept. A new
@@ -145,23 +184,7 @@ export async function searchByMeaning(question: string, userId: string): Promise
 
   await spend(userId);
   const terms = termsFrom(question, await suggestTerms(config, question));
-  const sermons =
-    terms.length === 0
-      ? []
-      : await prisma.video.findMany({
-          where: {
-            ...publishedNow(),
-            status: "READY",
-            OR: terms.map((term) => ({ transcript: { contains: term, mode: "insensitive" as const } })),
-          },
-          select: { id: true, title: true, transcript: true },
-          orderBy: { createdAt: "desc" },
-          take: SERMONS_READ,
-        });
-  const candidates = pickCandidates(
-    sermons.map((sermon) => ({ id: sermon.id, transcript: sermon.transcript ?? "" })),
-    terms,
-  );
+  const { sermons, candidates } = await passagesFor(terms);
   const choices =
     candidates.length === 0
       ? []

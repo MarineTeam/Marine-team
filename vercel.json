@@ -63,12 +63,28 @@
       "schedule": "25 16 * * *"
     },
     {
+      "path": "/api/cron/concern-chase",
+      "schedule": "40 7 * * *"
+    },
+    {
+      "path": "/api/cron/concern-chase",
+      "schedule": "40 19 * * *"
+    },
+    {
+      "path": "/api/cron/pastoral-reminders",
+      "schedule": "10 8 * * *"
+    },
+    {
       "path": "/api/cron/next-steps",
       "schedule": "10 5 * * *"
     },
     {
       "path": "/api/cron/sermon-drafts",
       "schedule": "40 2 * * *"
+    },
+    {
+      "path": "/api/cron/trip-details",
+      "schedule": "50 4 * * *"
     }
   ]
 }

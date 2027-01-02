@@ -102,6 +102,30 @@ export const RETENTION_KINDS: readonly RetentionKindInfo[] = [
     minMonths: 1,
     suggestedMonths: 24,
   },
+  {
+    kind: "PASTORAL_CARE",
+    label: "Pastoral care",
+    covers:
+      "People taken off the care list, with their visits and the pastoral leads' notes — counted from when they were taken off. Somebody bereaved stays until the reminder a year after the death has gone.",
+    minMonths: 1,
+    suggestedMonths: 24,
+  },
+  {
+    kind: "HIRE_ENQUIRIES",
+    label: "Hall hire that came to nothing",
+    covers:
+      "Hire enquiries declined, and hires cancelled, with no invoice raised and no deposit still held or kept — counted from when they were last changed. Anything with money on it stays: it's in the accounts.",
+    minMonths: 1,
+    suggestedMonths: 12,
+  },
+  {
+    kind: "TRIP_SIGNUPS",
+    label: "Youth trip sign-ups",
+    covers:
+      "Who went on a trip, with the parent's consent and contact details — counted from the trip's last day. The medical details went long before, a fortnight or so after each trip. Payments stay: they're in the accounts.",
+    minMonths: 6,
+    suggestedMonths: 36,
+  },
 ];
 
 /**
@@ -124,6 +148,10 @@ export const NOT_COVERED: readonly { label: string; why: string }[] = [
   {
     label: "Safeguarding clearances",
     why: "They are the record that somebody's check was seen; that has to outlast the clearance itself.",
+  },
+  {
+    label: "The registers of baptisms, weddings and funerals",
+    why: "They are the church's permanent record, like the paper books they replace. Enquiries and their fees stay too: the fees are in the accounts.",
   },
   {
     label: "The membership roll",
