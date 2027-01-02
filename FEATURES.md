@@ -2049,6 +2049,63 @@ Who has been checked, at `/admin/safeguarding`.
   schedules a service is told yes or no; they are not shown the register behind
   it.
 
+## Raising a concern (`/concern`)
+
+A way for anybody to tell the safeguarding lead about a worry (the **Raising a
+concern** plugin, off until switched on). In most churches this is a paper
+form in a drawer, and the volunteer who heard something at the crèche door on
+Sunday doesn't know where the drawer is.
+
+- **Only named leads read a concern.** Whoever manages people names the
+  safeguarding leads and deputies at `/admin/concerns`, by the email they sign
+  in with. Being an admin isn't enough, and no permission grants it: admins
+  can't read concerns, and nothing on that page reads one. Every change to the
+  list is told to everybody who was a lead before or is one after, with who
+  made it, and goes in the audit log — so nobody can quietly add themselves.
+- **The form.** Who they're worried about (a child, an adult, not sure, and a
+  name if they know it); whether somebody may be in danger now, which tells
+  them to call the emergency services first; whether somebody who works or
+  volunteers with the church may have caused harm; what they saw or heard, in
+  the words used, with a line asking them not to investigate or promise
+  secrecy; when, where, who else knows, and how to reach them.
+- **The reporter can leave a lead off.** Every lead is ticked; if the worry is
+  about one of them, the reporter unticks them, and that lead can never be
+  shared in. An optional contact outside the church — the denomination's
+  safeguarding adviser, say — is shown on the form for the times the right
+  person isn't one of the church's own. With no leads named, the form isn't
+  shown; the outside contact is.
+- **Leads are told at once, and nothing leaks.** The notification goes to
+  every device whatever their digest setting, and says only "A safeguarding
+  concern has been raised" — nothing that means anything on a lock screen. A
+  concern nobody has opened after twelve hours is chased twice a day.
+- **A record that is added to, never changed.** `/safeguarding` lists what a
+  lead can read, unread first. Each concern shows what was written, exactly as
+  written, then its record: notes, actions, who was spoken to, referrals
+  (with who it went to) and decisions, each with who and when. To correct an
+  entry, add another. Status changes and sharing are recorded the same way.
+- **Who opened it.** Every opening is recorded on the concern, for the other
+  leads to see — and kept there rather than in the audit log, because the
+  audit log is read by admins, and "somebody opened SC-2027-004" is already
+  more than they should know.
+- **The reporter hears that it was read, and no more.** `/concern` lists what
+  they've raised, with "Sent. It hasn't been opened yet." or "A safeguarding
+  lead has read this.", what they wrote, and a box to add to it. The leads are
+  told when they do. Nothing of the leads' record is shown to them.
+- **When the leads change.** A concern stays with the leads it went to. If
+  none of them is a lead any more, it passes to whoever is, so a record never
+  becomes unreadable because people moved on. A lead can share a concern with
+  another lead, never one the reporter left off.
+- **Nothing is deleted on its own.** Closing a concern needs a date it comes
+  up for review, suggested from who it's about: 25 years for a child, 6 for an
+  adult, at least 10 for an allegation against a worker — a starting point,
+  with a note to follow the denomination's guidance. On that date it's marked
+  for review, and a lead keeps it longer or deletes it with its record; the
+  deletion, as the reference and nothing more, is the one thing about a
+  concern that goes in the audit log.
+- **Their own data.** A member's download lists the references and dates of
+  concerns they raised; a copy of the record is asked for from a lead, who can
+  weigh what in it belongs to other people.
+
 ## Text replies
 
 Somewhere for an answer to land, at `/admin/sms`.
@@ -2935,7 +2992,7 @@ link.
 
 ## Scheduled jobs
 
-All seventeen share one `CRON_SECRET` bearer-token guard, and in production an
+All eighteen share one `CRON_SECRET` bearer-token guard, and in production an
 unset secret makes them answer 503 rather than run unguarded. Times are the
 ones in `vercel.json`.
 
@@ -2992,6 +3049,9 @@ ones in `vercel.json`.
 - `/api/cron/signup-reminders` (16:10): reminds everybody with a place on a
   sign-up sheet or meal train tomorrow. Each place is marked before anything
   is sent, so a second run sends nothing more.
+- `/api/cron/concern-chase` (07:40 and 19:40): reminds the safeguarding leads
+  about any concern nobody has opened in twelve hours. Each concern is claimed
+  before anything is sent, so a second run sends nothing more.
 - `/api/cron/course-reminders` (16:25): tells everybody on a course about
   tomorrow's session. Each session is claimed before anything is sent, so a
   second run sends nothing more.

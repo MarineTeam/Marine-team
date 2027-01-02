@@ -64,6 +64,14 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Raising a concern.** Any member can tell the church's safeguarding leads
+  about a worry for a child or an adult at `/concern`. Only the leads named at
+  `/admin/concerns` can read it — not admins — and the reporter can leave a
+  lead off if it's about them. Leads are told at once with a notification
+  that says nothing on a lock screen, and reminded if nobody has opened it in
+  twelve hours. Each concern keeps what was written as it was written, an
+  add-only record of what was done, and who opened it. Closed concerns come
+  up for review rather than being deleted. Off until it is switched on.
 - **Courses.** Alpha, a membership class, marriage preparation: a course at
   `/courses` has sessions with dates, a place limit, and handouts only the
   people on it see. Visitors can see what's open. Leaders take a register at

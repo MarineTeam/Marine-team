@@ -6,6 +6,7 @@ import { getUnreadNotificationCount } from "@/lib/inbox";
 import { messagesFor } from "@/lib/i18n";
 import { currentLocale } from "@/lib/i18n/locale";
 import { getPluginStates } from "@/lib/plugins";
+import { isLead } from "@/lib/concerns-query";
 import { isStaff } from "@/lib/permissions";
 import { getDisplayName } from "@/lib/profile";
 
@@ -33,6 +34,7 @@ export type NavIcon =
   | "ballot"
   | "car"
   | "cap"
+  | "flag"
   | "folder"
   | "playlist"
   | "book"
@@ -99,9 +101,10 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   // *not* translated: they are content an admin typed, not chrome.
   const t = messagesFor(locale).nav;
 
-  const [staff, unreadCount] = await Promise.all([
+  const [staff, unreadCount, lead] = await Promise.all([
     user ? isStaff(user) : Promise.resolve(false),
     user ? getUnreadNotificationCount(user.id) : Promise.resolve(0),
+    user && plugins["safeguarding-concerns"] ? isLead(user.id) : Promise.resolve(false),
   ]);
 
   const browse: NavItem[] = [
@@ -130,6 +133,8 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   // Public: the people a course like Alpha most wants are the ones not yet signed in.
   if (plugins.courses) browse.push({ href: "/courses", label: t.courses, icon: "cap" });
   if (plugins.groups) browse.push({ href: "/groups", label: t.groups, icon: "people" });
+  // Signed in only, and last: easy to find for the one person a year who needs it.
+  if (plugins["safeguarding-concerns"] && user) browse.push({ href: "/concern", label: t.raiseConcern, icon: "flag" });
 
   const library: NavItem[] = categories.map((category) => ({
     href: `/categories/${category.slug}`,
@@ -169,9 +174,11 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   const sections: NavSection[] = [{ label: null, items: browse }];
   if (library.length > 0) sections.push({ label: t.library, items: library });
   if (mine.length > 0) sections.push({ label: t.yourLibrary, items: mine });
-  if (staff) {
-    sections.push({ label: null, items: [{ href: "/admin", label: t.admin, icon: "shield" }] });
-  }
+  const own: NavItem[] = [];
+  // Only for the named leads, who may not be staff at all.
+  if (lead) own.push({ href: "/safeguarding", label: t.safeguardingConcerns, icon: "flag" });
+  if (staff) own.push({ href: "/admin", label: t.admin, icon: "shield" });
+  if (own.length > 0) sections.push({ label: null, items: own });
 
   // The tab strip is the installed app's only navigation, so it leads with
   // what someone opens the app to do and ends at the account area — where the

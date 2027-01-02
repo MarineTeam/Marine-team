@@ -398,6 +398,11 @@ quietly.
     adult who needs care rides only with a driver whose safeguarding
     clearance is current. Starts switched off. See FEATURES.md → Lifts to
     church.
+  - **Raising a concern** (`/concern`; leads named at `/admin/concerns` under
+    `manage_people`, and read concerns at `/safeguarding`): any member tells
+    the safeguarding leads about a worry; only the named leads can read it —
+    not admins — and each concern keeps an add-only record. Starts switched
+    off. See FEATURES.md → Raising a concern.
   - **Courses** (`/courses`, run at `/admin/courses` under `run_courses`):
     sessions with dates and materials for the people on them, sign-up with a
     place limit, a register each session, and who finished; finishing can
@@ -864,6 +869,16 @@ quietly.
   `checkedOutAt` and the session's `closedAt`, so releasing or closing needs
   no extra write. The parent's page re-checks that the viewer is an active
   adult of the child's household on every request.
+- **A safeguarding concern is read through one function** (`lib/concerns.ts`
+  for the rules, `lib/concerns-query.ts` for the database). Every read and
+  write of a concern goes through `readable`, which answers 404 unless the
+  user is in `SafeguardingLead` now and `mayRead` says yes: not excluded on
+  `ConcernAccess`, and either a recipient or — when no recipient is still a
+  lead — any lead. `role: ADMIN` is never consulted. Opening is recorded in
+  `ConcernView`, not the read audit, and raising, reading and adding to a
+  concern write nothing to `AuditLog`; naming or removing a lead and deleting
+  a concern after review do. References are numbered under
+  `pg_advisory_xact_lock`. `ConcernEntry` rows are only ever inserted.
 - **A course never writes the roll by itself** (`lib/courses.ts` for the
   rules, `lib/courses-query.ts` for the database). Attendance only suggests
   who has finished; `CourseEnrolment.finishedAt` is set by a leader.
@@ -1342,6 +1357,9 @@ a different minute so two never share a run. Among them:
 - `/api/cron/signup-reminders`, 16:10 UTC. Reminds everybody with a place
   on a sign-up slot dated tomorrow. Does nothing with the plugin off; safe to
   run twice.
+- `/api/cron/concern-chase`, 07:40 and 19:40 UTC. Reminds the safeguarding
+  leads about concerns nobody has opened in twelve hours. Does nothing with
+  the plugin off; safe to run twice.
 - `/api/cron/course-reminders`, 16:25 UTC. Reminds everybody on a course
   about tomorrow's session. Does nothing with the plugin off; safe to run
   twice.

@@ -173,6 +173,14 @@ export function CarIcon({ className }: IconProps) {
   );
 }
 
+export function FlagIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M5.5 21V4.5M5.5 4.5h11l-2.5 4 2.5 4h-11" />
+    </Icon>
+  );
+}
+
 export function CapIcon({ className }: IconProps) {
   return (
     <Icon className={className}>

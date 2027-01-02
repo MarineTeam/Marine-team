@@ -171,6 +171,8 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // whoever keeps them, gifts for whoever keeps the money.
       { href: "/admin/import", label: "Import", visible: (a) => a.canManagePeople || a.canManageGiving },
       { href: "/admin/follow-ups", label: "Follow-ups", visible: (a) => a.canManagePeople },
+      // Who reads safeguarding concerns — naming them, never reading them.
+      { href: "/admin/concerns", label: "Safeguarding leads", visible: (a) => a.canManagePeople },
       // Same gate as the family records: who has been checked is kept by the
       // same person who keeps the household list, and by nobody else. In
       // particular not by whoever keeps the rota, who is told only yes or no.

@@ -35,6 +35,8 @@ export const en = {
     meetings: "Members' meetings",
     lifts: "Lifts to church",
     courses: "Courses",
+    raiseConcern: "Raise a concern",
+    safeguardingConcerns: "Safeguarding concerns",
     live: "Live",
     services: "Services",
     events: "Events",

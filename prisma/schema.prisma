@@ -120,6 +120,9 @@ enum ShareVisibility {
 // ADMIN on first login so there's always a way in.
 model User {
   id                    String                @id @default(cuid())
+  safeguardingLead      SafeguardingLead?
+  concernsRaised        SafeguardingConcern[]
+  concernAccess         ConcernAccess[]
   courseEnrolments      CourseEnrolment[]
   liftOffer             LiftOffer?
   liftRequest           LiftRequest?
@@ -3684,6 +3687,11 @@ model SafeguardingSettings {
   /// How many days ahead an expiry starts being chased.
   warnDays Int @default(60)
 
+  /// Who to go to outside the church — the denomination's safeguarding
+  /// adviser, say, with a number. Shown on the page for raising a concern,
+  /// for the times the right person to tell is not one of the church's own.
+  concernsOutsideContact String?
+
   updatedAt DateTime @updatedAt
 }
 
@@ -5283,4 +5291,139 @@ model CourseAttendance {
 
   @@id([sessionId, enrolmentId])
   @@index([enrolmentId])
+}
+
+/// Somebody who reads safeguarding concerns. Named one by one by whoever
+/// manages people, and the only route to a concern: not the admin role, not
+/// any grant. Every change is told to every lead, so nobody can quietly make
+/// themselves one.
+model SafeguardingLead {
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String   @id
+  /// A deputy reads the same concerns; the word is for the person raising one.
+  deputy       Boolean  @default(false)
+  addedByEmail String
+  createdAt    DateTime @default(now())
+}
+
+enum ConcernAbout {
+  CHILD
+  ADULT
+  UNSURE
+}
+
+enum ConcernStatus {
+  OPEN
+  /// Passed to somebody outside the church: social care, the police, the
+  /// denomination's safeguarding team.
+  REFERRED
+  /// Nothing to pass on now, but worth watching.
+  MONITORING
+  CLOSED
+}
+
+enum ConcernEntryKind {
+  NOTE
+  ACTION
+  CONTACT
+  REFERRAL
+  DECISION
+  /// More from the person who raised it.
+  REPORTER
+  /// Written by the app: a status change, sharing, a new keep-until date.
+  SYSTEM
+}
+
+/// A worry about a child or an adult, raised by a member for the
+/// safeguarding leads.
+///
+/// **Nothing here goes in the audit log** except a lead being named or removed
+/// and a concern being deleted after review: the audit log is read by whoever
+/// has `view_audit_log`, and "Nia raised SC-2027-004" is exactly what must not
+/// reach them. Who opened a concern is kept in `ConcernView`, read by leads.
+model SafeguardingConcern {
+  id        String @id @default(cuid())
+  /// SC-2027-004: what it is called in a phone call to social care.
+  reference String @unique
+
+  reporter        User?   @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  reporterId      String?
+  /// As it was when raised, because an account can be deleted and the record can't.
+  reporterName    String
+  /// How a lead can reach them, if they'd rather not be rung at home.
+  reporterContact String?
+
+  about           ConcernAbout
+  /// Who it's about, as the reporter wrote it. Free text: the person may not
+  /// be in the app, and the reporter may not know their surname.
+  subjectName     String?
+  /// About somebody who works or volunteers with the church. Changes who a
+  /// lead must tell, and for how long the record is kept.
+  aboutWorker     Boolean      @default(false)
+  immediateDanger Boolean      @default(false)
+  happenedOn      DateTime?    @db.Date
+  place           String?
+  /// What was seen or heard, in the reporter's words. Never edited: a
+  /// correction or an addition is an entry.
+  account         String
+  othersAware     String?
+
+  status         ConcernStatus @default(OPEN)
+  /// The first time a lead who can read it opened it. What the reporter is told.
+  acknowledgedAt DateTime?
+  closedAt       DateTime?
+  /// When a closed concern comes up for review. Nothing is deleted on its own.
+  keepUntil      DateTime?     @db.Date
+  lastChasedAt   DateTime?
+
+  entries   ConcernEntry[]
+  access    ConcernAccess[]
+  views     ConcernView[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([status])
+  @@index([reporterId])
+}
+
+/// Which leads a concern went to, and which the reporter left off — because
+/// it was about them. A lead left off can never be shared in.
+model ConcernAccess {
+  concern   SafeguardingConcern @relation(fields: [concernId], references: [id], onDelete: Cascade)
+  concernId String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  excluded  Boolean             @default(false)
+  createdAt DateTime            @default(now())
+
+  @@id([concernId, userId])
+  @@index([userId])
+}
+
+/// One line of a concern's record. Added, never changed.
+model ConcernEntry {
+  id          String              @id @default(cuid())
+  concern     SafeguardingConcern @relation(fields: [concernId], references: [id], onDelete: Cascade)
+  concernId   String
+  kind        ConcernEntryKind
+  body        String
+  /// For a referral: who it went to.
+  referredTo  String?
+  authorEmail String
+  authorName  String
+  createdAt   DateTime            @default(now())
+
+  @@index([concernId, createdAt])
+}
+
+/// Who opened a concern, and when. Read by the leads, nobody else.
+model ConcernView {
+  id        String              @id @default(cuid())
+  concern   SafeguardingConcern @relation(fields: [concernId], references: [id], onDelete: Cascade)
+  concernId String
+  email     String
+  name      String
+  at        DateTime            @default(now())
+
+  @@index([concernId, at])
 }

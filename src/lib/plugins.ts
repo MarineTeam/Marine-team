@@ -116,6 +116,14 @@ export const PLUGIN_META = [
     description: "Notice to everybody on the membership roll, the agenda and papers, apologies and proxies, the quorum, secret ballots alongside hands in the room, results and minutes.",
     defaultEnabled: false,
   },
+  // Off until switched on, and useless until somebody has been named to
+  // receive concerns at /admin/concerns.
+  {
+    slug: "safeguarding-concerns",
+    name: "Raising a concern",
+    description: "Any member can raise a worry about a child or an adult with the safeguarding leads the church names. Only those leads can read it — not admins — and each concern keeps its own record of what was done.",
+    defaultEnabled: false,
+  },
   // Off until somebody switches it on: a church with no courses shouldn't
   // have an empty page in everybody's menu.
   {

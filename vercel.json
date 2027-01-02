@@ -63,6 +63,14 @@
       "schedule": "25 16 * * *"
     },
     {
+      "path": "/api/cron/concern-chase",
+      "schedule": "40 7 * * *"
+    },
+    {
+      "path": "/api/cron/concern-chase",
+      "schedule": "40 19 * * *"
+    },
+    {
       "path": "/api/cron/next-steps",
       "schedule": "10 5 * * *"
     },

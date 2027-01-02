@@ -30,6 +30,8 @@ export const es: Messages = {
     meetings: "Asambleas de miembros",
     lifts: "Transporte a la iglesia",
     courses: "Cursos",
+    raiseConcern: "Comunicar una preocupación",
+    safeguardingConcerns: "Preocupaciones de protección",
     readingPlans: "Planes de lectura",
     live: "En directo",
     services: "Cultos",

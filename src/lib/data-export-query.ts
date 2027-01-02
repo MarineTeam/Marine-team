@@ -2,6 +2,7 @@ import type { User } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { meetingsExport } from "@/lib/meetings-query";
 import { coursesExport } from "@/lib/courses-query";
+import { concernsExport } from "@/lib/concerns-query";
 import { liftsExport } from "@/lib/lifts-query";
 import { nextStepsExport } from "@/lib/next-steps-query";
 import { standingIn, canSeeAddress } from "@/lib/groups";
@@ -673,6 +674,13 @@ export async function buildExport(user: User, at = new Date()) {
 
     /** Courses they signed up to: when, whether they left or finished, and the register for each session. */
     courses: await coursesExport(userId),
+
+    /**
+     * Safeguarding concerns they raised: the reference and when, not the
+     * record, which holds other people's information. A copy is asked for
+     * from a safeguarding lead, who can weigh it.
+     */
+    concernsRaised: await concernsExport(userId),
 
     /** Places they took on sign-up sheets and meal trains. */
     signups: signupEntries.map((row) => ({
