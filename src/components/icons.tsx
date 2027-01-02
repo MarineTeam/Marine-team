@@ -190,6 +190,15 @@ export function KeyIcon({ className }: IconProps) {
   );
 }
 
+/** A tent: trips and weekends away. */
+export function TentIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M3.5 21 14 3M20.5 21 10 3M15.5 21 12 15l-3.5 6M2 21h20" />
+    </Icon>
+  );
+}
+
 /** A candle: baptisms, weddings and funerals all light one. */
 export function CandleIcon({ className }: IconProps) {
   return (

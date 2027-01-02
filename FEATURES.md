@@ -31,6 +31,8 @@ wall it never asked for.
 | `/care` | the pastoral care list, for the care team only |
 | `/occasions` | asking for a baptism, a wedding or a funeral, and following the request |
 | `/hire` | hiring a room: prices, when it's free (without whose bookings), and asking |
+| `/trips` | youth trips and weekends away: signing a child up with consent and medical details, and paying in instalments |
+| `/trips/lead/[id]` | a trip's register for its leaders: headcounts that work with no signal, each child's details, and the emergency sheet |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
 | `/tv` | the same library, for a remote control |
@@ -58,6 +60,7 @@ wall it never asked for.
 | `/admin/concerns` | naming the safeguarding leads, and who to contact outside the church |
 | `/admin/occasions` | baptisms, weddings and funerals: enquiries, booking, preparation, fees, and the registers with certificates |
 | `/admin/hire` | hiring out the hall: enquiries, confirming, invoices and deposits, rooms and prices, the agreement, regular hirers and keys |
+| `/admin/trips` | youth trips: setting them up, leaders and ratios from safeguarding records, sign-ups, the waiting list, funded places and payments |
 | `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
 | `/admin/feedback` | problems and ideas people have sent, and answering them |
 | `/admin/video-feeds` | importing from YouTube or Vimeo |
@@ -1845,6 +1848,68 @@ What is booked and when, at `/admin/resources`.
 - A refusal names what it clashed with and when, because "the hall is booked" is
   not a useful message.
 
+## Youth trips and weekends away (`/trips`)
+
+Residentials, days out and summer camps, from the sign-up form to the coach
+home (the **Youth trips and weekends away** plugin, off until switched on).
+Whoever organises them holds *Run youth trips*; the leaders going on a trip
+don't need it.
+
+- **Signing up** is for a parent or carer with an account, because consent
+  needs somebody to give it. They pick a child from their household — name,
+  birthday and any medical note come with them — or type one in; give
+  medical conditions, medication, allergies, dietary needs and the doctor,
+  up to two people to ring, their own number for the trip, and whether
+  photos may be used. They tick that they agree to the trip's consent text
+  and type their name. The text is copied onto the sign-up as it stood, so
+  changing it later doesn't change what anybody agreed to.
+- **Ages** are taken on the first day of the trip, which is what a venue's
+  rules mean; a child outside the range is told their age on that day.
+- **Places** go first come, first served, under a lock, so the last place
+  goes to one child. After that, sign-ups go on a waiting list. When a
+  parent withdraws a child, the organisers are told who's next; giving the
+  place is their decision, and the parent can be told.
+- **Payment in instalments.** The organiser splits the price into up to
+  twelve payments with dates, adding up to the price exactly; with no plan,
+  it's due on signing up. Each parent sees what's paid, what's due now and
+  what's next. Money is applied to the earliest payments first, so paying
+  ahead clears the next one. A **funded place** at a lower price pays the
+  same plan scaled down, the last payment taking the pennies. The page says
+  plainly that nobody misses out for money.
+- **Paying online**, where payments are set up, opens a card checkout for
+  any amount up to what's owed; the payment is recorded from the processor's
+  webhook, once, and never as a gift. Cash, cheques and transfers are
+  recorded by the organiser. Refunds — at the processor or by hand — are
+  kept with their date. See Receipts and payments.
+- **Leaders and ratios.** Leaders are added by email. One counts only if
+  their safeguarding records hold on the trip's **last day** — a check that
+  runs out on the Wednesday of a week away doesn't cover the week — against
+  the kinds the trip requires (a criminal-records check by default). The
+  trip says how many children it has, how many cleared leaders that needs
+  (one per the chosen ratio, never fewer than two), and how many it's
+  short. A leader who isn't counted is told why, in the trip's words.
+- **Only cleared leaders see the children.** The register and the emergency
+  sheet are open to the organisers and to leaders whose records cover the
+  trip; a leader whose check has lapsed sees the trip but not the children.
+- **The register works with no signal.** A leader can keep it on their
+  phone; it then opens from the offline screen too. They tick each child
+  present, say where ("Leaving", "The services", "Lights out"), and save;
+  the count says who's missing. Counts wait on the phone until there's
+  signal, and each carries an id made on the phone, so one sent twice is
+  kept once. Each count keeps who was missing at the time.
+- **The emergency sheet** prints each child with their allergies, medical
+  details and who to ring, with the leaders' numbers and the venue — the
+  paper copy for when every phone is flat. It says to shred it afterwards.
+- **The details are deleted after the trip.** A fortnight after the last day
+  by default (set per trip), a nightly job clears every child's medical,
+  dietary and contact details, whatever the retention settings say. Who went,
+  their consent and the money stay. A copy kept on a leader's phone removes
+  itself the same day.
+- **Retention**: the sign-ups themselves can be given a period, counted
+  from the trip's last day. Payments stay: they're in the accounts.
+- **Their own data**: a parent's export includes their sign-ups, with the
+  consent they gave and what they paid.
+
 ## Hiring out the hall (`/hire`)
 
 Letting rooms to outside groups — the yoga class, the Brownies, a child's
@@ -2407,11 +2472,12 @@ How long each kind of personal record is kept — because data protection law
 expects personal data not to be kept longer than it's needed, and until now
 the app kept everything for ever.
 
-- **Twelve kinds**: prayer requests, form responses, event sign-ups, small
+- **Thirteen kinds**: prayer requests, form responses, event sign-ups, small
   group messages, live chat, text messages, who announcements went to,
   members' inboxes, dealt-with Tell us reports, finished follow-ups, people
-  taken off the pastoral care list, and hall hire enquiries that came to
-  nothing. Each says in a sentence exactly
+  taken off the pastoral care list, hall hire enquiries that came to nothing,
+  and youth trip sign-ups. (A trip's medical details don't wait for this:
+  they go a fortnight or so after each trip, whatever is set here.) Each says in a sentence exactly
   what it deletes and from when it counts.
 - **Nothing goes until somebody decides.** Every kind starts at "keep". While
   it is, the screen says what the suggested period would delete, so the
@@ -3420,6 +3486,10 @@ which is the whole difficulty of the thing.
 
 Also:
 
+- **Youth trips are a receipt on their own line.** Each payment towards a
+  trip counts on the day it came, in the column of the trip's fund, and each
+  refund comes off on the day it went back — so a refund in January doesn't
+  rewrite the year before.
 - **Hall hire is a receipt on its own line.** A hire invoice marked paid counts
   on the day it was paid, as Hall hire, in the column of the fund chosen for
   the hire. A deposit is not income while it's held, and not when it's

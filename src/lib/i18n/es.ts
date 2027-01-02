@@ -35,6 +35,7 @@ export const es: Messages = {
     careList: "Cuidado pastoral",
     occasions: "Bautizos, bodas, funerales",
     hire: "Alquilar salas",
+    trips: "Excursiones",
     readingPlans: "Planes de lectura",
     live: "En directo",
     services: "Cultos",

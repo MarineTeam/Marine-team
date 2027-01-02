@@ -118,6 +118,14 @@ export const RETENTION_KINDS: readonly RetentionKindInfo[] = [
     minMonths: 1,
     suggestedMonths: 12,
   },
+  {
+    kind: "TRIP_SIGNUPS",
+    label: "Youth trip sign-ups",
+    covers:
+      "Who went on a trip, with the parent's consent and contact details — counted from the trip's last day. The medical details went long before, a fortnight or so after each trip. Payments stay: they're in the accounts.",
+    minMonths: 6,
+    suggestedMonths: 36,
+  },
 ];
 
 /**

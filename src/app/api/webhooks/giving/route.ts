@@ -7,6 +7,8 @@ import { readCheckout, readRefund, webhookIsAuthentic } from "@/lib/giving";
 import { markRefunded, recordIncoming } from "@/lib/giving-query";
 import { isTicketSession, readChargeRefund, readTicketCheckout, readTicketExpiry } from "@/lib/tickets";
 import { checkoutClosed, markTicketRefunded, recordTicketPayment } from "@/lib/tickets-query";
+import { isTripSession, readTripCheckout } from "@/lib/trips";
+import { markTripRefunded, recordTripPayment } from "@/lib/trips-query";
 
 /**
  * What the payment processor tells us happened.
@@ -36,11 +38,12 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
   try {
-    const [giving, tickets] = await Promise.all([
+    const [giving, tickets, trips] = await Promise.all([
       isPluginEnabled("giving"),
       isPluginEnabled("paid-events"),
+      isPluginEnabled("trips"),
     ]);
-    if (!giving && !tickets) {
+    if (!giving && !tickets && !trips) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
@@ -63,6 +66,23 @@ export async function POST(request: NextRequest) {
       event = JSON.parse(body);
     } catch {
       return NextResponse.json({ error: "Bad body" }, { status: 400 });
+    }
+
+    // A payment towards a youth trip: recorded whatever the switch says now,
+    // as tickets are, because the money arrived.
+    const tripPayment = readTripCheckout(event);
+    if (tripPayment) {
+      const outcome = await recordTripPayment(tripPayment);
+      if (outcome.recorded && outcome.parentId && outcome.trip) {
+        await notifySubscribers(
+          { title: `Payment received: ${outcome.trip.title}`, body: "Thank you — it's on the trip's page.", url: `/trips/${outcome.trip.slug}` },
+          [outcome.parentId],
+        );
+      }
+      return NextResponse.json({ ok: true, recorded: outcome.recorded });
+    }
+    if (isTripSession((event as { data?: { object?: unknown } } | null)?.data?.object)) {
+      return NextResponse.json({ ok: true, ignored: true });
     }
 
     const ticket = readTicketCheckout(event);
@@ -96,6 +116,9 @@ export async function POST(request: NextRequest) {
     const charge = readChargeRefund(event);
     if (charge) {
       if (await markTicketRefunded(charge.references, charge.refunded)) {
+        return NextResponse.json({ ok: true, refunded: true });
+      }
+      if (await markTripRefunded(charge.references, charge.refunded)) {
         return NextResponse.json({ ok: true, refunded: true });
       }
       let matched = false;

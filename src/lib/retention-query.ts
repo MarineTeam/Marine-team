@@ -83,6 +83,10 @@ function olderThan(kind: RetentionKind, cutoff: Date) {
           updatedAt: { lt: cutoff },
         },
       };
+    case "TRIP_SIGNUPS":
+      // Counted from the trip's last day. Payments stay — they keep the trip
+      // and the child's name themselves, and they're in the accounts.
+      return { model: prisma.tripSignup, where: { trip: { endsOn: { lt: cutoff } } } };
     case "PASTORAL_CARE": {
       // Visits and notes go with their case (cascade). A bereavement is kept
       // past its first anniversary, whatever the period, so the last

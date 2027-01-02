@@ -40,6 +40,7 @@ export const en = {
     careList: "Care list",
     occasions: "Baptisms, weddings, funerals",
     hire: "Hire our rooms",
+    trips: "Trips away",
     live: "Live",
     services: "Services",
     events: "Events",

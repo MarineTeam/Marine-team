@@ -64,6 +64,15 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Youth trips and weekends away.** Parents sign children up at `/trips`
+  with consent, medical and dietary details and emergency contacts, and pay
+  in instalments — online where payments are set up. The medical details are
+  deleted automatically a fortnight after the trip. Organisers see leader
+  ratios worked out from safeguarding records on the trip's last day, run a
+  waiting list and funded places, and record payments into Receipts and
+  payments. Cleared leaders get a headcount register that works with no
+  signal and a printable emergency contact sheet. Off until it is switched
+  on.
 - **Hiring out the hall.** Outside groups see at `/hire` which rooms are
   offered, what they cost — with a community rate — and when they're free,
   without anybody's bookings being named, and send an enquiry, weekly if they

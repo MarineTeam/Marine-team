@@ -411,6 +411,13 @@ quietly.
     church's registers — numbered, never edited, with margin notes and
     certificates. Starts switched off. See FEATURES.md → Baptisms, weddings
     and funerals.
+  - **Youth trips and weekends away** (`/trips`, organised at `/admin/trips`
+    under `run_trips`): sign-up with parental consent and medical details
+    that are deleted after the trip, payment in instalments with funded
+    places, leader ratios worked out from safeguarding records on the trip's
+    last day, a headcount register that works with no signal, and a
+    printable emergency sheet. Starts switched off. See FEATURES.md → Youth
+    trips and weekends away.
   - **Hiring out the hall** (`/hire`, managed at `/admin/hire` under
     `manage_hire`): a public page of rooms, prices and when they're free —
     without whose bookings — and an enquiry form; confirming holds every date
@@ -909,6 +916,17 @@ quietly.
   transaction under an advisory lock on the minister's id. Paid `OccasionFee`
   rows reach the accounts through `receiptsAndPayments`' `otherReceipts`, a
   line of their own per fund column — never a `Gift`.
+- **A youth trip's medical details have a fixed life** (`lib/trips.ts` for
+  the rules, `lib/trips-query.ts` for the database). `/api/cron/trip-details`
+  clears `TripSignup`'s medical, dietary and `contacts` fields once
+  `wipeDay(trip)` comes, and stamps `Trip.detailsWipedAt` so it happens
+  once; it isn't a retention setting. Leaders are judged with `mayServe` on
+  `clearanceDay(trip)` — the last day, until it's past. The offline register
+  is `lib/offline-trips.ts`: two localStorage keys, read by the React page
+  and by `public/offline.html` alike, with headcounts carrying a client-made
+  `clientId` so `saveHeadcount` is idempotent. Online payments share the
+  payments webhook: `metadata.kind = "trip"` checkouts are read by
+  `readTripCheckout` before gifts, and `readCheckout` skips them.
 - **A hire holds its dates all or none** (`lib/hire.ts` for the rules,
   `lib/hire-query.ts` for the database). An enquiry's `HireSession` rows hold
   nothing; confirming calls `book()` for each, and if any refuses, cancels the

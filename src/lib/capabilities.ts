@@ -49,6 +49,14 @@ export const CAPABILITIES = [
     label: "Hire out rooms",
     hint: "Answer hire enquiries, set prices, confirm bookings, take deposits, raise invoices and keep track of the keys",
   },
+  // Whoever organises the youth trips. It carries children's medical
+  // details and their parents' payments, so it is site-wide only; the
+  // leaders going on a trip see its register without it, once cleared.
+  {
+    key: "run_trips",
+    label: "Run youth trips",
+    hint: "Set up trips and weekends away, see every sign-up with its medical details and payments, choose the leaders and take the money",
+  },
   // Pastoral care is two grants, not one, because the care team and the
   // minister need different things: a visitor needs to know who, where and
   // when; only the leads need to know why. And the lead grant is the one
@@ -102,6 +110,7 @@ export const SITE_WIDE_ONLY_CAPABILITIES: CapabilityKey[] = [
   "run_courses",
   "arrange_occasions",
   "manage_hire",
+  "run_trips",
   "pastoral_visiting",
   "lead_pastoral_care",
   "manage_people",

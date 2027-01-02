@@ -124,6 +124,14 @@ export const PLUGIN_META = [
     description: "Any member can raise a worry about a child or an adult with the safeguarding leads the church names. Only those leads can read it — not admins — and each concern keeps its own record of what was done.",
     defaultEnabled: false,
   },
+  // Off until switched on: a church without youth trips shouldn't have a
+  // page inviting sign-ups.
+  {
+    slug: "trips",
+    name: "Youth trips and weekends away",
+    description: "Sign-up for trips with parental consent and medical details that are deleted after the trip, payment in instalments, leader ratios worked out from safeguarding checks, a headcount that works with no signal, and an emergency contact sheet.",
+    defaultEnabled: false,
+  },
   // Off until switched on, and it needs Rooms and resources: that's where
   // the rooms are, and what stops a hire landing on top of choir practice.
   {

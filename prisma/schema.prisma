@@ -200,6 +200,8 @@ model User {
   serviceAssignments    ServiceAssignment[]
   coveredForAssignments ServiceAssignment[]    @relation("AssignmentCoveredFor")
   clearances            VolunteerClearance[]
+  tripSignups           TripSignup[]
+  tripsLed              TripLeader[]
   clearancesVerified    VolunteerClearance[]   @relation("ClearanceVerifiedBy")
   expenseClaims         Expense[]              @relation("ExpenseClaimant")
   expensesApproved      Expense[]              @relation("ExpenseApprover")
@@ -2082,6 +2084,7 @@ model Person {
   pledges             Pledge[]
   membership          MembershipEvent[]
   careCases           CareCase[]
+  tripSignups         TripSignup[]
   meetingAttendance   MeetingAttendance[]
   proxiesGiven        MeetingProxy[]        @relation("ProxyGrantor")
   proxiesHeld         MeetingProxy[]        @relation("ProxyHolder")
@@ -3322,6 +3325,7 @@ model GivingFund {
   transfersOut FundTransfer[]   @relation("TransferFrom")
   occasionFees OccasionFee[]
   hires        Hire[]
+  trips        Trip[]
   transfersIn  FundTransfer[]   @relation("TransferTo")
   holdings     Holding[]
 
@@ -4476,6 +4480,7 @@ enum RetentionKind {
   FOLLOW_UPS
   PASTORAL_CARE
   HIRE_ENQUIRIES
+  TRIP_SIGNUPS
 }
 
 /// How long one kind of record is kept. No row, or no months, is "keep":
@@ -5858,4 +5863,218 @@ model HireSettings {
   nextInvoiceNumber Int     @default(1)
 
   updatedAt DateTime @updatedAt
+}
+
+/// A youth trip or weekend away: a residential, a day at a theme park, a
+/// summer camp.
+///
+/// **The children's medical details are kept only as long as the trip needs
+/// them.** `wipeAfterDays` after the last day, a nightly sweep clears every
+/// sign-up's medical, dietary and emergency-contact fields, whatever the
+/// retention settings say. What stays is who went, that consent was given and
+/// what was paid — the record a church is asked for years later.
+model Trip {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  title       String
+  summary     String?
+  description String?
+
+  /// Calendar days — see lib/dates.ts.
+  startsOn DateTime @db.Date
+  endsOn   DateTime @db.Date
+  /// Where and when it leaves from and gets back, as the church would say it.
+  departs  String?
+  returns  String?
+  venue    String?
+  address  String?
+
+  /// Ages on the first day of the trip, both ends counting.
+  minAge    Int?
+  maxAge    Int?
+  /// How many children can go. Null for no limit.
+  places    Int?
+  /// The last day to sign up. Null for up to the day before.
+  closesOn  DateTime? @db.Date
+  /// Shown at /trips. A trip being planned isn't.
+  published Boolean   @default(false)
+
+  /// In minor units, per child. Zero for a free trip.
+  price  Int         @default(0)
+  /// Which fund the money goes into, in the accounts. Null for general funds.
+  fund   GivingFund? @relation(fields: [fundId], references: [id], onDelete: SetNull)
+  fundId String?
+
+  /// What a parent agrees to, copied onto each sign-up as it was agreed.
+  consentText String @default("")
+
+  /// Children per cleared adult: 8 means 1:8. Never fewer than two adults.
+  ratio          Int             @default(8)
+  /// What a leader must hold, on the last day of the trip, to be counted.
+  leadersRequire ClearanceKind[] @default([BACKGROUND_CHECK])
+  /// How long after the last day the medical details go.
+  wipeAfterDays  Int             @default(14)
+  /// When the sweep cleared them, so it is done once and the screen can say.
+  detailsWipedAt DateTime?
+
+  instalments TripInstalment[]
+  leaders     TripLeader[]
+  signups     TripSignup[]
+  payments    TripPayment[]
+  headcounts  TripHeadcount[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, startsOn])
+  @@index([endsOn])
+}
+
+/// One payment in a trip's plan: a deposit on booking, the rest by June. The
+/// amounts add up to the trip's price; a child on a reduced price pays the
+/// same plan scaled down.
+model TripInstalment {
+  id     String   @id @default(cuid())
+  trip   Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId String
+  dueOn  DateTime @db.Date
+  amount Int
+
+  @@index([tripId, dueOn])
+}
+
+/// An adult going on the trip. Counted towards the ratio only while their
+/// clearances hold on the trip's last day; only then do they see the
+/// children's details.
+model TripLeader {
+  id     String  @id @default(cuid())
+  trip   Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId String
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  /// A number to reach them on during the trip, for the emergency sheet.
+  phone  String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([tripId, userId])
+}
+
+enum TripPlaceStatus {
+  PLACE
+  WAITING
+  WITHDRAWN
+}
+
+/// A child signed up for a trip, by a parent with an account.
+model TripSignup {
+  id     String @id @default(cuid())
+  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId String
+
+  /// The parent. Their name and contact are copied in, so the emergency sheet
+  /// still reads if the account goes.
+  parent      User?   @relation(fields: [parentId], references: [id], onDelete: SetNull)
+  parentId    String?
+  parentName  String
+  parentEmail String
+  parentPhone String?
+
+  /// The child in the church's records, when picked from the household.
+  person      Person?   @relation(fields: [personId], references: [id], onDelete: SetNull)
+  personId    String?
+  childName   String
+  dateOfBirth DateTime? @db.Date
+
+  status    TripPlaceStatus @default(PLACE)
+  /// What this child pays, frozen at sign-up and lowered for a funded place.
+  amountDue Int
+
+  /// The details wiped after the trip (see Trip).
+  medical    String?
+  medication String?
+  allergies  String?
+  dietary    String?
+  doctor     String?
+  /// Up to two people to ring: [{ name, relation, phone }].
+  contacts   Json?
+
+  photoConsent Boolean  @default(false)
+  /// What they agreed to, the name they typed, and when.
+  consentText  String
+  consentBy    String
+  consentAt    DateTime
+
+  /// A leader's note — "collected early on Sunday by Gran".
+  note        String?
+  withdrawnAt DateTime?
+
+  payments TripPayment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tripId, status, createdAt])
+  @@index([parentId])
+}
+
+/// Money paid towards a place on a trip.
+///
+/// Kept like a ticket payment: `SetNull` on both links, with the trip and
+/// child copied in, because tidying away old sign-ups must never change what
+/// the accounts say came in.
+model TripPayment {
+  id       String      @id @default(cuid())
+  signup   TripSignup? @relation(fields: [signupId], references: [id], onDelete: SetNull)
+  signupId String?
+  trip     Trip?       @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  tripId   String?
+
+  tripTitle  String
+  childName  String
+  amount     Int
+  /// How much of it has gone back, and when it last did: a refund counts
+  /// against the year it was made in, not the year the money came.
+  refunded   Int        @default(0)
+  refundedOn DateTime?  @db.Date
+  method     GiftSource
+  /// A calendar day — see lib/dates.ts.
+  paidOn     DateTime   @db.Date
+  note       String?
+
+  /// For one paid online: the checkout's id, which makes the webhook
+  /// idempotent, and the payment's, which a refund names.
+  externalId      String? @unique
+  paymentRef      String? @unique
+  recordedByEmail String?
+
+  createdAt DateTime @default(now())
+
+  @@index([tripId])
+  @@index([signupId])
+  @@index([paidOn])
+}
+
+/// A headcount on the trip: leaving church, the service station, arriving.
+///
+/// Taken on a phone that may have no signal, so the phone makes the id and the
+/// server takes the same count once however many times it is sent.
+model TripHeadcount {
+  id           String   @id @default(cuid())
+  trip         Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId       String
+  clientId     String   @unique
+  label        String
+  takenAt      DateTime
+  takenByEmail String
+  /// The sign-ups counted present, and how many there should have been.
+  present      String[]
+  expected     Int
+  /// Who wasn't counted, by name, as it stood when it was taken: a child who
+  /// gets a place next week wasn't missing from last week's coach.
+  missing      String[]
+
+  createdAt DateTime @default(now())
+
+  @@index([tripId, takenAt])
 }
