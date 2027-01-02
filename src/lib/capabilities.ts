@@ -33,6 +33,14 @@ export const CAPABILITIES = [
   // roll isn't the same decision as running the meeting that votes on things.
   { key: "run_meetings", label: "Run members' meetings", hint: "Call members' meetings, send the notice, keep the register, and open and close votes" },
   { key: "run_courses", label: "Run courses", hint: "Set up courses at /courses, take the register at each session, and mark who finished" },
+  // The vicar's or the parish administrator's job, often neither the
+  // treasurer's nor the diary keeper's: it carries names, dates of birth and
+  // fees, and the registers are the church's permanent record.
+  {
+    key: "arrange_occasions",
+    label: "Arrange baptisms, weddings and funerals",
+    hint: "Answer enquiries, book the date, the minister and the church, record preparation and fees, and keep the registers",
+  },
   // Pastoral care is two grants, not one, because the care team and the
   // minister need different things: a visitor needs to know who, where and
   // when; only the leads need to know why. And the lead grant is the one
@@ -84,6 +92,7 @@ export const SITE_WIDE_ONLY_CAPABILITIES: CapabilityKey[] = [
   "manage_signups",
   "run_meetings",
   "run_courses",
+  "arrange_occasions",
   "pastoral_visiting",
   "lead_pastoral_care",
   "manage_people",

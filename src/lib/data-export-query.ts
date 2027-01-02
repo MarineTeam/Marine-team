@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { meetingsExport } from "@/lib/meetings-query";
 import { coursesExport } from "@/lib/courses-query";
 import { concernsExport } from "@/lib/concerns-query";
+import { occasionsExport } from "@/lib/occasions-query";
 import { pastoralExport } from "@/lib/pastoral-query";
 import { liftsExport } from "@/lib/lifts-query";
 import { nextStepsExport } from "@/lib/next-steps-query";
@@ -689,6 +690,8 @@ export async function buildExport(user: User, at = new Date()) {
      * minister, who can weigh what in it is about somebody else.
      */
     pastoralCare: await pastoralExport(userId),
+    // What they asked the church for. Not the arranger's notes, and not the registers: those are the church's record.
+    baptismsWeddingsFunerals: await occasionsExport(userId),
 
     /** Places they took on sign-up sheets and meal trains. */
     signups: signupEntries.map((row) => ({

@@ -181,6 +181,15 @@ export function HeartIcon({ className }: IconProps) {
   );
 }
 
+/** A candle: baptisms, weddings and funerals all light one. */
+export function CandleIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M9 21h6M10 21V10h4v11M12 10V8M12 8c-1.2-1-1.2-2.6 0-4.5 1.2 1.9 1.2 3.5 0 4.5z" />
+    </Icon>
+  );
+}
+
 export function FlagIcon({ className }: IconProps) {
   return (
     <Icon className={className}>

@@ -134,6 +134,10 @@ export const NOT_COVERED: readonly { label: string; why: string }[] = [
     why: "They are the record that somebody's check was seen; that has to outlast the clearance itself.",
   },
   {
+    label: "The registers of baptisms, weddings and funerals",
+    why: "They are the church's permanent record, like the paper books they replace. Enquiries and their fees stay too: the fees are in the accounts.",
+  },
+  {
     label: "The membership roll",
     why: "Its whole purpose is to say who was a member on any past date.",
   },

@@ -37,6 +37,7 @@ export type NavIcon =
   | "cap"
   | "flag"
   | "heart"
+  | "candle"
   | "folder"
   | "playlist"
   | "book"
@@ -136,6 +137,8 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   // Public: the people a course like Alpha most wants are the ones not yet signed in.
   if (plugins.courses) browse.push({ href: "/courses", label: t.courses, icon: "cap" });
   if (plugins.groups) browse.push({ href: "/groups", label: t.groups, icon: "people" });
+  // Public: most people asking for a wedding or a funeral have no account.
+  if (plugins.occasions) browse.push({ href: "/occasions", label: t.occasions, icon: "candle" });
   // Signed in only, and last: easy to find for the one person a year who needs it.
   if (plugins["safeguarding-concerns"] && user) browse.push({ href: "/concern", label: t.raiseConcern, icon: "flag" });
 

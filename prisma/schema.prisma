@@ -125,6 +125,8 @@ model User {
   concernAccess         ConcernAccess[]
   careRota              CareVisitor[]
   careVisits            CareVisit[]
+  occasionsEnquired     Occasion[]            @relation("OccasionEnquirer")
+  occasionsMinistered   Occasion[]            @relation("OccasionMinister")
   courseEnrolments      CourseEnrolment[]
   liftOffer             LiftOffer?
   liftRequest           LiftRequest?
@@ -3318,6 +3320,7 @@ model GivingFund {
   campaigns    GivingCampaign[]
   expenses     Expense[]
   transfersOut FundTransfer[]   @relation("TransferFrom")
+  occasionFees OccasionFee[]
   transfersIn  FundTransfer[]   @relation("TransferTo")
   holdings     Holding[]
 
@@ -3538,6 +3541,9 @@ model ResourceBooking {
   /// frees the hall, which is the only sensible reading of deleting it.
   event   Event?  @relation(fields: [eventId], references: [id], onDelete: Cascade)
   eventId String?
+
+  /// The baptism, wedding or funeral it is for, when it is for one.
+  occasion Occasion?
 
   /// What it is for, when it isn't an event — "PAT testing", "deep clean".
   title String
@@ -5542,4 +5548,154 @@ model CareNote {
   createdAt DateTime @default(now())
 
   @@index([caseId, createdAt])
+}
+
+// ─── Baptisms, weddings and funerals ────────────────────────────────────────
+
+enum OccasionKind {
+  BAPTISM
+  WEDDING
+  FUNERAL
+}
+
+/// Where a request has got to. DONE is the service having happened; the
+/// register entry is made from it.
+enum OccasionStatus {
+  ENQUIRY
+  BOOKED
+  DONE
+  DECLINED
+  WITHDRAWN
+}
+
+/// A request for a baptism, a wedding or a funeral, from the enquiry to the
+/// service. Never deleted: a declined or withdrawn one stays as a record that
+/// the church was asked.
+model Occasion {
+  id     String         @id @default(cuid())
+  kind   OccasionKind
+  status OccasionStatus @default(ENQUIRY)
+
+  /// Who asked. Most enquirers have no account, so the contact details are
+  /// the record; the link, when there is one, lets them follow it.
+  enquirer     User?   @relation("OccasionEnquirer", fields: [enquirerId], references: [id], onDelete: SetNull)
+  enquirerId   String?
+  contactName  String
+  contactEmail String
+  contactPhone String?
+
+  /// Who it's for: the child, the couple, the person who has died.
+  names          String
+  /// What they said about dates, in their words.
+  preferredDates String?
+  message        String?
+
+  startsAt   DateTime?
+  endsAt     DateTime?
+  minister   User?            @relation("OccasionMinister", fields: [ministerId], references: [id], onDelete: SetNull)
+  ministerId String?
+  /// "St Mary's", or "The crematorium, then the churchyard".
+  place      String?
+  /// The room it holds, through Rooms and resources, when it holds one.
+  booking    ResourceBooking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  bookingId  String?          @unique
+
+  /// For whoever arranges it; never shown to the enquirer.
+  notes        String?
+  closedReason String?
+
+  sessions      OccasionSession[]
+  fees          OccasionFee[]
+  registerEntry RegisterEntry?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, startsAt])
+  @@index([contactEmail])
+}
+
+/// A preparation session: a baptism visit, a marriage preparation evening, a
+/// visit to plan the funeral.
+model OccasionSession {
+  id         String   @id @default(cuid())
+  occasion   Occasion @relation(fields: [occasionId], references: [id], onDelete: Cascade)
+  occasionId String
+  title      String
+  startsAt   DateTime
+  done       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([occasionId, startsAt])
+}
+
+/// A fee for a service. Once paid it is a receipt in the accounts, under
+/// its fund; a paid fee can't be deleted, because the accounts mustn't change
+/// behind the treasurer's back.
+model OccasionFee {
+  id          String      @id @default(cuid())
+  occasion    Occasion    @relation(fields: [occasionId], references: [id], onDelete: Cascade)
+  occasionId  String
+  description String
+  /// Minor units, as everywhere money is kept.
+  amount      Int
+  fund        GivingFund? @relation(fields: [fundId], references: [id], onDelete: SetNull)
+  fundId      String?
+  paidOn      DateTime?   @db.Date
+  method      GiftSource?
+
+  recordedByEmail String
+  createdAt       DateTime @default(now())
+
+  @@index([paidOn])
+}
+
+/// One entry in the church's own register of baptisms, weddings or funerals.
+/// Numbered in order within each register and never changed afterwards: a
+/// correction is a note in the margin, as it is in the paper book.
+model RegisterEntry {
+  id     String       @id @default(cuid())
+  kind   OccasionKind
+  number Int
+
+  /// `SetNull`: the register outlives everything else.
+  occasion   Occasion? @relation(fields: [occasionId], references: [id], onDelete: SetNull)
+  occasionId String?   @unique
+
+  on        DateTime @db.Date
+  /// The child or adult baptised, the couple, the person who died.
+  name      String
+  /// The rest, which differs by register: see lib/occasions.ts.
+  details   Json
+  officiant String
+
+  recordedByEmail String
+  recordedByName  String
+  createdAt       DateTime @default(now())
+
+  notes RegisterNote[]
+
+  @@unique([kind, number])
+}
+
+/// A note in the margin of a register entry — a correction, or a later fact.
+model RegisterNote {
+  id        String        @id @default(cuid())
+  entry     RegisterEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  entryId   String
+  body      String
+  byEmail   String
+  byName    String
+  createdAt DateTime      @default(now())
+
+  @@index([entryId])
+}
+
+/// Where each register's numbering has got to, so a church moving from a
+/// paper book carries on from the number it had reached.
+model RegisterSettings {
+  kind           OccasionKind @id
+  nextNumber     Int          @default(1)
+  updatedByEmail String?
+  updatedAt      DateTime     @updatedAt
 }

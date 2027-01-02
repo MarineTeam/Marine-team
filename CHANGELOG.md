@@ -64,6 +64,15 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Baptisms, weddings and funerals.** Anybody can ask at `/occasions`, with or
+  without an account, and follow their request there if signed in. Whoever
+  arranges them books the date and the minister — who can't be in two places
+  — holds the church through Rooms and resources, records preparation
+  sessions and fees, and enters the service in the church's register once it
+  has happened. Registers number on from a paper book, are never edited (a
+  correction is a note in the margin), print, download as a spreadsheet, and
+  produce certificates. Paid fees appear in Receipts and payments on their own
+  line, never as gifts. Off until it is switched on.
 - **Pastoral care list.** Who is in hospital, housebound, in a care home or
   bereaved, at `/care`. Pastoral leads put people on the list and set a
   visiting rota that takes turns; whoever's turn it is is reminded when a

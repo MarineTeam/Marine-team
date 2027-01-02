@@ -404,6 +404,13 @@ quietly.
     visit is due and a month, six months and a year after a death. The care
     team sees who and where; only pastoral leads read why. Starts switched
     off. See FEATURES.md → Pastoral care.
+  - **Baptisms, weddings and funerals** (`/occasions`, arranged at
+    `/admin/occasions` under `arrange_occasions`): a public enquiry form, then
+    the date, the minister and a room held through Rooms and resources,
+    preparation sessions, fees that go into Receipts and payments, and the
+    church's registers — numbered, never edited, with margin notes and
+    certificates. Starts switched off. See FEATURES.md → Baptisms, weddings
+    and funerals.
   - **Raising a concern** (`/concern`; leads named at `/admin/concerns` under
     `manage_people`, and read concerns at `/safeguarding`): any member tells
     the safeguarding leads about a worry; only the named leads can read it —
@@ -885,6 +892,17 @@ quietly.
   is comes from the rota order and the last visit, not stored; the daily job
   claims `remindedForDue` and `milestonesSent` before it notifies. Opening,
   changing and closing a case are audited by id only.
+- **Register entries are numbered under a lock and never updated**
+  (`lib/occasions.ts` for the rules, `lib/occasions-query.ts` for the
+  database). `makeEntry` takes `pg_advisory_xact_lock` for the register's kind,
+  then numbers from the larger of `RegisterSettings.nextNumber` and the highest
+  number used plus one; `@@unique([kind, number])` backs it up. Nothing updates
+  a `RegisterEntry` — corrections are `RegisterNote` rows. A room is held with
+  `book()` from `resources-query` before the occasion is saved (and put back if
+  the save fails); the minister clash check runs again inside the save's
+  transaction under an advisory lock on the minister's id. Paid `OccasionFee`
+  rows reach the accounts through `receiptsAndPayments`' `otherReceipts`, a
+  line of their own per fund column — never a `Gift`.
 - **A safeguarding concern is read through one function** (`lib/concerns.ts`
   for the rules, `lib/concerns-query.ts` for the database). Every read and
   write of a concern goes through `readable`, which answers 404 unless the

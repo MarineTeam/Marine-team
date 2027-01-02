@@ -29,6 +29,7 @@ wall it never asked for.
 | `/concern` | telling the safeguarding leads about a worry |
 | `/safeguarding` | the concerns raised, for the safeguarding leads only |
 | `/care` | the pastoral care list, for the care team only |
+| `/occasions` | asking for a baptism, a wedding or a funeral, and following the request |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
 | `/tv` | the same library, for a remote control |
@@ -54,6 +55,7 @@ wall it never asked for.
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/retention` | how long each kind of personal record is kept |
 | `/admin/concerns` | naming the safeguarding leads, and who to contact outside the church |
+| `/admin/occasions` | baptisms, weddings and funerals: enquiries, booking, preparation, fees, and the registers with certificates |
 | `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
 | `/admin/feedback` | problems and ideas people have sent, and answering them |
 | `/admin/video-feeds` | importing from YouTube or Vimeo |
@@ -2108,6 +2110,64 @@ the one nobody noticed.
   list and lists the visits they made — not what anybody wrote, which is
   asked for from the minister.
 
+## Baptisms, weddings and funerals (`/occasions`)
+
+From the first enquiry to the entry in the church's register (the **Baptisms,
+weddings and funerals** plugin, off until switched on). Most of the people
+asking have never been to church and have no account, and a funeral is
+usually asked for by the funeral director, so the form at `/occasions` is open
+to anybody.
+
+- **Asking.** Somebody picks a baptism, a wedding or a funeral, says who it's
+  for, any dates in mind and anything else, and leaves a name, an email and
+  optionally a phone number. They're thanked, and emailed to say it arrived.
+  Whoever arranges them — holders of *Arrange baptisms, weddings and
+  funerals*, and admins — is told at once. Three enquiries an hour from one
+  address, and thirty across the site, is the limit; a hidden field catches
+  form-filling scripts without a puzzle for people.
+- **Following it.** Somebody signed in sees what they've asked for on the same
+  page — by their account, or the address they gave — with where it's got to,
+  the date, place and minister once it's booked, the preparation sessions and
+  the fees. Never the arranger's notes.
+- **Booking** (`/admin/occasions/<id>`): the date and time, how long, the
+  minister — chosen from anybody with a staff grant — and where. If Rooms and
+  resources is on, a room can be held through it, so the church isn't promised
+  twice: choir practice in the way is a refusal that names it, and the old
+  booking stays as it was. A minister already down for another service at an
+  overlapping time is refused, by name. Then **Book it** — which needs a date,
+  a time and a minister — with an email to say so, and a notification too if
+  they have an account.
+- **Where it's got to**: enquiry, booked, done, declined or withdrawn. A
+  service can't be marked done before its day; declining or a withdrawal lets
+  go of any room held and keeps a reason; either can be opened again. New
+  enquiries are at the top of the list, then what's coming up; what's over is
+  folded away, with a flag on any service done and not yet in the register.
+- **Preparation**: sessions with a date and time — the baptism visit, the
+  marriage course, meeting the family — ticked off as they happen.
+- **Fees**: organist, bells, verger, whatever the church charges. Added
+  unpaid; marked paid with a date, how, and which fund it went into. A paid
+  fee is in Receipts and payments (see there) and can't be deleted; it can be
+  marked unpaid to put a mistake right, which the audit log records.
+- **The registers.** Once a service is done, it's entered in the register of
+  baptisms, of weddings or of funerals, with its own details: date of birth,
+  parents, godparents and address for a baptism; the couple and witnesses for
+  a wedding; date of death, age, burial or cremation and resting place for a
+  funeral. Entries are numbered in order under a lock, so two made together
+  never share a number, and a church moving from paper carries on its book's
+  numbering — upwards only. Old entries can be copied in from the paper book.
+  **An entry is never changed**: a correction is a note in the margin, with
+  who wrote it and when, as in a paper register. Each register prints, and
+  downloads as a spreadsheet (with anything that looks like a formula
+  defused).
+- **Certificates.** Every entry prints a certificate with the church's name,
+  the entry number, and lines to sign and date. A wedding's says plainly that
+  it's the church's record of the service, not a legal certificate of
+  marriage — that comes from the civil registration.
+- **Kept for good.** The registers are the church's permanent record, so the
+  retention screen lists them as not covered. A member's data download has
+  the enquiries they made; the registers and the arranger's notes aren't
+  theirs to take.
+
 ## Raising a concern (`/concern`)
 
 A way for anybody to tell the safeguarding lead about a worry (the **Raising a
@@ -2307,7 +2367,8 @@ the app kept everything for ever.
   announcement went to keeps the announcement.
 - **Some things are not on the list, on purpose**, and the screen says why:
   gifts and Gift Aid, children's check-in records, safeguarding clearances,
-  the membership roll, people and households, and the audit log.
+  the membership roll, the registers of baptisms, weddings and funerals,
+  people and households, and the audit log.
 - Deleted overnight, or by **Delete now** on one kind at a time after being
   told how many. Every deletion is recorded — kind, cutoff, how many, and who
   — and is in the audit log. Admins only: when the church deletes people's
@@ -3303,6 +3364,12 @@ which is the whole difficulty of the thing.
 
 Also:
 
+- **Fees for baptisms, weddings and funerals are receipts, not gifts.** A fee
+  marked paid at `/admin/occasions` counts on the day it was paid, on its own
+  line after the funds' gifts, in the column of the fund it was paid into —
+  unrestricted unless one was chosen. It never becomes a `Gift`, so it is
+  never on a giving statement or a Gift Aid claim. Marking it unpaid again,
+  to put right a mistake, takes it back out and is audited.
 - **The financial year is not the tax year.** Gift Aid runs on HMRC's, fixed at
   6 April; the accounts run on whatever year the church adopted, often 1
   January and often not. Treating them as one is how a statement ends up

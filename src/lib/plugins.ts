@@ -124,6 +124,14 @@ export const PLUGIN_META = [
     description: "Any member can raise a worry about a child or an adult with the safeguarding leads the church names. Only those leads can read it — not admins — and each concern keeps its own record of what was done.",
     defaultEnabled: false,
   },
+  // Off until switched on: a church that doesn't want enquiries online
+  // shouldn't have a form inviting them.
+  {
+    slug: "occasions",
+    name: "Baptisms, weddings and funerals",
+    description: "An enquiry form for baptisms, weddings and funerals, and everything after it: booking the date, the minister and the church, preparation, fees into the accounts, and the church's own registers with certificates.",
+    defaultEnabled: false,
+  },
   // Off until switched on, and then only for the care team: the list names
   // people who are ill or grieving, so it's in nobody else's menu at all.
   {
