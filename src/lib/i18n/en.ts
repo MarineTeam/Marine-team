@@ -37,6 +37,7 @@ export const en = {
     courses: "Courses",
     raiseConcern: "Raise a concern",
     safeguardingConcerns: "Safeguarding concerns",
+    careList: "Care list",
     live: "Live",
     services: "Services",
     events: "Events",

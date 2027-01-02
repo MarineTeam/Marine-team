@@ -7,6 +7,7 @@ import { messagesFor } from "@/lib/i18n";
 import { currentLocale } from "@/lib/i18n/locale";
 import { getPluginStates } from "@/lib/plugins";
 import { isLead } from "@/lib/concerns-query";
+import { careRole } from "@/lib/pastoral-query";
 import { isStaff } from "@/lib/permissions";
 import { getDisplayName } from "@/lib/profile";
 
@@ -35,6 +36,7 @@ export type NavIcon =
   | "car"
   | "cap"
   | "flag"
+  | "heart"
   | "folder"
   | "playlist"
   | "book"
@@ -101,10 +103,11 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   // *not* translated: they are content an admin typed, not chrome.
   const t = messagesFor(locale).nav;
 
-  const [staff, unreadCount, lead] = await Promise.all([
+  const [staff, unreadCount, lead, care] = await Promise.all([
     user ? isStaff(user) : Promise.resolve(false),
     user ? getUnreadNotificationCount(user.id) : Promise.resolve(0),
     user && plugins["safeguarding-concerns"] ? isLead(user.id) : Promise.resolve(false),
+    user && plugins["pastoral-care"] ? careRole(user) : Promise.resolve(null),
   ]);
 
   const browse: NavItem[] = [
@@ -177,6 +180,8 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   const own: NavItem[] = [];
   // Only for the named leads, who may not be staff at all.
   if (lead) own.push({ href: "/safeguarding", label: t.safeguardingConcerns, icon: "flag" });
+  // The care team's list. Visitors are often not otherwise staff.
+  if (care) own.push({ href: "/care", label: t.careList, icon: "heart" });
   if (staff) own.push({ href: "/admin", label: t.admin, icon: "shield" });
   if (own.length > 0) sections.push({ label: null, items: own });
 

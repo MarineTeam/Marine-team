@@ -71,6 +71,10 @@
       "schedule": "40 19 * * *"
     },
     {
+      "path": "/api/cron/pastoral-reminders",
+      "schedule": "10 8 * * *"
+    },
+    {
       "path": "/api/cron/next-steps",
       "schedule": "10 5 * * *"
     },

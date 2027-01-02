@@ -64,6 +64,14 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Pastoral care list.** Who is in hospital, housebound, in a care home or
+  bereaved, at `/care`. Pastoral leads put people on the list and set a
+  visiting rota that takes turns; whoever's turn it is is reminded when a
+  visit comes due. Home communion is tracked, and after a death the leads and
+  the rota are reminded at a month, six months and a year. The care team
+  sees who, where and when; only the leads read the notes on why — a grant
+  admins don't get by being admins. Closed records can be given a retention
+  period. Off until it is switched on.
 - **Raising a concern.** Any member can tell the church's safeguarding leads
   about a worry for a child or an adult at `/concern`. Only the leads named at
   `/admin/concerns` can read it — not admins — and the reporter can leave a

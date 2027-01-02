@@ -32,6 +32,7 @@ export const es: Messages = {
     courses: "Cursos",
     raiseConcern: "Comunicar una preocupación",
     safeguardingConcerns: "Preocupaciones de protección",
+    careList: "Cuidado pastoral",
     readingPlans: "Planes de lectura",
     live: "En directo",
     services: "Cultos",

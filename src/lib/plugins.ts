@@ -124,6 +124,14 @@ export const PLUGIN_META = [
     description: "Any member can raise a worry about a child or an adult with the safeguarding leads the church names. Only those leads can read it — not admins — and each concern keeps its own record of what was done.",
     defaultEnabled: false,
   },
+  // Off until switched on, and then only for the care team: the list names
+  // people who are ill or grieving, so it's in nobody else's menu at all.
+  {
+    slug: "pastoral-care",
+    name: "Pastoral care list",
+    description: "Who is in hospital, housebound or bereaved, with a visiting rota, home communion and reminders after a death. The care team sees who needs a visit; only the pastoral leads see why.",
+    defaultEnabled: false,
+  },
   // Off until somebody switches it on: a church with no courses shouldn't
   // have an empty page in everybody's menu.
   {

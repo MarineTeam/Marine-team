@@ -102,6 +102,14 @@ export const RETENTION_KINDS: readonly RetentionKindInfo[] = [
     minMonths: 1,
     suggestedMonths: 24,
   },
+  {
+    kind: "PASTORAL_CARE",
+    label: "Pastoral care",
+    covers:
+      "People taken off the care list, with their visits and the pastoral leads' notes — counted from when they were taken off. Somebody bereaved stays until the reminder a year after the death has gone.",
+    minMonths: 1,
+    suggestedMonths: 24,
+  },
 ];
 
 /**

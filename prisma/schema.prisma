@@ -123,6 +123,8 @@ model User {
   safeguardingLead      SafeguardingLead?
   concernsRaised        SafeguardingConcern[]
   concernAccess         ConcernAccess[]
+  careRota              CareVisitor[]
+  careVisits            CareVisit[]
   courseEnrolments      CourseEnrolment[]
   liftOffer             LiftOffer?
   liftRequest           LiftRequest?
@@ -2077,6 +2079,7 @@ model Person {
   giftAidDeclarations GiftAidDeclaration[]
   pledges             Pledge[]
   membership          MembershipEvent[]
+  careCases           CareCase[]
   meetingAttendance   MeetingAttendance[]
   proxiesGiven        MeetingProxy[]        @relation("ProxyGrantor")
   proxiesHeld         MeetingProxy[]        @relation("ProxyHolder")
@@ -4457,6 +4460,7 @@ enum RetentionKind {
   INBOX
   FEEDBACK
   FOLLOW_UPS
+  PASTORAL_CARE
 }
 
 /// How long one kind of record is kept. No row, or no months, is "keep":
@@ -5426,4 +5430,116 @@ model ConcernView {
   at        DateTime            @default(now())
 
   @@index([concernId, at])
+}
+
+// ─── Pastoral care ──────────────────────────────────────────────────────────
+
+/// Why somebody is on the care list, in the words the care team sees. The
+/// reasons behind it are the pastoral leads' notes, never this.
+enum CareSituation {
+  HOSPITAL
+  HOUSEBOUND
+  CARE_HOME
+  BEREAVED
+  ILLNESS
+  OTHER
+}
+
+/// Somebody the church is looking after: who, where to find them, how often
+/// they're visited and by whom. One open case per person; a closed one stays
+/// until the retention rule for pastoral care, if any, takes it.
+model CareCase {
+  id String @id @default(cuid())
+
+  /// `Cascade`: removing a person removes what was written about them.
+  person   Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personId String
+
+  situation CareSituation
+  startedOn DateTime      @db.Date
+
+  /// "Ward 7, St Mary's. Visiting 2–4pm." Shown to the care team with the
+  /// household's address.
+  whereToVisit String?
+  /// What the lead wants every visitor to know — chosen, unlike the notes.
+  forVisitors  String?
+
+  visitEveryDays     Int  @default(14)
+  /// Null when they don't receive communion at home.
+  communionEveryDays Int?
+
+  /// The date of the death, for the bereaved: the one-month, six-month and
+  /// one-year reminders are counted from it.
+  bereavementOn DateTime? @db.Date
+
+  closedAt DateTime?
+
+  /// The due date the last visit reminder was sent for, claimed before
+  /// sending so a second run of the job sends nothing more.
+  remindedForDue DateTime? @db.Date
+  /// Bereavement reminders already sent: "month", "six-months", "year".
+  milestonesSent String[]  @default([])
+
+  openedByEmail String
+
+  visitors CareVisitor[]
+  visits   CareVisit[]
+  notes    CareNote[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([personId])
+  @@index([closedAt])
+}
+
+/// The visiting rota for one case, in turn order.
+model CareVisitor {
+  case     CareCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   String
+  position Int
+
+  @@id([caseId, userId])
+  @@index([userId])
+}
+
+/// A visit, as the visitor recorded it. The note is for the next visitor and
+/// the whole care team reads it.
+model CareVisit {
+  id     String   @id @default(cuid())
+  case   CareCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId String
+
+  /// `SetNull`: a visitor leaving the church doesn't unmake the visit.
+  visitor     User?    @relation(fields: [visitorId], references: [id], onDelete: SetNull)
+  visitorId   String?
+  visitorName String
+  visitedOn   DateTime @db.Date
+  communion   Boolean  @default(false)
+  note        String?
+
+  createdAt DateTime @default(now())
+
+  @@index([caseId, visitedOn])
+}
+
+/// The pastoral leads' notes: why somebody is on the list and what is
+/// happening. Only leads read them; a visitor can write one from a visit but
+/// never reads any. Added to, never changed.
+model CareNote {
+  id     String   @id @default(cuid())
+  case   CareCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId String
+
+  body        String
+  authorEmail String
+  authorName  String
+  /// Written by a visitor when recording a visit.
+  fromVisit   Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([caseId, createdAt])
 }

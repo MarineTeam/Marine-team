@@ -25,6 +25,10 @@ wall it never asked for.
 | `/next-steps` | a newcomer's own path into church life, and where they are on it |
 | `/meetings` | members' meetings: the notice and papers, apologies and proxies, voting, and the minutes |
 | `/lifts` | lifts to church: offering a seat, asking for one, and the lifts you've agreed |
+| `/courses` | courses: what's running, signing up, and the sessions |
+| `/concern` | telling the safeguarding leads about a worry |
+| `/safeguarding` | the concerns raised, for the safeguarding leads only |
+| `/care` | the pastoral care list, for the care team only |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
 | `/tv` | the same library, for a remote control |
@@ -49,6 +53,7 @@ wall it never asked for.
 | `/admin/lifts` | the areas people travel from, the clearance a driver needs to carry a child, and how lifts are going |
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/retention` | how long each kind of personal record is kept |
+| `/admin/concerns` | naming the safeguarding leads, and who to contact outside the church |
 | `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
 | `/admin/feedback` | problems and ideas people have sent, and answering them |
 | `/admin/video-feeds` | importing from YouTube or Vimeo |
@@ -2049,6 +2054,60 @@ Who has been checked, at `/admin/safeguarding`.
   schedules a service is told yes or no; they are not shown the register behind
   it.
 
+## Pastoral care (`/care`)
+
+The care list: who is in hospital, housebound, in a care home or bereaved,
+who visits them and when (the **Pastoral care list** plugin, off until
+switched on). In most churches it lives in the minister's head and a few
+volunteers' diaries, and the person who hasn't been visited in six weeks is
+the one nobody noticed.
+
+- **Two grants, because the two jobs need different things.** *Visit for the
+  care team* shows the list and lets somebody record visits. *Lead pastoral
+  care* puts people on the list, sets who visits, and reads and writes the
+  private notes. Nobody else sees the list or the menu link, and anybody else
+  asking for it gets a 404. Admins are on the care team like anybody granted
+  it, but the lead grant has to be given to them like anybody else — an admin
+  doesn't read the minister's notes by being the person who set up the site.
+- **What the care team sees**: the person, their situation (in hospital,
+  housebound, in a care home, bereaved, unwell at home), where to visit —
+  a ward and visiting hours as well as the household's address — what the
+  lead wants visitors to know, and the visits so far with each visitor's note
+  for the next one.
+- **What only the leads see**: why. The notes are added to, never changed,
+  and say who wrote each. A visitor recording a visit can add one — anything
+  the minister should know — and the leads are told; the visitor can't read
+  it back, or anybody else's.
+- **A rota, in turns.** The lead ticks who visits, in order; the list shows
+  whose turn it is next, round and round, starting after whoever visited
+  last. The minister calling in counts as a visit without taking anybody's
+  turn. When a visit comes due, whoever's turn it is is told that morning —
+  or the leads, if nobody is on the rota. Visits are weekly, fortnightly,
+  four-weekly or eight-weekly; the list is ordered by the next one due, with
+  overdue ones marked.
+- **Home communion**, fortnightly or four-weekly, for those who receive it at
+  home: when it was last brought and when it's next due, on the list and in
+  the reminder. A visitor ticks "Brought communion" when they record a visit.
+- **After a death.** For somebody bereaved, the lead gives the date of the
+  death, and the leads and the rota are reminded a month, six months and a
+  year on — the last of those long after most visiting has stopped, so it
+  comes even once they're off the list. A reminder missed by a night catches
+  up within the week; a date typed in months late doesn't fire the ones
+  already past.
+- **Nothing that means much on a lock screen.** Reminders name the person and
+  say a visit is due, or that it's six months since the bereavement. None
+  says why, or where.
+- **Taking somebody off the list** stops visits and reminders; a note of why
+  goes in the pastoral notes. They can be put back. A closed record stays
+  until the retention rule for pastoral care, if one is chosen, takes it with
+  its visits and notes — and never before a bereavement's year is up.
+- **The audit log** records that a case was opened, changed or closed, by
+  whom — but not whose it was, since the audit log is read by people who
+  aren't on the care team.
+- **Their own data.** A member's download says when they were on the care
+  list and lists the visits they made — not what anybody wrote, which is
+  asked for from the minister.
+
 ## Raising a concern (`/concern`)
 
 A way for anybody to tell the safeguarding lead about a worry (the **Raising a
@@ -2233,10 +2292,11 @@ How long each kind of personal record is kept — because data protection law
 expects personal data not to be kept longer than it's needed, and until now
 the app kept everything for ever.
 
-- **Ten kinds**: prayer requests, form responses, event sign-ups, small group
-  messages, live chat, text messages, who announcements went to, members'
-  inboxes, dealt-with Tell us reports, and finished follow-ups. Each says in a
-  sentence exactly what it deletes and from when it counts.
+- **Eleven kinds**: prayer requests, form responses, event sign-ups, small
+  group messages, live chat, text messages, who announcements went to,
+  members' inboxes, dealt-with Tell us reports, finished follow-ups, and
+  people taken off the pastoral care list. Each says in a sentence exactly
+  what it deletes and from when it counts.
 - **Nothing goes until somebody decides.** Every kind starts at "keep". While
   it is, the screen says what the suggested period would delete, so the
   decision is made knowing its size; once a period is chosen it says what
@@ -2992,7 +3052,7 @@ link.
 
 ## Scheduled jobs
 
-All eighteen share one `CRON_SECRET` bearer-token guard, and in production an
+All nineteen share one `CRON_SECRET` bearer-token guard, and in production an
 unset secret makes them answer 503 rather than run unguarded. Times are the
 ones in `vercel.json`.
 
@@ -3052,6 +3112,10 @@ ones in `vercel.json`.
 - `/api/cron/concern-chase` (07:40 and 19:40): reminds the safeguarding leads
   about any concern nobody has opened in twelve hours. Each concern is claimed
   before anything is sent, so a second run sends nothing more.
+- `/api/cron/pastoral-reminders` (08:10): tells whoever's turn it is when a
+  pastoral visit comes due, and the leads and the rota a month, six months
+  and a year after a death. Each reminder is claimed before it's sent, so a
+  second run sends nothing more.
 - `/api/cron/course-reminders` (16:25): tells everybody on a course about
   tomorrow's session. Each session is claimed before anything is sent, so a
   second run sends nothing more.

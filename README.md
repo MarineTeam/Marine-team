@@ -398,6 +398,12 @@ quietly.
     adult who needs care rides only with a driver whose safeguarding
     clearance is current. Starts switched off. See FEATURES.md → Lifts to
     church.
+  - **Pastoral care list** (`/care`, for holders of `pastoral_visiting` and
+    `lead_pastoral_care`): who is in hospital, housebound or bereaved, a
+    visiting rota that takes turns, home communion, and reminders when a
+    visit is due and a month, six months and a year after a death. The care
+    team sees who and where; only pastoral leads read why. Starts switched
+    off. See FEATURES.md → Pastoral care.
   - **Raising a concern** (`/concern`; leads named at `/admin/concerns` under
     `manage_people`, and read concerns at `/safeguarding`): any member tells
     the safeguarding leads about a worry; only the named leads can read it —
@@ -869,6 +875,16 @@ quietly.
   `checkedOutAt` and the session's `closedAt`, so releasing or closing needs
   no extra write. The parent's page re-checks that the viewer is an active
   adult of the child's household on every request.
+- **The pastoral lead grant ignores the admin role** (`lib/pastoral.ts` for
+  the rules, `lib/pastoral-query.ts` for the database). `careRole` answers
+  "lead" only for a site-wide `GroupAssignment` whose group carries
+  `lead_pastoral_care` — unlike `hasCapability`, it doesn't pass
+  `role: ADMIN` — and "team" for anybody `hasCapability(…,
+  "pastoral_visiting")` passes, admins included. `CareNote` rows are read only
+  through `careCase` with the lead role, and only ever inserted. Whose turn it
+  is comes from the rota order and the last visit, not stored; the daily job
+  claims `remindedForDue` and `milestonesSent` before it notifies. Opening,
+  changing and closing a case are audited by id only.
 - **A safeguarding concern is read through one function** (`lib/concerns.ts`
   for the rules, `lib/concerns-query.ts` for the database). Every read and
   write of a concern goes through `readable`, which answers 404 unless the
@@ -1360,6 +1376,9 @@ a different minute so two never share a run. Among them:
 - `/api/cron/concern-chase`, 07:40 and 19:40 UTC. Reminds the safeguarding
   leads about concerns nobody has opened in twelve hours. Does nothing with
   the plugin off; safe to run twice.
+- `/api/cron/pastoral-reminders`, 08:10 UTC. Visit-due reminders to whoever's
+  turn it is, and bereavement reminders at a month, six months and a year.
+  Does nothing with the plugin off; safe to run twice.
 - `/api/cron/course-reminders`, 16:25 UTC. Reminds everybody on a course
   about tomorrow's session. Does nothing with the plugin off; safe to run
   twice.

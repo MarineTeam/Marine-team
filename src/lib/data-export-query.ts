@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { meetingsExport } from "@/lib/meetings-query";
 import { coursesExport } from "@/lib/courses-query";
 import { concernsExport } from "@/lib/concerns-query";
+import { pastoralExport } from "@/lib/pastoral-query";
 import { liftsExport } from "@/lib/lifts-query";
 import { nextStepsExport } from "@/lib/next-steps-query";
 import { standingIn, canSeeAddress } from "@/lib/groups";
@@ -681,6 +682,13 @@ export async function buildExport(user: User, at = new Date()) {
      * from a safeguarding lead, who can weigh it.
      */
     concernsRaised: await concernsExport(userId),
+
+    /**
+     * Pastoral care: when they were on the care list, and the visits they
+     * made. Not what anybody wrote — a copy of that is asked for from the
+     * minister, who can weigh what in it is about somebody else.
+     */
+    pastoralCare: await pastoralExport(userId),
 
     /** Places they took on sign-up sheets and meal trains. */
     signups: signupEntries.map((row) => ({
