@@ -31,6 +31,7 @@ export type NavIcon =
   | "bell"
   | "clipboard"
   | "ballot"
+  | "car"
   | "folder"
   | "playlist"
   | "book"
@@ -123,6 +124,8 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   if (plugins.signups && user) browse.push({ href: "/signups", label: t.signups, icon: "clipboard" });
   // Signed in only; whether somebody is on a meeting's roll is for the page to say.
   if (plugins.meetings && user) browse.push({ href: "/meetings", label: t.meetings, icon: "ballot" });
+  // Members only: it is who lives where and who needs help getting anywhere.
+  if (plugins.lifts && user) browse.push({ href: "/lifts", label: t.lifts, icon: "car" });
   if (plugins.groups) browse.push({ href: "/groups", label: t.groups, icon: "people" });
 
   const library: NavItem[] = categories.map((category) => ({

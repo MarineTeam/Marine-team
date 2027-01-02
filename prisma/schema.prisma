@@ -120,6 +120,8 @@ enum ShareVisibility {
 // ADMIN on first login so there's always a way in.
 model User {
   id                    String                @id @default(cuid())
+  liftOffer             LiftOffer?
+  liftRequest           LiftRequest?
   auth0Id               String?               @unique
   email                 String                @unique
   name                  String?
@@ -3669,6 +3671,12 @@ model SafeguardingSettings {
   /// morning before anybody had entered a single record.
   checkinDeskRequires ClearanceKind[] @default([])
 
+  /// What a driver must hold to give a lift that carries a child or an adult
+  /// who needs care. A background check by default, unlike the desk: there is
+  /// no Sunday-morning lockout to avoid here, only a car, and a church with no
+  /// records entered yet is better off with no such lifts than unchecked ones.
+  liftsRequire ClearanceKind[] @default([BACKGROUND_CHECK])
+
   /// How many days ahead an expiry starts being chased.
   warnDays Int @default(60)
 
@@ -5011,4 +5019,101 @@ model SermonDraft {
   updatedAt        DateTime  @updatedAt
 
   @@index([status, requestedAt])
+}
+
+/// A part of town people travel to church from, as the church names them.
+/// A list rather than free text so that "Northside", "north side" and "N.
+/// side" are one place and a driver and a rider can find each other.
+model LiftArea {
+  id       String        @id @default(cuid())
+  name     String        @unique
+  position Int           @default(0)
+  offers   LiftOffer[]
+  requests LiftRequest[]
+}
+
+/// Somebody who can give lifts: one standing offer each.
+///
+/// `contact` is whatever they're happy for a rider to reach them on, and like
+/// the rider's pickup it is shown only inside an agreed lift — see lib/lifts.ts.
+model LiftOffer {
+  id      String   @id @default(cuid())
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId  String   @unique
+  area    LiftArea @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  areaId  String
+  /// Passengers they can take, not counting themselves.
+  seats   Int      @default(3)
+  /// "Sunday mornings only", "can't do steps". Shown to riders in the area.
+  note    String?
+  contact String?
+  /// Paused rather than deleted: away for a month, back after.
+  active  Boolean  @default(true)
+
+  matches   LiftMatch[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([areaId, active])
+}
+
+/// Somebody who needs a lift: one standing request each, for them and
+/// whoever travels with them.
+model LiftRequest {
+  id              String   @id @default(cuid())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          String   @unique
+  area            LiftArea @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  areaId          String
+  /// How many seats it takes.
+  passengers      Int      @default(1)
+  /// Whether anybody travelling is a child, or an adult who needs care. Either
+  /// means only a driver with the clearances in SafeguardingSettings may be
+  /// matched — said by the person asking, because nobody else knows.
+  withChild       Boolean  @default(false)
+  withAdultAtRisk Boolean  @default(false)
+  note            String?
+  /// Where to be picked up. Shown to a driver only once both have agreed.
+  pickup          String?
+  contact         String?
+  active          Boolean  @default(true)
+
+  matches   LiftMatch[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([areaId, active])
+}
+
+enum LiftMatchStatus {
+  /// One side has asked; the other hasn't answered.
+  PROPOSED
+  /// Both have said yes. The only state in which either sees the other's
+  /// pickup or contact.
+  AGREED
+  /// The one asked said no, or the one asking took it back.
+  DECLINED
+  /// Was agreed; one of them stopped it.
+  ENDED
+}
+
+/// A driver and a rider who have found each other. Who asked first is kept,
+/// because it decides who may answer: the one who didn't.
+model LiftMatch {
+  id        String          @id @default(cuid())
+  offer     LiftOffer       @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  offerId   String
+  request   LiftRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  requestId String
+  status    LiftMatchStatus @default(PROPOSED)
+  /// DRIVER or RIDER.
+  askedBy   String
+  agreedAt  DateTime?
+  endedAt   DateTime?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  /// One pairing per driver and rider: asking again reopens it.
+  @@unique([offerId, requestId])
+  @@index([requestId])
 }

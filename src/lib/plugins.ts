@@ -108,6 +108,14 @@ export const PLUGIN_META = [
     description: "Notice to everybody on the membership roll, the agenda and papers, apologies and proxies, the quorum, secret ballots alongside hands in the room, results and minutes.",
     defaultEnabled: false,
   },
+  // Off until somebody switches it on: it puts members in each other's cars,
+  // and the church should decide its areas and its clearance rule first.
+  {
+    slug: "lifts",
+    name: "Lifts to church",
+    description: "Members offer seats or ask for a lift by area; a pickup and a number are shown only once both have said yes, and a child or an adult who needs care rides only with a driver whose safeguarding clearance is current.",
+    defaultEnabled: false,
+  },
   // Off until somebody switches it on: it takes people's money, and needs a
   // payment account set up before it can do that.
   {

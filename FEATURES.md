@@ -24,6 +24,7 @@ wall it never asked for.
 | `/signups` | sign-up sheets and meal trains: who is doing what |
 | `/next-steps` | a newcomer's own path into church life, and where they are on it |
 | `/meetings` | members' meetings: the notice and papers, apologies and proxies, voting, and the minutes |
+| `/lifts` | lifts to church: offering a seat, asking for one, and the lifts you've agreed |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
 | `/tv` | the same library, for a remote control |
@@ -44,6 +45,7 @@ wall it never asked for.
 | `/admin/next-steps` | the newcomers' path, who is on it, and how far people get |
 | `/admin/sermon-drafts` | a summary, chapters and discussion questions drafted from a sermon's transcript, to check and apply |
 | `/admin/meetings` | calling a members' meeting, the register and quorum, opening and closing votes, the minutes |
+| `/admin/lifts` | the areas people travel from, the clearance a driver needs to carry a child, and how lifts are going |
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/retention` | how long each kind of personal record is kept |
 | `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
@@ -1409,6 +1411,46 @@ week.
   shown by name, never by email address. Publishing can tell every member;
   it's a tick-box, off by default. A member's places are in their data
   download, without anybody else's name or the delivery details.
+
+## Lifts to church (`/lifts`)
+
+Getting people there who can't get themselves there (the **Lifts to church**
+plugin, off until switched on). The widow who stopped coming when she gave
+up driving, the family without a car on the far side of town.
+
+- **By area.** The office names the parts of town people come from, at
+  `/admin/lifts`; a list rather than free text, so "Northside" and "north
+  side" are one place. A member offers seats from an area, or asks for a lift
+  from one for themselves and whoever travels with them, and sees the
+  drivers or riders in the same area. Either side can ask the other.
+- **Details only inside an agreed lift.** Before both have said yes, each
+  sees a first name and an initial, the area and a note ("I use a walking
+  frame", "Sunday mornings only"). Once both have, the driver sees where to
+  pick the rider up and each sees how to reach the other — and nobody else
+  does: not other drivers, not other riders, not the office, whose view is
+  numbers by area and who is driving whom. Stopping a lift hides the details
+  again.
+- **A child or an adult who needs care rides only with a cleared driver.**
+  The person asking says whether anyone travelling is, because nobody else
+  knows. Such a request isn't shown to a driver without the clearances the
+  church requires — a background check by default, set at `/admin/lifts`
+  from the same register as Safeguarding — and neither side can ask or say
+  yes across that line. If a driver's clearance lapses or is withdrawn, their
+  lifts with a child are paused and the details hidden until it's renewed;
+  this is worked out every time the page is read, so there is no nightly job
+  to miss.
+- **Seats are counted under a lock.** Two riders asking for the last seat at
+  once get one yes. A driver can't drop below the seats already agreed, and a
+  rider can't add a person their driver has no room for.
+- **The one asked answers.** Whoever asked can take it back; only the other
+  can say yes or no. Either can stop an agreed lift, and the other is told.
+  Notices use the short name, because they land on lock screens.
+- **Pausing rather than leaving.** A driver away for a month, or a rider in
+  hospital, pauses their offer or request so nobody new sees it. Leaving
+  altogether tells whoever they were agreed or pending with.
+- **Their own data.** A member's download has their offer or request as they
+  typed it and who they were paired with — not the other person's pickup or
+  number, which are theirs.
 
 ## Prayer wall
 

@@ -386,6 +386,12 @@ quietly.
     `manage_people`, and `/next-steps` for the newcomer): a path that ticks
     itself from groups, rotas, events and the roll, raising follow-ups on a
     stall. Starts switched off. See FEATURES.md → Next steps for newcomers.
+  - **Lifts to church** (`/lifts`, set up at `/admin/lifts` under
+    `manage_people`): members offer seats or ask for a lift by area; a pickup
+    and a number are shown only once both have said yes, and a child or an
+    adult who needs care rides only with a driver whose safeguarding
+    clearance is current. Starts switched off. See FEATURES.md → Lifts to
+    church.
   - **Members' meetings** (`/meetings`, run at `/admin/meetings` under
     `run_meetings`): notice to the roll, apologies and proxies, the quorum,
     secret ballots alongside hands in the room, results and minutes. Starts
@@ -835,6 +841,17 @@ quietly.
   after the last slot. Slots are saved by id, so a slot that keeps its id
   keeps its people; a missing id is a deletion, refused while anyone holds
   it. The reminder claims each entry with `remindedAt` before sending.
+- **A lift's details leave one function** (`lib/lifts.ts` for the rules,
+  `lib/lifts-query.ts` for the database). A rider's `pickup` and either side's
+  `contact` reach another member only through `presentMatch`, which returns
+  them for an `AGREED` match to the other person in it, and not while the
+  match is paused. Paused is computed, not stored: a request with `withChild`
+  or `withAdultAtRisk` checks the driver against
+  `SafeguardingSettings.liftsRequire` with the same `mayServe` the rota uses,
+  on every read. `ask`, agreeing, and changing seats or passengers run
+  `SELECT … FOR UPDATE` on the offer before counting agreed passengers.
+  `LiftMatch` is unique on `[offerId, requestId]`, so asking again reopens the
+  same row.
 - **A reading plan is days, not dates** (`lib/reading-plans.ts` for the
   rules, `lib/reading-plans-query.ts` for the database). `ReadingPlanDay` is
   keyed by `[planId, day]` and a tick (`ReadingPlanDone`) by

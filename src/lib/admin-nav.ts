@@ -172,6 +172,8 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // same person who keeps the household list, and by nobody else. In
       // particular not by whoever keeps the rota, who is told only yes or no.
       { href: "/admin/safeguarding", label: "Safeguarding", visible: (a) => a.canManagePeople },
+      // The areas, and the clearance a driver needs for a child: the same hands as safeguarding.
+      { href: "/admin/lifts", label: "Lifts to church", visible: (a) => a.canManagePeople },
       // Taking the count is keeping the diary: the person who knows which
       // services actually ran is the person who scheduled them.
       { href: "/admin/attendance", label: "Attendance", visible: (a) => a.canManageEvents || a.canViewAnalytics },

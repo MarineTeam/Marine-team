@@ -33,6 +33,7 @@ export const en = {
     readingPlans: "Reading plans",
     signups: "Sign-up sheets",
     meetings: "Members' meetings",
+    lifts: "Lifts to church",
     live: "Live",
     services: "Services",
     events: "Events",

@@ -64,6 +64,14 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Lifts to church.** Members offer seats or ask for a lift from an area the
+  office names, at `/lifts`, and find each other. Where somebody is picked up
+  and how to reach them is shown only to the person they agree a lift with,
+  once both have said yes. A request with a child or an adult who needs care
+  is shown only to drivers with a current safeguarding clearance (a
+  background check by default), and if one lapses the lift pauses until it's
+  renewed. Seats are counted so a car is never promised twice. Off until it
+  is switched on.
 - **Sermon drafts.** At `/admin/sermon-drafts`, a summary, chapters and
   small-group questions drafted from a sermon's transcript with Claude, in
   the background, for somebody to check. Chapters are placed by their
