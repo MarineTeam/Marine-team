@@ -84,6 +84,14 @@ export const PLUGIN_META = [
     description: "Slots with places that members put their names against — bring a dessert, set up chairs — and meal trains for a family going through something, with the address shown only to whoever is bringing food.",
     defaultEnabled: false,
   },
+  // Off until switched on, like search by meaning: it sends transcripts to an
+  // outside service, which is a church's decision to make on purpose.
+  {
+    slug: "sermon-drafts",
+    name: "Sermon drafts",
+    description: "Drafts a summary, chapters and small-group questions from a sermon's transcript with Claude, for somebody to check and apply — quotes are checked against the transcript, and nothing reaches members until a person applies it. Needs ANTHROPIC_API_KEY.",
+    defaultEnabled: false,
+  },
   // Off until switched on: it raises follow-ups by itself, and a path is worth
   // agreeing as a church before the app starts walking people along it.
   {

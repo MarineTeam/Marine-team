@@ -37,6 +37,7 @@ quietly.
 | Web push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 | Automatic transcription | `TRANSCRIBE_API_URL` |
 | Search by meaning | `ANTHROPIC_API_KEY` (and the Transcripts plugin on) |
+| Sermon drafts | `ANTHROPIC_API_KEY` |
 | Importing from YouTube / Vimeo | `YOUTUBE_API_KEY` / `VIMEO_ACCESS_TOKEN` |
 | Rotas from a spreadsheet | a Google service account (see the Schedules section) |
 | Scheduled jobs | `CRON_SECRET` |
@@ -396,6 +397,11 @@ quietly.
     and a fresh search costs a little — and isn't offered without
     `ANTHROPIC_API_KEY` and the Transcripts plugin. See FEATURES.md →
     Search by meaning.
+  - **Sermon drafts** (`/admin/sermon-drafts` under `manage_videos`): a
+    summary, chapters and small-group questions drafted from a transcript
+    with Claude, checked against the transcript, and applied by a person —
+    nothing reaches members until then. Starts switched off, and needs
+    `ANTHROPIC_API_KEY`. See FEATURES.md → Sermon drafts.
   - **Tell us** (`/feedback`, answered at `/admin/feedback` under
     `manage_plugins`): report a problem or suggest something, and hear what
     happened. Comes with the app's first error page, which offers a report
@@ -781,6 +787,21 @@ quietly.
   are worked out from the video on every read, so a kept answer can't show a
   sermon taken down since. Transcripts have no timestamps, so the time is the
   quote's position in the text times the duration, less `LEAD_SECONDS`.
+- **A sermon draft is a suggestion the transcript has to agree with**
+  (`lib/sermon-drafts.ts` for the rules, `lib/sermon-drafts-api.ts` for the
+  one Claude call, `lib/sermon-drafts-query.ts` for the database). The call
+  streams (`client.beta.messages.stream` + `finalMessage()`) with structured
+  output from a Zod schema, effort `medium`, and the server-side fallback
+  for a declined request; `refusal`, `max_tokens` and
+  `schema_enforcement_failed` each become a `SermonDraftError` with words
+  for the admin. The default model is `claude-opus-5-6`, which needs the API
+  account to allow 30-day data retention — under zero data retention set
+  `SERMON_DRAFT_MODEL=claude-opus-5-5`. `findQuote` matches on letters and
+  digits only (`normalizeForMatch` keeps a map back to the original) and
+  refuses ellipses; `checkDraft` sorts chapters by where they're found.
+  The route queues a `SermonDraft` row and runs it with `after()`; `runDraft`
+  claims the row with a conditional `updateMany` so two runners can't both
+  pay for it. `applyDraft` re-checks every quote before writing anything.
 - **A newcomer's path is ticked, never unticked, by the app**
   (`lib/next-steps.ts` for the rules, `lib/next-steps-query.ts` for the
   database). `refresh()` gathers evidence for everybody still on the path in
@@ -1262,6 +1283,9 @@ a different minute so two never share a run. Among them:
   `/api/cron/broadcasts` overnight, since a weekly email is a kind of
   broadcast. Safe to run twice: `@@unique([kind, weekOf])` on `Broadcast`
   means a second run carries on with this week's instead of starting another.
+- `/api/cron/sermon-drafts`, 02:40 UTC. Writes drafts that died before they
+  were written (three tries each). Does nothing with the plugin off or no
+  `ANTHROPIC_API_KEY`.
 - `/api/cron/next-steps`, 05:10 UTC. Ticks the newcomers' path from the
   records, raises follow-ups for stalls and closes the ones nobody needs.
   Does nothing with the plugin off; safe to run twice.

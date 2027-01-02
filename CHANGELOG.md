@@ -64,6 +64,15 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Sermon drafts.** At `/admin/sermon-drafts`, a summary, chapters and
+  small-group questions drafted from a sermon's transcript with Claude, in
+  the background, for somebody to check. Chapters are placed by their
+  opening words and quotes are looked for in the transcript; anything not
+  found is flagged and left unticked, and a quote the preacher didn't say
+  can't go into a guide. The reviewer edits and applies what they want: the
+  summary as the description, the chapters in place of the old ones, the
+  questions as an unpublished discussion guide. Nothing reaches members
+  until then. Needs `ANTHROPIC_API_KEY`; off until it is switched on.
 - **Next steps for newcomers.** The church writes its path — a newcomers'
   lunch, coffee with a pastor, a small group, serving, membership — and puts
   newcomers on it at `/admin/next-steps`. Most steps tick themselves from

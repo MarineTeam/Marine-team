@@ -42,6 +42,7 @@ wall it never asked for.
 | `/admin/reading-plans` | writing reading plans, one line a day |
 | `/admin/signups` | sign-up sheets and meal trains, and who has put their name down |
 | `/admin/next-steps` | the newcomers' path, who is on it, and how far people get |
+| `/admin/sermon-drafts` | a summary, chapters and discussion questions drafted from a sermon's transcript, to check and apply |
 | `/admin/meetings` | calling a members' meeting, the register and quorum, opening and closing votes, the minutes |
 | `/admin/weekly-email` | the weekly email: which day, a line at the top, this week's preview |
 | `/admin/retention` | how long each kind of personal record is kept |
@@ -1607,6 +1608,50 @@ Turning what the app knows into something a person does, at
 - The office sees the queue. Everybody else sees only what is theirs — a
   follow-up names somebody and often says why they are being rung.
 
+## Sermon drafts (`/admin/sermon-drafts`)
+
+A summary for the sermon's page, chapters for the video, and questions for
+small groups, drafted from the transcript with Claude for somebody to check
+(the **Sermon drafts** plugin, off until switched on, and `ANTHROPIC_API_KEY`).
+Whoever holds "Manage videos" site-wide drafts and applies; turning the
+questions into a guide also needs "Manage events, forms and groups", since
+guides belong to the small groups.
+
+- **Nothing reaches members until a person applies it.** A draft waits on its
+  own page. The reviewer edits the summary, renames and retimes chapters,
+  rewords or unticks questions, then applies what they want: the summary
+  becomes the video's description, the chapters replace the ones it has, the
+  questions become a discussion guide linked to the video — made
+  **unpublished**, so it goes through the same hands as any other guide.
+  Each part is optional; all of them happen or none do.
+- **The transcript decides, not the model.** Each chapter is placed by the
+  words it opens with, and those words are looked for in the transcript; a
+  quote a question hangs on is looked for too (only punctuation, capitals and
+  the shape of apostrophes are forgiven, and an ellipsis counts as not said).
+  What isn't found is shown as not found and starts unticked. A quote that
+  isn't in the transcript never goes into a guide — the server checks again
+  when applying, whatever the page sent.
+- **Times are estimates.** A transcript has no timestamps, so a chapter's time
+  is how far through the transcript its words fall, applied to the running
+  time, rounded down to five seconds. The page says so; the reviewer sets
+  the real time.
+- **Drafted in the background.** Asking answers straight away and the draft
+  is written after the response — usually a minute or two. A draft whose run
+  died (the function timed out, the server restarted) is picked up by the
+  nightly job, up to three tries; after that it says it gave up, and can be
+  asked for again.
+- **A failure says why.** Declined by the model, cut off, not in the expected
+  shape, the key refused: each is a failed draft with a reason, never an
+  empty one that looks like a sermon with nothing to say. A sermon a model
+  declines to work on — they speak about abuse, suicide and war — is re-run
+  on another model inside the same request first.
+- **One draft per video.** Drafting again replaces it; throwing it away keeps
+  whatever was applied from it. The page says which model wrote it, and
+  warns when the transcript has been corrected since, so the quotes were
+  checked against the old words.
+- **What is sent**: the sermon's title, the preacher's name, its readings and
+  its transcript. Nothing about anybody in the congregation.
+
 ## Next steps for newcomers (`/admin/next-steps`)
 
 The path a church walks newcomers along — come to a newcomers' lunch, have
@@ -2767,7 +2812,7 @@ link.
 
 ## Scheduled jobs
 
-All fifteen share one `CRON_SECRET` bearer-token guard, and in production an
+All sixteen share one `CRON_SECRET` bearer-token guard, and in production an
 unset secret makes them answer 503 rather than run unguarded. Times are the
 ones in `vercel.json`.
 
@@ -2775,6 +2820,10 @@ ones in `vercel.json`.
   Transcribing an hour of audio takes minutes — longer than a request is
   allowed to live on most hosting, and far longer than anybody should watch a
   spinner. Pressing the button queues; this picks it up.
+- `/api/cron/sermon-drafts` (02:40): writes sermon drafts that weren't
+  written when they were asked for — normally none, since a draft is written
+  straight after the request. Up to three tries each, then marks it as given
+  up so it can be asked for again.
 - `/api/cron/ticket-holds` (03:15): lets go of held places on paid events
   that nobody paid for, and moves the waiting list into them. Holds are
   normally let go within minutes, by the checkout closing or somebody opening

@@ -543,6 +543,7 @@ model Video {
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
   discussionGuides     DiscussionGuide[]
+  sermonDraft          SermonDraft?
 
   /// One row per video per source: a re-sync updates rather than duplicates.
   @@unique([source, externalId])
@@ -4951,4 +4952,63 @@ model NextStepDone {
 
   @@id([newcomerId, stepId])
   @@index([stepId])
+}
+
+/// Where a sermon draft has got to. READY means there is something to review,
+/// not that anything has been changed: nothing reaches members until a person
+/// applies it (see `appliedAt`).
+enum SermonDraftStatus {
+  QUEUED
+  RUNNING
+  READY
+  FAILED
+}
+
+/// A summary, chapters and discussion questions drafted from one video's
+/// transcript by Claude, waiting for a person to check them.
+///
+/// One per video: drafting again replaces the last draft, since two drafts of
+/// the same sermon side by side is a choice nobody asked to make. What Claude
+/// wrote is kept here, and only here, until somebody applies the parts they
+/// want — the summary into the description, the chapters into Chapter rows,
+/// the questions into an unpublished discussion guide. Applying copies; the
+/// draft stays as the record of what was suggested.
+model SermonDraft {
+  id      String            @id @default(cuid())
+  video   Video             @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  videoId String            @unique
+  status  SermonDraftStatus @default(QUEUED)
+  /// Why the last attempt failed, in words an admin can act on.
+  error   String?
+
+  /// A hash of the transcript it was drafted from, so the review page can say
+  /// when the transcript has been corrected since and the quotes may be off.
+  transcriptHash String?
+  /// The model that actually answered, which a fallback can make different
+  /// from the one asked.
+  model          String?
+
+  summary   String?
+  /// [{ title, quote, offset }]: each chapter's opening words as the
+  /// transcript has them, and where they were found (null if they weren't).
+  chapters  Json?
+  /// [{ question, quote, found }]: a question, and the words of the sermon it
+  /// hangs on if any, checked against the transcript.
+  questions Json?
+
+  inputTokens  Int?
+  outputTokens Int?
+  /// How many times it has been started, so one that keeps dying is given up
+  /// on rather than retried for ever.
+  attempts     Int  @default(0)
+
+  requestedByEmail String
+  requestedAt      DateTime  @default(now())
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  appliedAt        DateTime?
+  appliedByEmail   String?
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, requestedAt])
 }

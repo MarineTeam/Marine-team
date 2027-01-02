@@ -89,6 +89,8 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       // Same gate as videos: an imported video is a video, and whoever may
       // manage those may decide where they come from.
       { href: "/admin/video-feeds", label: "Import from YouTube", visible: (a) => a.canManageVideosSiteWide },
+      // Site-wide only, like transcription: it sends a sermon to an outside service.
+      { href: "/admin/sermon-drafts", label: "Sermon drafts", visible: (a) => a.canManageVideosSiteWide },
       { href: "/admin/files", label: "Files", visible: always },
       // A plan is a list of files, so whoever may arrange the library may
       // arrange a service — see the services API for why that's the gate.
