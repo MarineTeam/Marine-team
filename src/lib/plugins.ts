@@ -124,6 +124,14 @@ export const PLUGIN_META = [
     description: "Any member can raise a worry about a child or an adult with the safeguarding leads the church names. Only those leads can read it — not admins — and each concern keeps its own record of what was done.",
     defaultEnabled: false,
   },
+  // Off until switched on, and it needs Rooms and resources: that's where
+  // the rooms are, and what stops a hire landing on top of choir practice.
+  {
+    slug: "hall-hire",
+    name: "Hiring out the hall",
+    description: "A public page showing when rooms are free — without saying who has them — and a form for outside groups to ask. Prices with a community rate, deposits, invoices into the accounts, the hire agreement, regular hirers and who holds the keys.",
+    defaultEnabled: false,
+  },
   // Off until switched on: a church that doesn't want enquiries online
   // shouldn't have a form inviting them.
   {

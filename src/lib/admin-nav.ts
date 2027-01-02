@@ -45,6 +45,8 @@ export type AdminAccess = {
   canRunCourses: boolean;
   /** Baptisms, weddings and funerals — its own grant, see capabilities.ts. */
   canArrangeOccasions: boolean;
+  /** Hiring out the hall — its own grant, see capabilities.ts. */
+  canManageHire: boolean;
   /** Anyone who can manage something that lands in the trash can empty it. */
   canSeeTrash: boolean;
   /** The family records — households, birthdays, and the follow-up list. */
@@ -171,6 +173,8 @@ export const ADMIN_GROUPS: AdminGroup[] = [
       { href: "/admin/courses", label: "Courses", visible: (a) => a.canRunCourses },
       // The vicar's or the parish administrator's: from the enquiry to the register.
       { href: "/admin/occasions", label: "Baptisms, weddings, funerals", visible: (a) => a.canArrangeOccasions },
+      // The bookings secretary's: outside groups, their money, and the keys.
+      { href: "/admin/hire", label: "Hiring out the hall", visible: (a) => a.canManageHire },
       // Bringing those records in from elsewhere: people and the roll for
       // whoever keeps them, gifts for whoever keeps the money.
       { href: "/admin/import", label: "Import", visible: (a) => a.canManagePeople || a.canManageGiving },

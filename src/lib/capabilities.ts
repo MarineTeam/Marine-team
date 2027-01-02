@@ -41,6 +41,14 @@ export const CAPABILITIES = [
     label: "Arrange baptisms, weddings and funerals",
     hint: "Answer enquiries, book the date, the minister and the church, record preparation and fees, and keep the registers",
   },
+  // Whoever takes the bookings for the hall — often a caretaker or a
+  // bookings secretary, not the treasurer: it carries outside groups'
+  // contact details, invoices and who holds the keys.
+  {
+    key: "manage_hire",
+    label: "Hire out rooms",
+    hint: "Answer hire enquiries, set prices, confirm bookings, take deposits, raise invoices and keep track of the keys",
+  },
   // Pastoral care is two grants, not one, because the care team and the
   // minister need different things: a visitor needs to know who, where and
   // when; only the leads need to know why. And the lead grant is the one
@@ -93,6 +101,7 @@ export const SITE_WIDE_ONLY_CAPABILITIES: CapabilityKey[] = [
   "run_meetings",
   "run_courses",
   "arrange_occasions",
+  "manage_hire",
   "pastoral_visiting",
   "lead_pastoral_care",
   "manage_people",

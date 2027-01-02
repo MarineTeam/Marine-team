@@ -110,6 +110,14 @@ export const RETENTION_KINDS: readonly RetentionKindInfo[] = [
     minMonths: 1,
     suggestedMonths: 24,
   },
+  {
+    kind: "HIRE_ENQUIRIES",
+    label: "Hall hire that came to nothing",
+    covers:
+      "Hire enquiries declined, and hires cancelled, with no invoice raised and no deposit still held or kept — counted from when they were last changed. Anything with money on it stays: it's in the accounts.",
+    minMonths: 1,
+    suggestedMonths: 12,
+  },
 ];
 
 /**

@@ -3321,6 +3321,7 @@ model GivingFund {
   expenses     Expense[]
   transfersOut FundTransfer[]   @relation("TransferFrom")
   occasionFees OccasionFee[]
+  hires        Hire[]
   transfersIn  FundTransfer[]   @relation("TransferTo")
   holdings     Holding[]
 
@@ -3525,6 +3526,10 @@ model Resource {
 
   bookings ResourceBooking[]
 
+  /// Prices for hiring it out, when it is hired out.
+  hireRoom HireRoom?
+  hires    Hire[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -3544,6 +3549,9 @@ model ResourceBooking {
 
   /// The baptism, wedding or funeral it is for, when it is for one.
   occasion Occasion?
+
+  /// The hire it is for, when an outside group has it.
+  hireSession HireSession?
 
   /// What it is for, when it isn't an event — "PAT testing", "deep clean".
   title String
@@ -4467,6 +4475,7 @@ enum RetentionKind {
   FEEDBACK
   FOLLOW_UPS
   PASTORAL_CARE
+  HIRE_ENQUIRIES
 }
 
 /// How long one kind of record is kept. No row, or no months, is "keep":
@@ -5698,4 +5707,155 @@ model RegisterSettings {
   nextNumber     Int          @default(1)
   updatedByEmail String?
   updatedAt      DateTime     @updatedAt
+}
+
+/// Hiring rooms out to outside groups: lib/hire.ts for the rules.
+enum HireStatus {
+  ENQUIRY
+  CONFIRMED
+  DECLINED
+  CANCELLED
+}
+
+/// A deposit is held, then returned — or kept, when something was broken or
+/// the hall was left in a state. Only a kept deposit is income.
+enum DepositState {
+  NONE
+  HELD
+  RETURNED
+  KEPT
+}
+
+/// What a room costs to hire. A room with no row isn't offered.
+model HireRoom {
+  resourceId String   @id
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  /// Pence an hour: the usual rate, and the one for charities and community groups.
+  hourlyRate    Int
+  communityRate Int
+  /// Pence, taken before and returned after.
+  deposit       Int     @default(0)
+  /// A line for the public page: "Seats 80, kitchen, step-free".
+  blurb         String?
+
+  updatedAt DateTime @updatedAt
+}
+
+/// An outside group that hires — kept so a regular hirer isn't typed in afresh each time.
+model Hirer {
+  id           String  @id @default(cuid())
+  name         String
+  contactName  String
+  contactEmail String
+  contactPhone String?
+  /// Charges the community rate.
+  community    Boolean @default(false)
+  notes        String?
+
+  hires Hire[]
+  keys  HireKey[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([contactEmail])
+}
+
+model Hire {
+  id     String     @id @default(cuid())
+  status HireStatus @default(ENQUIRY)
+
+  hirer   Hirer?  @relation(fields: [hirerId], references: [id], onDelete: SetNull)
+  hirerId String?
+
+  /// As they typed it on the form.
+  organisation    String
+  contactName     String
+  contactEmail    String
+  contactPhone    String?
+  claimsCommunity Boolean  @default(false)
+  purpose         String
+  expected        Int?
+  message         String?
+  /// When they ticked that they'd read the hire agreement.
+  agreedTermsAt   DateTime
+  /// The zone the times were asked in — the enquirer's own — for writing
+  /// them out in emails and on the invoice.
+  timeZone        String   @default("Europe/London")
+
+  /// Restrict: a room with hires — and the money on them — is closed, not deleted.
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  resourceId String
+
+  /// Pence an hour, once the church has decided; null until then.
+  rate    Int?
+  deposit Int  @default(0)
+
+  depositState     DepositState @default(NONE)
+  depositPaidOn    DateTime?    @db.Date
+  depositSettledOn DateTime?    @db.Date
+  depositNote      String?
+
+  /// Where the hire money goes in the accounts. Null is unrestricted, general.
+  fund   GivingFund? @relation(fields: [fundId], references: [id], onDelete: SetNull)
+  fundId String?
+
+  invoiceNumber Int?        @unique
+  invoiceAmount Int?
+  invoicedOn    DateTime?   @db.Date
+  paidOn        DateTime?   @db.Date
+  method        GiftSource?
+
+  closedReason String?
+  notes        String?
+
+  sessions HireSession[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([contactEmail, createdAt])
+}
+
+/// One stretch of time in the room. A regular hirer's term is several.
+model HireSession {
+  id     String @id @default(cuid())
+  hire   Hire   @relation(fields: [hireId], references: [id], onDelete: Cascade)
+  hireId String
+
+  startsAt DateTime
+  endsAt   DateTime
+
+  /// The room held through Rooms and resources, once confirmed.
+  booking   ResourceBooking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  bookingId String?          @unique
+
+  @@index([hireId, startsAt])
+}
+
+/// A key to the building, and who has it.
+model HireKey {
+  id         String    @id @default(cuid())
+  label      String    @unique
+  hirer      Hirer?    @relation(fields: [hirerId], references: [id], onDelete: SetNull)
+  hirerId    String?
+  /// Somebody who isn't a hirer: the caretaker, the Brownies' leader.
+  holderName String?
+  since      DateTime? @db.Date
+  notes      String?
+
+  updatedAt DateTime @updatedAt
+}
+
+model HireSettings {
+  id                String  @id @default("hire")
+  /// The hire agreement, as the public page shows it and the printed copy carries it.
+  agreement         String  @default("")
+  /// How to pay, printed on invoices: the account name, sort code, number.
+  paymentDetails    String?
+  nextInvoiceNumber Int     @default(1)
+
+  updatedAt DateTime @updatedAt
 }

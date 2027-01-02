@@ -34,6 +34,7 @@ export const es: Messages = {
     safeguardingConcerns: "Preocupaciones de protección",
     careList: "Cuidado pastoral",
     occasions: "Bautizos, bodas, funerales",
+    hire: "Alquilar salas",
     readingPlans: "Planes de lectura",
     live: "En directo",
     services: "Cultos",

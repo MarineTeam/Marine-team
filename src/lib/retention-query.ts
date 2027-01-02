@@ -71,6 +71,18 @@ function olderThan(kind: RetentionKind, cutoff: Date) {
         model: prisma.followUp,
         where: { status: { in: ["DONE" as const, "DISMISSED" as const] }, updatedAt: { lt: cutoff } },
       };
+    case "HIRE_ENQUIRIES":
+      // Sessions go with the hire (cascade); their room bookings were let go
+      // when it was declined or cancelled.
+      return {
+        model: prisma.hire,
+        where: {
+          status: { in: ["DECLINED" as const, "CANCELLED" as const] },
+          invoiceNumber: null,
+          depositState: { in: ["NONE" as const, "RETURNED" as const] },
+          updatedAt: { lt: cutoff },
+        },
+      };
     case "PASTORAL_CARE": {
       // Visits and notes go with their case (cascade). A bereavement is kept
       // past its first anniversary, whatever the period, so the last

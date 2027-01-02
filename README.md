@@ -411,6 +411,12 @@ quietly.
     church's registers — numbered, never edited, with margin notes and
     certificates. Starts switched off. See FEATURES.md → Baptisms, weddings
     and funerals.
+  - **Hiring out the hall** (`/hire`, managed at `/admin/hire` under
+    `manage_hire`): a public page of rooms, prices and when they're free —
+    without whose bookings — and an enquiry form; confirming holds every date
+    through Rooms and resources, all or none; numbered invoices into Receipts
+    and payments, deposits, the hire agreement, regular hirers and who holds
+    the keys. Starts switched off. See FEATURES.md → Hiring out the hall.
   - **Raising a concern** (`/concern`; leads named at `/admin/concerns` under
     `manage_people`, and read concerns at `/safeguarding`): any member tells
     the safeguarding leads about a worry; only the named leads can read it —
@@ -903,6 +909,17 @@ quietly.
   transaction under an advisory lock on the minister's id. Paid `OccasionFee`
   rows reach the accounts through `receiptsAndPayments`' `otherReceipts`, a
   line of their own per fund column — never a `Gift`.
+- **A hire holds its dates all or none** (`lib/hire.ts` for the rules,
+  `lib/hire-query.ts` for the database). An enquiry's `HireSession` rows hold
+  nothing; confirming calls `book()` for each, and if any refuses, cancels the
+  ones just made and answers 409 with every clash. Weekly sessions are built
+  with `zonedInstant` in the zone the enquiry came from (`Hire.timeZone`,
+  checked with `Intl`), which is also the zone emails and the invoice are
+  written in. Invoice numbers come from `HireSettings.nextInvoiceNumber` under
+  `pg_advisory_xact_lock`, and `invoiceAmount` is fixed then. The accounts
+  take paid invoices and kept deposits through `hireReceipts`. The public
+  availability is `busySpans` over `ResourceBooking` — merged, clipped, and
+  with no titles.
 - **A safeguarding concern is read through one function** (`lib/concerns.ts`
   for the rules, `lib/concerns-query.ts` for the database). Every read and
   write of a concern goes through `readable`, which answers 404 unless the

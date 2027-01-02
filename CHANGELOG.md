@@ -64,6 +64,14 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Hiring out the hall.** Outside groups see at `/hire` which rooms are
+  offered, what they cost — with a community rate — and when they're free,
+  without anybody's bookings being named, and send an enquiry, weekly if they
+  like. Confirming holds every date in Rooms and resources, or none if any
+  clashes. Invoices are numbered and go into Receipts and payments as Hall
+  hire once paid; deposits are taken, returned or kept. The hire agreement,
+  regular hirers and who holds each key are kept too, with a flag for a key
+  still out after a hirer's last booking. Off until it is switched on.
 - **Baptisms, weddings and funerals.** Anybody can ask at `/occasions`, with or
   without an account, and follow their request there if signed in. Whoever
   arranges them books the date and the minister — who can't be in two places

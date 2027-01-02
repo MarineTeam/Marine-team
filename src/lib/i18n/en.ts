@@ -39,6 +39,7 @@ export const en = {
     safeguardingConcerns: "Safeguarding concerns",
     careList: "Care list",
     occasions: "Baptisms, weddings, funerals",
+    hire: "Hire our rooms",
     live: "Live",
     services: "Services",
     events: "Events",

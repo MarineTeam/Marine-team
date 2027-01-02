@@ -30,6 +30,7 @@ wall it never asked for.
 | `/safeguarding` | the concerns raised, for the safeguarding leads only |
 | `/care` | the pastoral care list, for the care team only |
 | `/occasions` | asking for a baptism, a wedding or a funeral, and following the request |
+| `/hire` | hiring a room: prices, when it's free (without whose bookings), and asking |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
 | `/live` | a live stream, with chat |
 | `/tv` | the same library, for a remote control |
@@ -56,6 +57,7 @@ wall it never asked for.
 | `/admin/retention` | how long each kind of personal record is kept |
 | `/admin/concerns` | naming the safeguarding leads, and who to contact outside the church |
 | `/admin/occasions` | baptisms, weddings and funerals: enquiries, booking, preparation, fees, and the registers with certificates |
+| `/admin/hire` | hiring out the hall: enquiries, confirming, invoices and deposits, rooms and prices, the agreement, regular hirers and keys |
 | `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
 | `/admin/feedback` | problems and ideas people have sent, and answering them |
 | `/admin/video-feeds` | importing from YouTube or Vimeo |
@@ -1843,6 +1845,59 @@ What is booked and when, at `/admin/resources`.
 - A refusal names what it clashed with and when, because "the hall is booked" is
   not a useful message.
 
+## Hiring out the hall (`/hire`)
+
+Letting rooms to outside groups — the yoga class, the Brownies, a child's
+birthday party — from the first enquiry to the deposit coming back (the
+**Hiring out the hall** plugin, off until switched on; rooms come from Rooms
+and resources). Whoever takes the bookings holds *Hire out rooms*.
+
+- **The public page** lists the rooms offered, with the usual hourly rate,
+  the rate for charities and community groups, the deposit and a line about
+  each. A week at a time, it shows when each room is free and when it's taken,
+  08:00 to 23:00 in the visitor's own time — never whose booking it is, or
+  what for. The times are written out too, for a screen reader.
+- **Asking**: the room, who it's for and what, a date and times, optionally
+  every week for up to 52 weeks, roughly how many, and whether they're a
+  charity or community group. They tick that they've read the hire agreement,
+  which is on the page, and the time they did is kept. They're emailed to say
+  it arrived and that it isn't a booking yet. Three an hour from one address,
+  thirty across the site, and a hidden field for scripts.
+- **An enquiry doesn't hold the room.** Anybody can send one, and a form that
+  held the hall would be a way to block it. Weekly dates keep their wall-clock
+  time across the clocks changing, in the zone they were asked from.
+- **Confirming holds every date, or none.** Each date is booked through Rooms
+  and resources; if any clashes — choir practice on the third Tuesday — none
+  is held, and the refusal names the clashing dates and what's in the way.
+  Take those dates off, or move them, and confirm again. A date added to a
+  confirmed hire is held at once, on the same terms.
+- **The price** is the rate times the hours, rounded to the penny once. The
+  rate is suggested from the room's prices — the community rate for a group
+  that said it's one, or that's saved as one — and set by whoever takes the
+  bookings.
+- **The invoice** is numbered in order (HIRE-0001, …) under a lock, with its
+  amount fixed from the dates and rate at that moment; after it, neither can
+  change. It can be emailed with the church's payment details, and prints.
+  Marked paid with a date and how, it's in Receipts and payments (see there);
+  marked unpaid again, to put a mistake right, it comes out, and both are
+  audited.
+- **The deposit** is taken, then returned or kept, with a reason for keeping
+  it. Each step can be stepped back. Only a kept deposit is income.
+- **Declining or cancelling** lets go of the room for every date still to
+  come, and can email them, with the reason. Either can be opened again —
+  except an invoiced hire, which starts afresh.
+- **Regular hirers**: a hire can be saved as a regular hirer, or linked to
+  one, so the contact, the community rate and their history are in one place.
+- **Keys**: each key to the building, and who has it — a hirer or a named
+  person — since when. A key still with a hirer a fortnight after their last
+  booking, with nothing more booked, is flagged at the top of the hire list.
+- **The agreement** is written once under Rooms and prices, shown on the
+  public page, and printed for each hire with its details and the dates,
+  with lines for both sides to sign.
+- **Retention**: hire that came to nothing — declined or cancelled, with no
+  invoice and no deposit held or kept — can be given a retention period.
+  Anything with money on it stays.
+
 ## Attendance
 
 How many people were here, at `/admin/attendance`.
@@ -2352,10 +2407,11 @@ How long each kind of personal record is kept — because data protection law
 expects personal data not to be kept longer than it's needed, and until now
 the app kept everything for ever.
 
-- **Eleven kinds**: prayer requests, form responses, event sign-ups, small
+- **Twelve kinds**: prayer requests, form responses, event sign-ups, small
   group messages, live chat, text messages, who announcements went to,
-  members' inboxes, dealt-with Tell us reports, finished follow-ups, and
-  people taken off the pastoral care list. Each says in a sentence exactly
+  members' inboxes, dealt-with Tell us reports, finished follow-ups, people
+  taken off the pastoral care list, and hall hire enquiries that came to
+  nothing. Each says in a sentence exactly
   what it deletes and from when it counts.
 - **Nothing goes until somebody decides.** Every kind starts at "keep". While
   it is, the screen says what the suggested period would delete, so the
@@ -3364,6 +3420,12 @@ which is the whole difficulty of the thing.
 
 Also:
 
+- **Hall hire is a receipt on its own line.** A hire invoice marked paid counts
+  on the day it was paid, as Hall hire, in the column of the fund chosen for
+  the hire. A deposit is not income while it's held, and not when it's
+  returned; one kept — for a broken window, say — is Hall hire on the day it
+  was kept. Deposits held are totalled on the hire screen, for reconciling
+  against the bank.
 - **Fees for baptisms, weddings and funerals are receipts, not gifts.** A fee
   marked paid at `/admin/occasions` counts on the day it was paid, on its own
   line after the funds' gifts, in the column of the fund it was paid into —

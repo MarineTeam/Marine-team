@@ -181,6 +181,15 @@ export function HeartIcon({ className }: IconProps) {
   );
 }
 
+/** A key: hiring the hall, and who holds the keys to it. */
+export function KeyIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M14.5 3.5a6 6 0 0 0-5.7 7.9L3.5 16.7V20.5h3.8v-2.2h2.2v-2.2h2.2l1.2-1.2a6 6 0 1 0 1.6-11.4zM16.5 9a1.5 1.5 0 1 1 0-.01z" />
+    </Icon>
+  );
+}
+
 /** A candle: baptisms, weddings and funerals all light one. */
 export function CandleIcon({ className }: IconProps) {
   return (
