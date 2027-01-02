@@ -31,6 +31,8 @@ wall it never asked for.
 | `/care` | the pastoral care list, for the care team only |
 | `/occasions` | asking for a baptism, a wedding or a funeral, and following the request |
 | `/hire` | hiring a room: prices, when it's free (without whose bookings), and asking |
+| `/kiosk` | the check-in tablet by the door: families find themselves by a QR code or phone number, and labels print |
+| `/checkin/family` | a parent's family QR code for the tablet, with a card to print |
 | `/trips` | youth trips and weekends away: signing a child up with consent and medical details, and paying in instalments |
 | `/trips/lead/[id]` | a trip's register for its leaders: headcounts that work with no signal, each child's details, and the emergency sheet |
 | `/feedback` | telling us something's broken, or that you wish it did something — and hearing back |
@@ -60,6 +62,7 @@ wall it never asked for.
 | `/admin/concerns` | naming the safeguarding leads, and who to contact outside the church |
 | `/admin/occasions` | baptisms, weddings and funerals: enquiries, booking, preparation, fees, and the registers with certificates |
 | `/admin/hire` | hiring out the hall: enquiries, confirming, invoices and deposits, rooms and prices, the agreement, regular hirers and keys |
+| `/admin/checkin/kiosks` | the tablets at the door: setting one up with a code, its label printer, signing it out, and family cards for families without the app |
 | `/admin/trips` | youth trips: setting them up, leaders and ratios from safeguarding records, sign-ups, the waiting list, funded places and payments |
 | `/admin/import` | people, households, gifts and the membership roll from a spreadsheet |
 | `/admin/feedback` | problems and ideas people have sent, and answering them |
@@ -1698,6 +1701,63 @@ numbers and the volunteer sent to find somebody in the back row, replaced.
   collected, or the room closes — the last two read from the register
   rather than remembered. Each call, each re-send and each answer is in the
   audit log.
+
+### Self check-in at the door
+
+Families check their own children in on a tablet by the door, and a label
+printer beside it prints the labels (the **Self check-in at the door**
+plugin, off until switched on; needs check-in). The queue at the desk on a
+Sunday morning, taken away.
+
+- **The tablet isn't anybody's account.** Whoever works the desk adds it at
+  `/admin/checkin/kiosks` and gets a setup code, good once for fifteen
+  minutes. Typed on the tablet at `/kiosk`, it gives the tablet a secret of
+  its own — in a cookie the page can't read, sent only to the tablet's own
+  API — that opens self check-in and nothing else. Nobody signs in on it, so
+  a tablet left unattended opens nothing but this; one that goes missing is
+  signed out from admin and stops working at once.
+- **A QR code or a phone number.** A parent shows their family code — in the
+  app under their profile, at `/checkin/family`, or on a card the desk
+  prints for families without the app — to the tablet's front camera or a
+  handheld scanner. Or they type the number they gave the church; it's
+  compared by its last nine digits, so `07700 900123` and `+44 7700 900123`
+  are the same number. A parent can replace their family's code, and the
+  old one stops working.
+- **Only on check-in days, and not too fast.** A lookup shows a family's
+  children's first names, so the tablet answers only while a room is open
+  today, and thirty lookups a minute per tablet at most.
+- **Who's coming in.** The family sees their children by first name and taps
+  who's here. Each child is offered only the rooms open today that their age
+  fits; where one fits it's chosen, where several do the family picks, and a
+  child no room takes is sent to the desk with the reason. A child already in
+  says where.
+- **The desk's own rules.** Each child goes through the same check-in as at
+  the desk — a room that's closed, the wrong age or somebody already signed
+  in is refused the same way — and is recorded as brought in by whoever's
+  number it was, checked in by the tablet. One child refused doesn't stop the
+  others going in.
+- **What the tablet is told, it can only use on that family.** A lookup
+  hands back a signed ticket for that family on that tablet, good for ten
+  minutes; checking in takes the ticket, so the page can't add a child from
+  another family.
+- **The labels.** A name label for each child — first name, room, code and
+  date — and a collection slip for each room with the same code, because
+  codes are per family per room. It's the code on the register, on the desk's
+  release screen and, with Calling a parent on, on the screen in church; the
+  slip says so.
+- **A flag, never the note.** A child with a medical note gets "✚ Medical
+  note: see the register" on their label, so the room leader knows to look;
+  what the note says stays on the register.
+- **A jammed printer.** A child's label can be printed again from the tablet.
+  A collection slip can't: anybody who knows a family's number could print
+  one. A lost slip is for the desk.
+- **The printer.** Labels are laid out at the stock's own size — Dymo,
+  Brother and 4 × 2 inch stocks are listed — with each label a page. In
+  Chrome started with `--kiosk --kiosk-printing`, they print with no dialog.
+  "Test print here" prints a sample at a tablet's stock from the admin page.
+- **Nothing left on screen.** The tablet goes back to the start after a
+  minute untouched, and twenty seconds after a family is done, so the next
+  family never sees the last one's children.
 
 ## Giving
 

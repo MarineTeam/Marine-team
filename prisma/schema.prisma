@@ -2146,7 +2146,14 @@ model Household {
   /// Anything the office needs on the family rather than on a person.
   notes String?
 
-  members      Person[]      @relation("HouseholdMembers")
+  members Person[] @relation("HouseholdMembers")
+
+  /// The family's code for the check-in tablet, shown as a QR code on a
+  /// parent's phone or a printed card. Kept in the clear because it has to be
+  /// shown again, like a check-in security code: it finds the family at the
+  /// door on a day rooms are open, and nothing else. A parent can replace it.
+  checkinCode String? @unique
+
   gifts        Gift[]
   followUps    FollowUp[]
   pledges      Pledge[]
@@ -3236,6 +3243,44 @@ model CheckinSession {
 
   @@index([date])
   @@index([closedAt, date])
+}
+
+/// A tablet at the door that families check their own children in on.
+///
+/// Set up without anybody signing in on it. Whoever runs check-in makes a
+/// short setup code, types it on the tablet within a few minutes, and the
+/// tablet gets a long secret of its own, held in a cookie, that opens self
+/// check-in and nothing else. A tablet left in a cupboard or walked off with
+/// is signed out from the admin screen; it was never anybody's account.
+model CheckinKiosk {
+  id   String @id @default(cuid())
+  /// What the church calls it: "Front door", "Hall entrance".
+  name String
+
+  /// The label printer's stock, so labels come out the size they're printed
+  /// on. One of LABEL_STOCKS in lib/checkin-kiosk.ts.
+  labelStock String @default("dymo-30256")
+
+  /// The setup code, hashed, and until when it works. One use.
+  setupCodeHash  String?   @unique
+  setupExpiresAt DateTime?
+
+  /// The tablet's own secret, hashed. Replaced if it is set up again.
+  tokenHash  String?   @unique
+  linkedAt   DateTime?
+  lastSeenAt DateTime?
+
+  /// Family lookups this minute, counted in one UPDATE (see countLookup):
+  /// typing phone numbers at a tablet is how a stranger would go fishing for
+  /// children's names.
+  windowStartedAt DateTime @default(now())
+  windowCount     Int      @default(0)
+
+  revokedAt      DateTime?
+  createdByEmail String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 /// One child, in one room, on one day.

@@ -5,6 +5,7 @@ import {
   InboxIcon,
   LinkIcon,
   PlaylistIcon,
+  QrIcon,
   SettingsIcon,
   SparkleIcon,
   StarIcon,
@@ -16,6 +17,8 @@ import { getDownloadAccessSummary } from "@/lib/downloads";
 import { getBranding } from "@/lib/branding";
 import { myNextSteps } from "@/lib/next-steps-query";
 import { isPluginEnabled } from "@/lib/plugins";
+import { kioskEnabled } from "@/lib/checkin-kiosk-guard";
+import { hasFamilyCode } from "@/lib/checkin-kiosk-query";
 
 /**
  * The account hub: what's waiting, and the way into each section.
@@ -47,6 +50,8 @@ export default async function ProfileOverviewPage() {
   // Only for somebody the church is walking along its newcomers' path.
   const path = (await isPluginEnabled("next-steps")) ? await myNextSteps(user) : null;
   const nextStep = path && !path.finished ? path.steps.find((step) => step.id === path.currentId) : null;
+  // Only for a parent or carer whose household has children to check in.
+  const familyCode = (await kioskEnabled()) && (await hasFamilyCode(user));
 
   return (
     <div className="space-y-6">
@@ -57,6 +62,16 @@ export default async function ProfileOverviewPage() {
             icon={<StepsIcon className="h-5 w-5" />}
             label="Your next steps"
             value={nextStep.title}
+          />
+        </ListGroup>
+      )}
+      {familyCode && (
+        <ListGroup label="Family">
+          <ListRow
+            href="/checkin/family"
+            icon={<QrIcon className="h-5 w-5" />}
+            label="Check-in code"
+            value="For the tablet at the door"
           />
         </ListGroup>
       )}

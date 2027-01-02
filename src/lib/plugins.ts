@@ -42,6 +42,14 @@ export const PLUGIN_META = [
     description: "A room leader calls a child's grown-ups from the check-in register — a notification now, and a text if they gave a number — with the pickup code on a screen in church as well. Needs Children's check-in.",
     defaultEnabled: false,
   },
+  // Off until somebody switches it on: it needs a tablet and a label printer
+  // by the door, and the rooms set up in check-in first.
+  {
+    slug: "checkin-kiosk",
+    name: "Self check-in at the door",
+    description: "Families check their children in on a tablet by the door, with a QR code or their phone number, and a label printer prints a name label for each child and a collection slip with the same code. Needs Children's check-in.",
+    defaultEnabled: false,
+  },
   { slug: "giving", name: "Giving", description: "Records gifts from a hosted payment page — no card number ever reaches this app — with funds, a reconciliation view and per-household statements." },
   { slug: "follow-ups", name: "Follow-ups", description: "Turns a connect card, a first-time sign-up or a member who has gone quiet into a job with somebody's name and a date on it." },
   { slug: "resources", name: "Rooms and resources", description: "Books the hall, the minibus and the projector against an event, and refuses a double booking at the moment of saving." },

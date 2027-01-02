@@ -219,6 +219,8 @@ export type LabelSet = {
  * it is on a coat, in a corridor, readable by anyone walking past. What it
  * carries is a first name, a code, and the room. The medical note goes to the
  * room's register, on a screen, which is where somebody can actually act on it.
+ * (The labels the door tablet prints — lib/checkin-kiosk.ts — add a flag that
+ * there *is* a note, "see the register", and still never the note.)
  */
 export function labelsFor(
   session: Session,

@@ -64,6 +64,13 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Self check-in at the door.** Families check their children in on a
+  tablet by the door, by a family QR code from the app or a card, or by their
+  phone number, and a label printer prints a name label for each child and a
+  collection slip with the same code the desk and the calls screen use. A
+  child with a medical note gets a flag on their label, never the note. The
+  tablet is set up with a one-time code from admin and isn't anybody's
+  account; it can be signed out from there. Off until it is switched on.
 - **Youth trips and weekends away.** Parents sign children up at `/trips`
   with consent, medical and dietary details and emergency contacts, and pay
   in instalments — online where payments are set up. The medical details are

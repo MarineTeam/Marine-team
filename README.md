@@ -411,6 +411,12 @@ quietly.
     church's registers — numbered, never edited, with margin notes and
     certificates. Starts switched off. See FEATURES.md → Baptisms, weddings
     and funerals.
+  - **Self check-in at the door** (`/kiosk` on a tablet, set up at
+    `/admin/checkin/kiosks` under `run_checkin`): families find themselves by
+    a QR code or phone number and check their children in; a label printer
+    prints a name label per child, with a medical flag but never the note,
+    and a collection slip with the same code. Needs Children's check-in.
+    Starts switched off. See FEATURES.md → Self check-in at the door.
   - **Youth trips and weekends away** (`/trips`, organised at `/admin/trips`
     under `run_trips`): sign-up with parental consent and medical details
     that are deleted after the trip, payment in instalments with funded
@@ -916,6 +922,17 @@ quietly.
   transaction under an advisory lock on the minister's id. Paid `OccasionFee`
   rows reach the accounts through `receiptsAndPayments`' `otherReceipts`, a
   line of their own per fund column — never a `Gift`.
+- **A check-in tablet is a device, not a session** (`lib/checkin-kiosk.ts`
+  for the rules, `lib/checkin-kiosk-query.ts` for the database). A setup
+  code made in admin is exchanged once at `/api/kiosk/setup` for a random
+  token, stored hashed on `CheckinKiosk` and held in an httpOnly,
+  `SameSite=Strict` cookie scoped to `/api/kiosk`. Lookups are counted in one
+  `UPDATE` like API keys, and return an HMAC-signed ticket naming the
+  household, which `/api/kiosk/checkin` requires; each child then goes
+  through `checkIn` in `lib/checkin-query.ts`. Family QR codes are
+  `Household.checkinCode`, drawn with `qrcode` and read with the browser's
+  `BarcodeDetector` or, where there isn't one, `jsqr`. Labels are
+  `components/label-sheet.tsx`, one `@page` per label.
 - **A youth trip's medical details have a fixed life** (`lib/trips.ts` for
   the rules, `lib/trips-query.ts` for the database). `/api/cron/trip-details`
   clears `TripSignup`'s medical, dietary and `contacts` fields once

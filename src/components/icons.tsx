@@ -124,6 +124,17 @@ export function TicketIcon({ className }: IconProps) {
   );
 }
 
+export function QrIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <rect x="3.5" y="3.5" width="6" height="6" rx="1" />
+      <rect x="14.5" y="3.5" width="6" height="6" rx="1" />
+      <rect x="3.5" y="14.5" width="6" height="6" rx="1" />
+      <path d="M14.5 14.5h2.5v2.5M20.5 14.5v0M14.5 20.5h6v-3M17 17h0" />
+    </Icon>
+  );
+}
+
 export function CardIcon({ className }: IconProps) {
   return (
     <Icon className={className}>
