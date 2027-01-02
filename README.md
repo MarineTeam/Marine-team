@@ -37,6 +37,7 @@ quietly.
 | Web push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 | Automatic transcription | `TRANSCRIBE_API_URL` |
 | Search by meaning | `ANTHROPIC_API_KEY` (and the Transcripts plugin on) |
+| Ask the sermons | `ANTHROPIC_API_KEY` (and the Transcripts plugin on) |
 | Sermon drafts | `ANTHROPIC_API_KEY` |
 | Importing from YouTube / Vimeo | `YOUTUBE_API_KEY` / `VIMEO_ACCESS_TOKEN` |
 | Rotas from a spreadsheet | a Google service account (see the Schedules section) |
@@ -451,6 +452,12 @@ quietly.
     and a fresh search costs a little — and isn't offered without
     `ANTHROPIC_API_KEY` and the Transcripts plugin. See FEATURES.md →
     Search by meaning.
+  - **Ask the sermons** (`/ask`): a question answered in a few paragraphs
+    from the church's own sermons, each point cited and linked to where it
+    was said, every citation checked against the transcript. Starts switched
+    off — a model writes in the church's name, and each fresh question costs
+    a few cents — and isn't offered without `ANTHROPIC_API_KEY` and the
+    Transcripts plugin. See FEATURES.md → Ask the sermons.
   - **Sermon drafts** (`/admin/sermon-drafts` under `manage_videos`): a
     summary, chapters and small-group questions drafted from a transcript
     with Claude, checked against the transcript, and applied by a person —
@@ -840,7 +847,27 @@ quietly.
   `MeaningSearch` keeps `{ videoId, quote }` only; title, visibility and time
   are worked out from the video on every read, so a kept answer can't show a
   sermon taken down since. Transcripts have no timestamps, so the time is the
-  quote's position in the text times the duration, less `LEAD_SECONDS`.
+  quote's position in the text times the duration, less `LEAD_SECONDS`; a
+  moment also keeps `near`, where its passage started, so `positionOf` takes
+  the nearest occurrence of a sentence the preacher said more than once.
+- **Asking the sermons cites or says nothing** (`lib/sermon-answers.ts` for
+  the rules, `lib/sermon-answers-api.ts` for the one call,
+  `lib/sermon-answers-query.ts` for the rest). It reuses Search by meaning's
+  retrieval (`suggestTerms`, then `passagesFor`, capped at twenty passages),
+  then sends each passage as a `search_result` block — `source` is its ref,
+  `content` one text block per sentence (`sentencesOf`), citations on — with
+  the question as the last block. The call streams
+  (`client.beta.messages.stream` + `finalMessage()`) at effort `medium` with
+  the server-side fallback; `refusal` and `max_tokens` become a
+  `SermonAnswerError`, a refusal told to the member as a question for a
+  person. Citations can't be combined with structured output and aren't
+  needed: `answerFrom` walks the text blocks, keeps a
+  `search_result_location` citation only if its `source` was offered and
+  `verifiedQuote` finds its `cited_text` in that passage, numbers sources in
+  first-cited order, and returns null — shown as "nothing found" — if no
+  citation survives. `SermonAnswer` keeps segments and `{ videoId, quote }`
+  sources; `withSources` renumbers them from the videos as they are on each
+  read (`momentViews`, shared with Search by meaning).
 - **A sermon draft is a suggestion the transcript has to agree with**
   (`lib/sermon-drafts.ts` for the rules, `lib/sermon-drafts-api.ts` for the
   one Claude call, `lib/sermon-drafts-query.ts` for the database). The call

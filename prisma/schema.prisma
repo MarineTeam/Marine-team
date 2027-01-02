@@ -202,6 +202,7 @@ model User {
   clearances            VolunteerClearance[]
   tripSignups           TripSignup[]
   tripsLed              TripLeader[]
+  sermonAnswerUses      SermonAnswerUse[]
   clearancesVerified    VolunteerClearance[]   @relation("ClearanceVerifiedBy")
   expenseClaims         Expense[]              @relation("ExpenseClaimant")
   expensesApproved      Expense[]              @relation("ExpenseApprover")
@@ -4698,6 +4699,45 @@ model MeaningSearch {
 /// Rows older than a day are no use to either and are deleted as new ones
 /// are written.
 model MeaningSearchUse {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+/// An answer to a question asked of the sermons, kept a week for the next
+/// person to ask the same thing — a fresh one costs the church a call to the
+/// model. Filed by question, never by who asked.
+///
+/// What's kept is what the model wrote, in pieces, each with the numbers of
+/// the sources it rests on, and each source as a sermon and the preacher's
+/// words checked against its transcript. Shown afresh each time from the
+/// videos as they are (see lib/sermon-answers-query.ts), so a sermon taken
+/// down drops out of an answer kept before it was.
+model SermonAnswer {
+  id           String   @id @default(cuid())
+  /// The question as `questionKey` folds it.
+  key          String   @unique
+  question     String
+  /// `[{ text, cites: number[] }]`.
+  segments     Json
+  /// `[{ videoId, quote }]`, numbered from 1 in order.
+  sources      Json
+  /// The model that answered, and what it cost, for whoever pays the bill.
+  model        String?
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// That somebody asked the sermons a question, and when — not what. Only for
+/// the limits, like MeaningSearchUse.
+model SermonAnswerUse {
   id        String   @id @default(cuid())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    String

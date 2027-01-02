@@ -131,6 +131,14 @@ describe("pickCandidates", () => {
     expect(picked.some((candidate) => candidate.text.startsWith("nothing"))).toBe(false);
   });
 
+  it("says how far through its sermon each passage starts", () => {
+    const picked = pickCandidates(sermons, ["fear", "peace", "trust"]);
+    expect(picked[0].near).toBe(0);
+    const last = picked.find((candidate) => candidate.videoId === "v1" && candidate.text.startsWith("fear pad"))!;
+    expect(last.near).toBeCloseTo(last.start / sermons[0].transcript.length, 5);
+    expect(picked.every((candidate) => candidate.near! >= 0 && candidate.near! < 1)).toBe(true);
+  });
+
   it("caps the total, and comes out the same every time", () => {
     expect(pickCandidates(sermons, ["fear", "peace"], { max: 2 })).toHaveLength(2);
     expect(pickCandidates(sermons, ["fear", "peace"])).toEqual(pickCandidates(sermons, ["fear", "peace"]));
@@ -174,6 +182,13 @@ describe("positionOf and startSecondsFor", () => {
   it("finds how far through the transcript a quote is", () => {
     expect(positionOf("The moment", transcript)).toBeCloseTo(0.5, 1);
     expect(positionOf("the moment…", transcript)).toBeCloseTo(0.5, 1);
+  });
+
+  it("takes the nearest of a sentence said more than once", () => {
+    const refrain = `the moment ${"a ".repeat(50)}the moment ${"b ".repeat(48)}`;
+    expect(positionOf("the moment", refrain)).toBe(0);
+    expect(positionOf("the moment", refrain, 0.45)).toBeCloseTo(0.5, 1);
+    expect(positionOf("the moment", refrain, 0.1)).toBe(0);
   });
 
   it("finds nothing when the transcript no longer says it", () => {
@@ -231,6 +246,12 @@ describe("momentsFrom", () => {
       candidates,
     );
     expect(moments).toEqual([{ videoId: "v1", quote: "Cast all your anxiety on him" }]);
+  });
+
+  it("carries where the passage was, for placing the quote", () => {
+    expect(momentsFrom([{ ref: "p1", quote: "Cast all your anxiety on him" }], [{ ...candidates[0], near: 0.4 }])).toEqual([
+      { videoId: "v1", quote: "Cast all your anxiety on him", near: 0.4 },
+    ]);
   });
 
   it("stops at the most anybody needs", () => {

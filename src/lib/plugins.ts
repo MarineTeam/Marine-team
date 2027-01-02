@@ -92,6 +92,14 @@ export const PLUGIN_META = [
     description: "Finds the moments in sermons that speak to a question — \"what do I do with worry\" finding the sermon that says \"anxious\" — and shows the preacher's own words, never an answer written for them. Needs the Transcripts plugin and ANTHROPIC_API_KEY.",
     defaultEnabled: false,
   },
+  // Off until switched on: each fresh question costs the church a call to the
+  // model, and an answer in the church's name is a decision for the church.
+  {
+    slug: "ask-sermons",
+    name: "Ask the sermons",
+    description: "A member asks a question — \"what has our church taught about anxiety?\" — and gets a short answer drawn only from the church's own sermons, with each point linked to the moment it was said. Every citation is checked against the transcript; an answer that cites nothing isn't shown. Needs the Transcripts plugin and ANTHROPIC_API_KEY.",
+    defaultEnabled: false,
+  },
   // Off until switched on, like reading plans: a menu link to an empty page is
   // worse than no link.
   {

@@ -37,6 +37,7 @@ import {
   PeopleIcon,
   TvIcon,
   TicketIcon,
+  MessageIcon,
 } from "@/components/icons";
 
 /**
@@ -76,6 +77,7 @@ export const NAV_ICONS: Record<NavIcon, (props: { className?: string }) => React
   download: DownloadIcon,
   calendar: CalendarIcon,
   shield: ShieldIcon,
+  message: MessageIcon,
 };
 
 /**

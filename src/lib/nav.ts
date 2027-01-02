@@ -10,6 +10,7 @@ import { isLead } from "@/lib/concerns-query";
 import { careRole } from "@/lib/pastoral-query";
 import { isStaff } from "@/lib/permissions";
 import { getDisplayName } from "@/lib/profile";
+import { sermonAnswerConfig } from "@/lib/sermon-answers-api";
 
 /**
  * Everything the app's chrome needs, resolved once per request.
@@ -53,7 +54,8 @@ export type NavIcon =
   | "news"
   | "people"
   | "tv"
-  | "shield";
+  | "shield"
+  | "message";
 
 export type NavItem = {
   href: string;
@@ -129,6 +131,11 @@ export const getShellNav = cache(async (): Promise<ShellNav> => {
   // The connect card, and whatever else there is to fill in.
   if (plugins.forms) browse.push({ href: "/forms", label: t.forms, icon: "card" });
   if (plugins.prayer) browse.push({ href: "/prayer", label: t.prayer, icon: "hands" });
+  // Signed in only, like search by meaning: each fresh question is counted
+  // against a person, and costs the church a call to the model.
+  if (plugins["ask-sermons"] && plugins.transcripts && user && sermonAnswerConfig()) {
+    browse.push({ href: "/ask", label: t.askSermons, icon: "message" });
+  }
   if (plugins["reading-plans"]) browse.push({ href: "/plans", label: t.readingPlans, icon: "book" });
   // Members only: a sheet is who is doing what, and a meal train is a family's hard week.
   if (plugins.signups && user) browse.push({ href: "/signups", label: t.signups, icon: "clipboard" });

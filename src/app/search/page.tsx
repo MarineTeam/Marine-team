@@ -6,6 +6,7 @@ import { MeaningSearch } from "@/components/meaning-search";
 import { searchContent, getSearchFilterOptions } from "@/lib/content";
 import { getCurrentUser } from "@/lib/current-user";
 import { meaningSearchAvailable } from "@/lib/meaning-search-query";
+import { askSermonsAvailable } from "@/lib/sermon-answers-query";
 import { videoThumbnailUrl } from "@/lib/video-source";
 
 export default async function SearchPage({
@@ -32,7 +33,9 @@ export default async function SearchPage({
   const hasResults =
     results.categories.length + results.series.length + results.videos.length + results.files.length > 0;
   // Asked only once there is something to ask about.
-  const meaning = query ? await meaningSearchAvailable() : false;
+  const [meaning, asking] = query
+    ? await Promise.all([meaningSearchAvailable(), user ? askSermonsAvailable() : false])
+    : [false, false];
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-10 space-y-6">
@@ -93,6 +96,15 @@ export default async function SearchPage({
       {query && !hasResults && <p className="text-sec">No results for &ldquo;{query}&rdquo;.</p>}
 
       {meaning && user && <MeaningSearch key={query} question={query} />}
+      {asking && (
+        <p className="text-sm text-sec">
+          Or{" "}
+          <Link href={`/ask?q=${encodeURIComponent(query)}`} className="text-accent">
+            ask the sermons
+          </Link>{" "}
+          what our preachers have said about &ldquo;{query}&rdquo;.
+        </p>
+      )}
       {meaning && !user && (
         <p className="text-sm text-sec">
           <Link href={`/auth/login?returnTo=${encodeURIComponent(`/search?q=${encodeURIComponent(query)}`)}`} className="text-accent">

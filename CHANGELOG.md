@@ -64,6 +64,16 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- **Ask the sermons.** A member asks a question at `/ask` and gets a short
+  answer drawn only from the church's own sermons, each point numbered and
+  linked to about the moment it was said, with the preacher's words shown
+  under the answer. The passages go to Claude as search results with
+  citations on; every citation is checked against the transcript, and an
+  answer that cites nothing that checks out isn't shown. Kept a week per
+  question, 10 fresh questions an hour per person and a daily ceiling
+  (`ASK_SERMONS_DAILY_LIMIT`). The model is `ASK_SERMONS_MODEL` (the default
+  is in `.env.example`), asked with the server-side refusal fallback. A
+  plugin, off until switched on; needs `ANTHROPIC_API_KEY` and Transcripts.
 - **Self check-in at the door.** Families check their children in on a
   tablet by the door, by a family QR code from the app or a card, or by their
   phone number, and a label printer prints a name label for each child and a
@@ -323,6 +333,10 @@ All notable changes to this project are documented here. Format follows
 
 ### Fixed
 
+- **Search by meaning placed a sentence said more than once at the first time
+  it was said.** A refrain or a verse read twice linked to the wrong part of
+  the video. A moment now remembers where its passage was and takes the
+  nearest occurrence; searches kept from before still show as they did.
 - **Refunded gifts were never marked refunded.** The processor's refund names
   the payment, but a gift was filed only under its checkout, so every refund
   was acknowledged and none was matched — and refunded gifts went on counting

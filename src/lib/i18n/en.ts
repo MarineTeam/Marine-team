@@ -41,6 +41,7 @@ export const en = {
     occasions: "Baptisms, weddings, funerals",
     hire: "Hire our rooms",
     trips: "Trips away",
+    askSermons: "Ask the sermons",
     live: "Live",
     services: "Services",
     events: "Events",

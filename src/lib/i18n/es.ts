@@ -36,6 +36,7 @@ export const es: Messages = {
     occasions: "Bautizos, bodas, funerales",
     hire: "Alquilar salas",
     trips: "Excursiones",
+    askSermons: "Pregunta a los sermones",
     readingPlans: "Planes de lectura",
     live: "En directo",
     services: "Cultos",

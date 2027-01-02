@@ -13,6 +13,7 @@ wall it never asked for.
 | --- | --- |
 | `/` `/categories` `/series` `/videos` | the library |
 | `/search` | one search across titles, descriptions, transcripts and hymn text — and, with Search by meaning, the moments in sermons that speak to a question |
+| `/ask` | Ask the sermons: a question answered from the church's own sermons, each point linked to where it was said |
 | `/services` | the running order for a service, and the hymns in it |
 | `/calendar` | the rota, for people with no account |
 | `/news` | what's happening — dated posts, with a feed at `/news/feed.xml` |
@@ -137,6 +138,58 @@ wall it never asked for.
     door. Without either it isn't offered anywhere. When the model declines a
     question or can't be reached, the member is told it isn't working just
     now, never that nothing matched.
+- **Ask the sermons** (plugin, off until switched on) — at `/ask`, and
+  offered under search results: a member asks "What has our church taught
+  about anxiety?" and gets a few short paragraphs drawn only from the
+  church's own sermons, each point numbered and linked to the moment it was
+  said.
+  - **An answer, where Search by meaning gives only moments.** That is the
+    difference between the two, and why this is a plugin of its own: a
+    church switches it on knowing a model will be writing in its name. The
+    model is told to report what was preached ("In *Consider the lilies*,
+    Ruth said…") rather than preach, to add no teaching, verses or stories
+    that aren't in the passages, and to say so where preachers differ.
+  - **Every citation is checked.** The passages go to Claude as search
+    results, a sentence to a block, with citations on, so each point comes
+    back with the sentences it rests on. A citation must name a passage that
+    was sent and appear in it word for word, or it is dropped. **An answer
+    that cites nothing that checks out isn't shown**: the member is told the
+    sermons don't seem to speak to it, with a link to search instead.
+  - **Sources are the preacher's words**, under the answer, each linked into
+    its video at about the moment ("about 14 min in", estimated as in Search
+    by meaning). The page says the answer was written by an AI model, can get
+    the emphasis wrong, and that anything that matters is worth talking to
+    a pastor about.
+  - **Hard questions.** If a question suggests somebody may be in danger, the
+    answer starts by encouraging them to talk to someone today. If the model
+    declines a question, the member is pointed to a pastor rather than told
+    it's broken; the server-side fallback re-runs a declined request on
+    another model first, since people bring grief and despair to a page like
+    this and a safety check sometimes declines exactly those.
+  - **How it finds the passages**: as Search by meaning does — words a
+    preacher might use, the newest sixty sermons using them, the best twenty
+    passages of about a minute, no more than three from one sermon. No
+    passages means no call for an answer. Draft, hidden and scheduled
+    sermons are never read.
+  - **Cost and limits.** A fresh question makes two calls (words to look for,
+    then the answer), a few cents together at the default model. Signed-in
+    members only, a button rather than a link, 10 fresh questions an hour
+    each, and a daily ceiling for the whole site (`ASK_SERMONS_DAILY_LIMIT`,
+    100 by default). An answer is kept for a week, so the same question,
+    however it is typed, costs nothing the second time; each is shown from
+    the videos as they are, so a sermon taken down since drops out of it. The
+    kept answer records which model wrote it and the tokens used.
+  - **What leaves the building**: the question, and passages of published
+    sermons' transcripts with their titles and preachers, to Anthropic's
+    API. Nothing about who asked. The kept answer holds the question, not who
+    asked; the count used for the hourly limit holds who and when, never
+    what, and goes after a day.
+  - **Model**: `ASK_SERMONS_MODEL`. The default is the most capable Opus,
+    which needs the API account to allow 30-day data retention;
+    `.env.example` names the one to use under zero data retention.
+  - **Needs** `ANTHROPIC_API_KEY` and the Transcripts plugin. Without either
+    it isn't offered anywhere, and the menu link appears only for signed-in
+    members when it will work.
 - **Speakers** — an admin-managed directory of preachers/presenters
   (`/speakers`, `/speakers/[slug]`), attachable to a video from the video
   manager; a speaker's page lists their published, viewable videos.
